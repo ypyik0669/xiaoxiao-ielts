@@ -1,0 +1,18 @@
+[
+  {
+    "lessonId": "w-task2-opinion-001",
+    "skill": "writing",
+    "type": "task2",
+    "title": "Universities should focus more on employable skills than academic theory",
+    "prompt": "To what extent do you agree or disagree?",
+    "timeLimitMin": 40,
+    "targetBands": ["5.5", "6.0", "6.5"],
+    "focus": ["task response", "coherence", "argument depth"],
+    "checkpoints": [
+      "有没有明确立场",
+      "每段是否只有一个主论点",
+      "是否给出解释而不仅是观点",
+      "结论是否回扣立场"
+    ]
+  }
+]

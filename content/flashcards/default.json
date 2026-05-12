@@ -1,0 +1,23 @@
+[
+  {
+    "front": "play a crucial role in",
+    "back": "在……中起关键作用",
+    "skillTags": ["writing", "speaking"],
+    "example": "Parental support plays a crucial role in children's language development.",
+    "reviewMode": "cloze"
+  },
+  {
+    "front": "a growing body of evidence suggests that",
+    "back": "越来越多证据表明……",
+    "skillTags": ["writing"],
+    "example": "A growing body of evidence suggests that distributed practice is more effective than massed cramming.",
+    "reviewMode": "translation"
+  },
+  {
+    "front": "from my perspective",
+    "back": "在我看来",
+    "skillTags": ["speaking"],
+    "example": "From my perspective, practical skills should be taught earlier at school.",
+    "reviewMode": "audio"
+  }
+]
