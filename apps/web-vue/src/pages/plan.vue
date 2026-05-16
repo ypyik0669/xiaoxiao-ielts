@@ -1,95 +1,160 @@
 <template>
-  <section>
-    <h2 class="text-2xl font-semibold mb-4">十周学习计划</h2>
-    <p class="mb-4">以下表格概述了建议的十周高强度学习路线。您可以根据自己的进度稍作调整。</p>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr>
-            <th class="border-b p-2">周次</th>
-            <th class="border-b p-2">核心目标</th>
-            <th class="border-b p-2">每日主线</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="week in weeks" :key="week.week">
-            <td class="border-b p-2">第 {{ week.week }} 周</td>
-            <td class="border-b p-2">{{ week.goal }}</td>
-            <td class="border-b p-2">{{ week.tasks }}</td>
-          </tr>
-        </tbody>
-      </table>
+  <div class="plan-page">
+    <div class="plan-header">
+      <h2 class="text-2xl font-semibold">10 周学习路线图</h2>
+      <div class="plan-meta">
+        <span class="plan-progress">第 {{ currentWeek }} 周 / 10 周</span>
+        <span class="plan-exam">距考试 {{ daysUntilExam }} 天</span>
+      </div>
+      <div class="progress-bar plan-bar">
+        <div class="plan-bar-fill" :style="{ width: (currentWeek / 10 * 100) + '%' }"></div>
+      </div>
     </div>
-  </section>
+
+    <!-- Week Cards -->
+    <div class="week-timeline">
+      <div v-for="week in weeks" :key="week.num" class="week-card card" :class="{ 'week-current': week.num === currentWeek, 'week-done': week.num < currentWeek, 'week-future': week.num > currentWeek }">
+        <div class="week-indicator">
+          <span v-if="week.num < currentWeek" class="week-check">✅</span>
+          <span v-else-if="week.num === currentWeek" class="week-now">🔵</span>
+          <span v-else class="week-pending">○</span>
+        </div>
+        <div class="week-content">
+          <div class="week-header">
+            <h3 class="week-title">第 {{ week.num }} 周：{{ week.goal }}</h3>
+            <span class="week-status" :class="week.num < currentWeek ? 'text-green' : week.num === currentWeek ? 'text-primary' : 'text-muted'">
+              {{ week.num < currentWeek ? '已完成' : week.num === currentWeek ? '进行中' : '未开始' }}
+            </span>
+          </div>
+          <p class="week-desc">{{ week.description }}</p>
+          <div class="week-tasks">
+            <span v-for="task in week.tasks" :key="task" class="week-task-tag">{{ task }}</span>
+          </div>
+          <div v-if="week.milestone" class="week-milestone">
+            🎯 里程碑：{{ week.milestone }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+
+const currentWeek = ref(3)
+const daysUntilExam = ref(78)
+
 interface WeekPlan {
-  week: number;
-  goal: string;
-  tasks: string;
+  num: number
+  goal: string
+  description: string
+  tasks: string[]
+  milestone: string
 }
 
 const weeks: WeekPlan[] = [
   {
-    week: 1,
-    goal: '建基线，拆弱项',
-    tasks: '样题拆分、口语录音、写作诊断、词块库启动'
+    num: 1, goal: '建基线，拆弱项',
+    description: '完成官方样题拆分练习，录制首次口语，写双 Task 诊断文，建立词块库与误差日志。',
+    tasks: ['官方样题 ×1', '口语录音 ×1', '双Task写作', '误差日志启动'],
+    milestone: '产出首份四科画像：题型错因、发音问题、写作子项短板',
   },
   {
-    week: 2,
-    goal: '稳定基础流程',
-    tasks: '听力笔记模板、阅读 skim/scan、Task2 四段式、Part2 输出'
+    num: 2, goal: '稳定最基础流程',
+    description: '听力笔记模板化，阅读 skim/scan 流程化，Task 2 四段式框架化，Part 2 达到 2 分钟输出。',
+    tasks: ['听力笔记模板', '阅读 skim/scan', 'Task 2 四段式', 'Part 2 限时输出'],
+    milestone: '能完整跑通考试流程，不再"不会做/做不完"',
   },
   {
-    week: 3,
-    goal: '听读提速',
-    tasks: '听力分层复盘、阅读题型专项、高频同义替换'
+    num: 3, goal: '听读提速',
+    description: '听力 Section 1-4 分层复盘，阅读按题型专项训练，整理高频同义替换。',
+    tasks: ['听力分层复盘 ×3', '阅读题型专项 ×2', '同义替换整理', '计时压力测试'],
+    milestone: 'L/R 计时压力明显下降',
   },
   {
-    week: 4,
-    goal: 'Task2 稳定 5.5–6.0',
-    tasks: '每日 1 篇 Task2：一稿→反馈→二稿；口语快答'
+    num: 4, goal: '写作 Task 2 稳到 5.5-6.0',
+    description: '每天 1 篇 Task 2：一稿→反馈→二稿循环，配合口语快答练习。',
+    tasks: ['Task 2 一稿/天', 'AI 评分反馈', '二稿重写', '口语 Part 1 快答'],
+    milestone: 'Task 2 在官方四维上不出现明显塌项',
   },
   {
-    week: 5,
-    goal: '口语突破 5.0→5.5/6.0',
-    tasks: 'Part1 快答、Part2 限时、Part3 扩展；半程模考'
+    num: 5, goal: '口语 5.0→5.5/6.0 突破',
+    description: 'Part 1 快答、Part 2 限时、Part 3 扩展训练，减少 filler 与长停顿。',
+    tasks: ['Part 1 快答', 'Part 2 2分钟', 'Part 3 扩展', 'filler词分析', '重录对比'],
+    milestone: '半程模考；开始看总分而不是单项',
   },
   {
-    week: 6,
-    goal: 'Task1 + 读写联动',
-    tasks: '图表/流程/地图；错题词块转写作；句法拓展'
+    num: 6, goal: '写作 Task 1 + 读写联动',
+    description: '图表/流程/地图轮训，阅读错题转写作词块，句法拓展训练。',
+    tasks: ['Task 1 图表轮训', '阅读→写作词块', '句法拓展', '闪卡复训'],
+    milestone: 'Task 1 不拖总写作分',
   },
   {
-    week: 7,
-    goal: '全科整合',
-    tasks: '隔天整卷；隔天弱项训练；闪卡与复盘'
+    num: 7, goal: '全科整合',
+    description: '隔天整卷模考，隔天弱项 bootcamp，晚间闪卡与复盘。',
+    tasks: ['隔天整卷', '弱项 bootcamp', '闪卡 + 复盘', '周报检查'],
+    milestone: '整卷节奏稳定，恢复速度变快',
   },
   {
-    week: 8,
-    goal: '逼近 6.0–6.5',
-    tasks: '每周 2 次全真模考；强化二稿重写和口语重录'
+    num: 8, goal: '逼近 6.0-6.5',
+    description: '每周 2 次全真模考，严格计时，强化二稿重写和口语重录。',
+    tasks: ['全真模考 ×2/周', '严格计时', '二稿重写强化', '口语重录强化'],
+    milestone: '模考均分开始接近目标区间',
   },
   {
-    week: 9,
-    goal: '最终弱项爆破',
-    tasks: '最差两科训练量提升到 60%'
+    num: 9, goal: '最终弱项爆破',
+    description: '把最差两科训练量提到 60%，保持其余科不掉速。',
+    tasks: ['弱项 60% 倾斜', '其余科保持', '模考节奏定型', '错题回看'],
+    milestone: '最低单项抬升到不致命区间',
   },
   {
-    week: 10,
-    goal: '考前定型与减噪',
-    tasks: '轻量高质量训练；复训高命中题；睡眠与节奏优化'
-  }
-];
+    num: 10, goal: '考前定型与减噪',
+    description: '轻量高质量训练，只做高命中复训，优化睡眠与节奏。',
+    tasks: ['轻量训练', '高命中复训', '睡眠优化', '考前策略包'],
+    milestone: '最终模考 + 考前策略包准备就绪',
+  },
+]
 </script>
 
 <style scoped>
-table {
-  border-spacing: 0;
-}
-th,
-td {
-  border-bottom: 1px solid #ddd;
+.plan-page { max-width: 800px; }
+
+.plan-header { margin-bottom: 1.5rem; }
+.plan-meta { display: flex; justify-content: space-between; margin: 0.5rem 0; }
+.plan-progress { font-family: var(--font-mono); font-size: 0.875rem; color: var(--color-primary-light); font-weight: 600; }
+.plan-exam { font-size: 0.8125rem; color: var(--color-text-muted); }
+.plan-bar { height: 8px; background: var(--color-border); border-radius: 4px; overflow: hidden; margin-top: 0.5rem; }
+.plan-bar-fill { height: 100%; background: var(--color-primary); border-radius: 4px; transition: width 0.5s ease; }
+
+/* Week cards */
+.week-timeline { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.week-card { display: flex; gap: 1rem; opacity: 0.5; transition: opacity 0.2s; }
+.week-card.week-current { opacity: 1; border-color: var(--color-primary); }
+.week-card.week-done { opacity: 0.7; border-left: 3px solid var(--color-green); }
+.week-card.week-future { opacity: 0.35; }
+
+.week-indicator { font-size: 1.25rem; flex-shrink: 0; padding-top: 0.25rem; }
+.week-check { color: var(--color-green); }
+.week-now { color: var(--color-primary); }
+.week-pending { color: var(--color-text-muted); }
+
+.week-content { flex: 1; }
+.week-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+.week-title { font-size: 1rem; font-weight: 600; }
+
+.text-green { color: var(--color-green); }
+.text-primary { color: var(--color-primary-light); }
+.text-muted { color: var(--color-text-muted); }
+
+.week-desc { font-size: 0.8125rem; color: var(--color-text-secondary); margin-bottom: 0.5rem; line-height: 1.5; }
+.week-tasks { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.5rem; }
+.week-task-tag { font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; background: var(--color-surface-2); border: 1px solid var(--color-border); color: var(--color-text-secondary); }
+.week-milestone { font-size: 0.75rem; color: var(--color-amber); font-style: italic; padding: 0.375rem 0.5rem; background: rgba(245,158,11,0.05); border-radius: var(--radius-sm); }
+
+@media (max-width: 768px) {
+  .week-card { flex-direction: column; gap: 0.25rem; }
+  .week-header { flex-direction: column; align-items: flex-start; }
 }
 </style>

@@ -1,9 +1,7 @@
-import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
+import { createRouter, createWebHistory } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
 
-// Lazy‑load top‑level pages.  Each page corresponds to a major module in the
-// BandBoost app.  When adding new pages, update both the routes array and
-// the navigation menu in App.vue.
-const routes: Array<RouteRecordRaw> = [
+const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',

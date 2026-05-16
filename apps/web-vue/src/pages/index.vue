@@ -1,60 +1,139 @@
 <template>
-  <section>
-    <h2 class="text-2xl font-semibold mb-4">今日任务</h2>
-    <ul class="mb-8">
-      <li v-for="task in tasks" :key="task.id" class="mb-2 flex justify-between items-center">
-        <span>{{ task.title }}</span>
-        <span class="text-sm text-gray-500">{{ task.duration }}</span>
-      </li>
-    </ul>
-    <h2 class="text-2xl font-semibold mb-4">预测分数</h2>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      <div v-for="skill in predictedBands" :key="skill.name" class="p-4 rounded-lg border shadow-sm">
-        <h3 class="font-medium">{{ skill.name }}</h3>
-        <p class="text-3xl font-bold">{{ skill.score }}</p>
+  <div class="dashboard">
+    <!-- 左栏：主要信息 (7/10 width) -->
+    <div class="dash-main">
+      <BandPredictionCard
+        :scores="store.predictedScores"
+        :targetScore="store.targetScore"
+      />
+      <TodayTaskQueue
+        :tasks="store.tasks"
+        @toggle="store.toggleTask"
+      />
+      <RecentErrors :errors="store.recentErrors" />
+    </div>
+
+    <!-- 右栏：状态信息 (3/10 width) -->
+    <div class="dash-side">
+      <StreakWidget :days="store.streak" />
+
+      <!-- 本周 XP -->
+      <div class="card">
+        <div class="xp-header">
+          <span class="font-semibold">本周 XP</span>
+          <span class="text-sm text-muted">Lv.{{ gamification.level }} · {{ gamification.xpToNextLevel }} XP 升级</span>
+        </div>
+        <div class="xp-nums">
+          <span class="xp-total">{{ gamification.stats.totalXP }} XP</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: ((gamification.stats.totalXP % 100) / 100 * 100) + '%' }"></div>
+        </div>
+      </div>
+
+      <SkillRadar :scores="store.predictedScores" />
+      <NextAction :action="store.nextAction" />
+
+      <!-- Weekly Boss -->
+      <WeeklyBossCard :completed="gamification.stats.weeklyBossCompleted" />
+
+      <!-- 教练留言 -->
+      <div v-if="store.coachNotes.length > 0" class="card">
+        <h3 class="font-semibold coach-heading">💬 教练留言</h3>
+        <div
+          v-for="note in store.coachNotes"
+          :key="note.id"
+          class="coach-note"
+        >
+          <p class="text-sm">"{{ note.note }}"</p>
+          <span class="text-xs text-muted">— {{ note.coachName }} · {{ note.createdAt }}</span>
+        </div>
       </div>
     </div>
-    <h2 class="text-2xl font-semibold mb-4">弱项雷达</h2>
-    <div class="mb-8">
-      <!-- Placeholder for radar chart; integrate Chart.js or another charting library later -->
-      <p class="text-sm text-gray-500">（雷达图将在此显示您的听、读、写、说四项强弱对比）</p>
-    </div>
-    <h2 class="text-2xl font-semibold mb-4">连续学习天数</h2>
-    <p>当前连续学习：<strong>{{ streak }}</strong> 天</p>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
-// This is the home dashboard page.  It surfaces the most important
-// information at a glance: today's tasks, predicted band scores and a radar
-// chart of strengths/weaknesses.  Static placeholder data is used for now.
 
-interface Task {
-  id: number;
-  title: string;
-  duration: string;
-}
+import { useDashboardStore } from '@/stores/dashboard'
+import BandPredictionCard from '@/components/dashboard/BandPredictionCard.vue'
+import TodayTaskQueue from '@/components/dashboard/TodayTaskQueue.vue'
+import StreakWidget from '@/components/dashboard/StreakWidget.vue'
+import SkillRadar from '@/components/dashboard/SkillRadar.vue'
+import RecentErrors from '@/components/dashboard/RecentErrors.vue'
+import NextAction from '@/components/dashboard/NextAction.vue'
+import WeeklyBossCard from '@/components/gamification/WeeklyBossCard.vue'
+import { useGamificationStore } from '@/stores/gamification'
 
-const tasks: Task[] = [
-  { id: 1, title: '听力 Section 3 计时练习', duration: '35 分钟' },
-  { id: 2, title: '写作 Task 2 一稿', duration: '40 分钟' },
-  { id: 3, title: '写作二稿重写', duration: '20 分钟' },
-  { id: 4, title: '口语 Part 2 重录', duration: '12 分钟' }
-];
-
-const predictedBands = [
-  { name: '听力', score: '5.5' },
-  { name: '阅读', score: '5.0' },
-  { name: '写作', score: '5.0' },
-  { name: '口语', score: '5.5' }
-];
-
-const streak = 7;
+const store = useDashboardStore()
+const gamification = useGamificationStore()
 </script>
 
 <style scoped>
-section {
+.dashboard {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.dash-main,
+.dash-side {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+}
+
+.xp-nums {
+  margin-bottom: 0.5rem;
+}
+
+.xp-total {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--color-surface-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-amber);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.xp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.coach-heading {
+  margin-bottom: 0.625rem;
+}
+
+.coach-note {
+  background: var(--color-surface-2);
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-primary);
+}
+
+.coach-note:not(:last-child) {
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 1024px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
