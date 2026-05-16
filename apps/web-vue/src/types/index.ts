@@ -1,0 +1,166 @@
+// apps/web-vue/src/types/index.ts
+
+// 用户
+export interface User {
+  id: string
+  name: string
+  targetBand: number
+  examDate: string
+}
+
+// 目标
+export interface Goal {
+  userId: string
+  currentBand: number
+  targetBand: number
+  weeks: number
+}
+
+// 技能分数
+export interface SkillScores {
+  L: number
+  R: number
+  W: number
+  S: number
+  overall: number
+}
+
+export type SkillKey = 'L' | 'R' | 'W' | 'S'
+
+// 技能颜色映射
+export const SKILL_COLORS: Record<SkillKey, string> = {
+  L: '#5b9cf0',
+  R: '#a05bf0',
+  W: '#f0a05b',
+  S: '#5bf0b4',
+}
+
+export const SKILL_LABELS: Record<SkillKey, string> = {
+  L: '听力',
+  R: '阅读',
+  W: '写作',
+  S: '口语',
+}
+
+// 学习会话
+export interface StudySession {
+  id: string
+  userId: string
+  date: string
+  skill: SkillKey | 'vocab'
+  durationMin: number
+  xpEarned: number
+}
+
+// 任务
+export interface Task {
+  id: number
+  skill: SkillKey | 'vocab'
+  title: string
+  duration: string
+  minutes: number
+  done: boolean
+  route: string
+}
+
+// 写作尝试
+export interface WritingAttempt {
+  id: string
+  sessionId: string
+  prompt: string
+  draft1: string
+  draft2?: string
+  rubric?: RubricResult
+}
+
+// Rubric 评分维度
+export interface RubricDimension {
+  score: number
+  tags: string[]
+  suggestion: string
+}
+
+// Rubric 结果
+export interface RubricResult {
+  TR: RubricDimension
+  CC: RubricDimension
+  LR: RubricDimension
+  GRA: RubricDimension
+  predictedScore: number
+  topPriority: string
+}
+
+// 闪卡
+export type ReviewMode = 'cloze' | 'translation' | 'audio'
+
+export interface Flashcard {
+  id: string
+  front: string
+  back: string
+  skillTags: SkillKey[]
+  example: string
+  reviewMode: ReviewMode
+  nextReview: string
+  intervalDays: number
+  easeFactor: number
+  reviewCount: number
+}
+
+// 错误日志
+export interface ErrorLog {
+  id: string
+  skill: SkillKey
+  tag: string
+  description: string
+  createdAt: string
+  resolved?: boolean
+}
+
+// 徽章
+export interface Badge {
+  id: string
+  name: string
+  description: string
+  icon: string
+  earnedAt?: string
+}
+
+// 周报
+export interface WeeklyReport {
+  weekStart: string
+  completionRate: number
+  avgBandPrediction: number
+  topWeakTags: string[]
+  coachNote: string
+}
+
+// 口语录音分析
+export interface SpeakingAnalysis {
+  pauseRatio: number
+  fillerRatio: number
+  repeatRatio: number
+  wordsPerMinute: number
+  speakingTimeSec: number
+  fillerWords: { word: string; count: number }[]
+}
+
+// 教练留言
+export interface CoachNote {
+  id: string
+  note: string
+  coachName: string
+  createdAt: string
+}
+
+// XP 规则
+export const XP_RULES: Record<string, number> = {
+  complete_draft1: 10,
+  complete_draft2: 25,
+  complete_recording: 10,
+  complete_retake: 20,
+  complete_error_log: 15,
+  flashcard_session: 10,
+  daily_task_all_done: 30,
+  weekly_mock_test: 50,
+  maintain_streak: 5,
+}

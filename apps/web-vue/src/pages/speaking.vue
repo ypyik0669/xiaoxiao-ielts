@@ -1,65 +1,108 @@
 <template>
-  <section>
-    <h2 class="text-2xl font-semibold mb-4">口语练习</h2>
-    <p class="mb-4">练习雅思口语 Part&nbsp;2。按照提示准备 1 分钟，然后进行 2 分钟的连续输出。</p>
-    <div class="mb-4">
-      <label class="block mb-2 font-medium">话题卡：</label>
-      <p class="p-3 border">Describe a skill you would like to learn. You should say what it is, why you want to learn it and how you would learn it.</p>
+  <div class="speaking-page">
+    <div class="speaking-main">
+      <!-- Prompt & Cue Card -->
+      <SpeakingPromptCard
+        :currentPart="store.currentPart"
+        :cue="store.currentCue"
+        :isPreparing="store.isPreparing"
+        :prepTime="store.prepTimeRemaining"
+        :formattedPrep="store.formattedPrepTime"
+        :isRecording="store.isRecording"
+        :formattedRecord="store.formattedRecordTime"
+        :targetTime="store.targetTime"
+        @switchPart="handleSwitchPart"
+      />
+
+      <!-- Recorder -->
+      <SpeakingRecorder
+        :isRecording="store.isRecording"
+        :hasRecorded="store.hasRecorded"
+        :formattedTime="store.formattedRecordTime"
+        :currentPart="store.currentPart"
+        @startPrep="handleStartPrep"
+        @stop="handleStop"
+        @retake="handleRetake"
+      />
+
+      <!-- Transcript -->
+      <TranscriptPanel
+        :transcript="store.transcript"
+        :wpm="store.analysis?.wordsPerMinute ?? 0"
+        :fillerCount="store.analysis?.fillerWords.reduce((s, f) => s + f.count, 0) ?? 0"
+      />
+
+      <!-- Analysis -->
+      <SpeakingAnalysisPanel
+        :analysis="store.analysis"
+        @retake="handleRetake"
+      />
+
+      <!-- History -->
+      <RecordingHistory :history="store.recordingHistory" />
     </div>
-    <div class="mb-4">
-      <button class="px-4 py-2 rounded bg-primary text-white" @click="startRecording" :disabled="isRecording || hasRecorded">
-        {{ isRecording ? '录音中…' : hasRecorded ? '已录音' : '开始录音' }}
-      </button>
-    </div>
-    <div v-if="hasRecorded" class="mb-4">
-      <label class="block mb-2 font-medium">录音转写（示例）：</label>
-      <textarea v-model="transcript" class="w-full h-40 p-2 border" placeholder="此处显示录音转写文本…"></textarea>
-    </div>
-    <div v-if="hasRecorded" class="mb-4">
-      <h3 class="text-xl font-semibold mb-2">流利度分析</h3>
-      <ul>
-        <li>停顿时长比例：{{ (analysis.pauseRatio * 100).toFixed(1) }}%</li>
-        <li>填充词比例：{{ (analysis.fillerRatio * 100).toFixed(1) }}%</li>
-        <li>重复率：{{ (analysis.repeatRatio * 100).toFixed(1) }}%</li>
-      </ul>
-    </div>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onUnmounted } from 'vue';
+import { onUnmounted } from 'vue'
+import { useSpeakingStore } from '@/stores/speaking'
+import SpeakingPromptCard from '@/components/speaking/SpeakingPromptCard.vue'
+import SpeakingRecorder from '@/components/speaking/SpeakingRecorder.vue'
+import TranscriptPanel from '@/components/speaking/TranscriptPanel.vue'
+import SpeakingAnalysisPanel from '@/components/speaking/SpeakingAnalysisPanel.vue'
+import RecordingHistory from '@/components/speaking/RecordingHistory.vue'
 
-const isRecording = ref(false);
-const hasRecorded = ref(false);
-const transcript = ref('');
+const store = useSpeakingStore()
 
-const analysis = ref({
-  pauseRatio: 0.12,
-  fillerRatio: 0.08,
-  repeatRatio: 0.05
-});
+let prepInterval: ReturnType<typeof setInterval> | null = null
+let recordInterval: ReturnType<typeof setInterval> | null = null
 
-let recordTimer: ReturnType<typeof setTimeout> | null = null;
+function handleSwitchPart(part: 1 | 2 | 3) {
+  store.switchPart(part)
+}
 
-function startRecording() {
-  if (isRecording.value || hasRecorded.value) return;
-  isRecording.value = true;
-  // Simulate a 2‑minute recording session.  In practice, use Web RTC or
-  // MediaRecorder to capture audio and send it to an ASR service.
-  recordTimer = setTimeout(() => {
-    isRecording.value = false;
-    hasRecorded.value = true;
-    transcript.value = 'From my perspective, learning to code is an essential skill because…';
-  }, 2000);
+function handleStartPrep() {
+  if (store.currentPart === 2) {
+    store.startPrep()
+    prepInterval = setInterval(() => {
+      store.tickPrep()
+      // When prep ends and recording auto-starts, switch to recording interval
+      if (!store.isPreparing && store.isRecording && !recordInterval) {
+        recordInterval = setInterval(() => store.tickRecording(), 1000)
+      }
+    }, 1000)
+  } else {
+    store.startRecording()
+    recordInterval = setInterval(() => store.tickRecording(), 1000)
+  }
+}
+
+function handleStop() {
+  if (recordInterval) clearInterval(recordInterval)
+  store.stopRecording()
+}
+
+function handleRetake() {
+  if (prepInterval) clearInterval(prepInterval)
+  if (recordInterval) clearInterval(recordInterval)
+  store.retake()
 }
 
 onUnmounted(() => {
-  if (recordTimer !== null) clearTimeout(recordTimer);
-});
+  if (prepInterval) clearInterval(prepInterval)
+  if (recordInterval) clearInterval(recordInterval)
+})
 </script>
 
 <style scoped>
-textarea {
-  resize: vertical;
+.speaking-page {
+  max-width: 900px;
+}
+
+.speaking-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 </style>
