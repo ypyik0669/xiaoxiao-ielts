@@ -22,12 +22,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onUnmounted } from 'vue';
 
 const duration = 900; // 15 minutes in seconds as an example
 const timeLeft = ref(0);
 const timerRunning = ref(false);
 const responses = ref('');
+let intervalId: ReturnType<typeof setInterval> | null = null;
 
 const formattedTime = computed(() => {
   const minutes = Math.floor(timeLeft.value / 60);
@@ -39,14 +40,25 @@ function startTimer() {
   if (timerRunning.value) return;
   timerRunning.value = true;
   timeLeft.value = duration;
-  const interval = setInterval(() => {
+  intervalId = setInterval(() => {
     timeLeft.value -= 1;
     if (timeLeft.value <= 0) {
-      clearInterval(interval);
-      timerRunning.value = false;
+      stopTimer();
     }
   }, 1000);
 }
+
+function stopTimer() {
+  if (intervalId !== null) {
+    clearInterval(intervalId);
+    intervalId = null;
+  }
+  timerRunning.value = false;
+}
+
+onUnmounted(() => {
+  stopTimer();
+});
 </script>
 
 <style scoped>
