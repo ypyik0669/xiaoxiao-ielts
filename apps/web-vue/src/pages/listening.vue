@@ -19,21 +19,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onUnmounted } from 'vue';
 
 const isPlaying = ref(false);
 const notes = ref('');
 const answers = ref('');
+let playTimer: ReturnType<typeof setTimeout> | null = null;
 
 function startSession() {
   if (isPlaying.value) return;
   isPlaying.value = true;
-  // In a real app, audio would be streamed here.  We simulate a 30‑second
-  // session after which the user can enter answers.
-  setTimeout(() => {
+  playTimer = setTimeout(() => {
     isPlaying.value = false;
   }, 30000);
 }
+
+onUnmounted(() => {
+  if (playTimer !== null) clearTimeout(playTimer);
+});
 </script>
 
 <style scoped>

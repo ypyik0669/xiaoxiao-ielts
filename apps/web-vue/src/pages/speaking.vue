@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onUnmounted } from 'vue';
 
 const isRecording = ref(false);
 const hasRecorded = ref(false);
@@ -39,17 +39,23 @@ const analysis = ref({
   repeatRatio: 0.05
 });
 
+let recordTimer: ReturnType<typeof setTimeout> | null = null;
+
 function startRecording() {
   if (isRecording.value || hasRecorded.value) return;
   isRecording.value = true;
   // Simulate a 2‑minute recording session.  In practice, use Web RTC or
   // MediaRecorder to capture audio and send it to an ASR service.
-  setTimeout(() => {
+  recordTimer = setTimeout(() => {
     isRecording.value = false;
     hasRecorded.value = true;
     transcript.value = 'From my perspective, learning to code is an essential skill because…';
   }, 2000);
 }
+
+onUnmounted(() => {
+  if (recordTimer !== null) clearTimeout(recordTimer);
+});
 </script>
 
 <style scoped>
