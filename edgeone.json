@@ -1,0 +1,6 @@
+{
+  "installCommand": "cd apps/web-vue && npm install",
+  "buildCommand": "cd apps/web-vue && npm run build",
+  "outputDirectory": "apps/web-vue/dist",
+  "nodeVersion": "22.17.1"
+}
