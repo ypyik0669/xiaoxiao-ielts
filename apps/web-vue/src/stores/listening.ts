@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { listeningSections } from '@/services/contentLibrary'
 
 export interface ListeningSection {
   id: string
@@ -20,33 +21,8 @@ export interface ListeningQuestion {
   synonymNote?: string
 }
 
-const MOCK_SECTION: ListeningSection = {
-  id: 'l-s3-001',
-  title: 'Section 3: 学术对话 — 课程讨论',
-  sectionNumber: 3,
-  description: '你将听到一段学生与导师关于研究项目的对话。注意捕捉关键词、数字和说话者的态度变化。',
-  audioUrl: '',
-  questions: [
-    { id: 1, type: '填空', question: 'The research focuses on ______ change in coastal areas.', correctAnswer: 'climate', userAnswer: '', synonymNote: 'climate → environmental (同义替换)' },
-    { id: 2, type: '选择', question: 'How long has the student been working on this project? A) 3 months B) 6 months C) 9 months', correctAnswer: 'B', userAnswer: '', synonymNote: 'half a year → 6 months' },
-    { id: 3, type: '填空', question: 'Data was collected from ______ different sites.', correctAnswer: 'five', userAnswer: '', synonymNote: 'a handful of → five' },
-    { id: 4, type: '选择', question: 'What is the main problem with the data? A) Too small sample B) Inconsistent methodology C) Outdated sources', correctAnswer: 'B', userAnswer: '', synonymNote: 'not uniform → inconsistent' },
-    { id: 5, type: '填空', question: 'The deadline for submission is ______.', correctAnswer: 'March 15th', userAnswer: '', synonymNote: 'the Ides of March → March 15th' },
-  ],
-  transcript: `Tutor: So, how is your research progressing?
-Student: Quite well, thank you. I've been focusing on climate change in coastal areas.
-Tutor: Excellent. How long have you been working on this now?
-Student: About half a year — I started six months ago.
-Tutor: And how many sites did you collect data from?
-Student: A handful — five different coastal sites.
-Tutor: I see. And have you encountered any issues?
-Student: Well, the methodology wasn't uniform across all sites, which makes comparison difficult.
-Tutor: That's a common challenge. When is your submission deadline?
-Student: March 15th. I still have quite a bit of analysis to complete.`,
-}
-
 export const useListeningStore = defineStore('listening', () => {
-  const section = ref<ListeningSection>(MOCK_SECTION)
+  const section = ref<ListeningSection>(listeningSections[0])
   const phase = ref<'prep' | 'playing' | 'answering' | 'review'>('prep')
   const isPlaying = ref(false)
   const hasPlayed = ref(false)
@@ -107,9 +83,15 @@ export const useListeningStore = defineStore('listening', () => {
     section.value.questions.forEach(q => { q.userAnswer = '' })
   }
 
+  function nextSection() {
+    const currentIndex = listeningSections.findIndex(item => item.id === section.value.id)
+    section.value = listeningSections[(currentIndex + 1 + listeningSections.length) % listeningSections.length]
+    resetSession()
+  }
+
   return {
     section, phase, isPlaying, hasPlayed, notes, timeRemaining, playbackTime,
     notesTemplate, correctCount, totalCount, score, formattedTime,
-    startPlaying, tick, finishPlaying, submitAnswers, resetSession,
+    startPlaying, tick, finishPlaying, submitAnswers, resetSession, nextSection,
   }
 })

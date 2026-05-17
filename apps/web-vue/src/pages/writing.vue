@@ -14,7 +14,7 @@
           :time="store.timeRemaining"
           :total="store.currentPrompt.timeLimitMin * 60"
           @start="handleStart"
-          @pause="store.pauseTimer()"
+          @pause="handlePause"
           @reset="handleReset"
         />
         <div class="word-count-display">
@@ -68,11 +68,12 @@
         <button
           v-if="!store.hasScored"
           class="btn btn-submit"
-          :disabled="store.wordCount1 < store.minWords"
+          :disabled="store.wordCount1 < store.minWords || store.isScoring"
           @click="handleSubmitDraft1"
         >
-          提交一稿 · 获取评分
+          {{ store.isScoring ? '评分中...' : '提交一稿 · 获取评分' }}
         </button>
+        <p v-if="store.scoringError" class="scoring-error text-sm">{{ store.scoringError }}</p>
         <template v-else>
           <button class="btn btn-submit" @click="handleSaveLog">
             记录到错误日志
@@ -95,6 +96,9 @@
     <div class="writing-side">
       <WritingRubricPanel
         :rubric="store.rubricResult"
+        :isScoring="store.isScoring"
+        :scoringStage="writingScoringStage"
+        :elapsedSeconds="scoringElapsedSeconds"
         @saveErrorLog="handleSaveLog"
       />
     </div>
@@ -102,12 +106,13 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useWritingStore } from '@/stores/writing'
 import WritingPromptCard from '@/components/writing/WritingPromptCard.vue'
 import TimerPanel from '@/components/writing/TimerPanel.vue'
 import WritingRubricPanel from '@/components/writing/WritingRubricPanel.vue'
 import DraftDiffViewer from '@/components/writing/DraftDiffViewer.vue'
+import { getWritingScoringStage } from '@/services/aiProgress'
 
 const store = useWritingStore()
 
@@ -120,6 +125,31 @@ const writingPlaceholder = `在此输入你的文章…
 • 结论回扣立场——不要引入新观点`
 
 let timerInterval: ReturnType<typeof setInterval> | null = null
+let scoringInterval: ReturnType<typeof setInterval> | null = null
+const scoringElapsedSeconds = ref(0)
+const writingScoringStage = computed(() => getWritingScoringStage(scoringElapsedSeconds.value))
+
+function clearTimerInterval() {
+  if (!timerInterval) return
+  clearInterval(timerInterval)
+  timerInterval = null
+}
+
+function clearScoringInterval() {
+  if (!scoringInterval) return
+  clearInterval(scoringInterval)
+  scoringInterval = null
+}
+
+function startTimerInterval() {
+  if (timerInterval) return
+  timerInterval = setInterval(() => {
+    store.tick()
+    if (!store.timerRunning) {
+      clearTimerInterval()
+    }
+  }, 1000)
+}
 
 function handleStart() {
   if (store.timeRemaining < store.currentPrompt.timeLimitMin * 60) {
@@ -127,48 +157,55 @@ function handleStart() {
   } else {
     store.startTimer()
   }
-  if (!timerInterval) {
-    timerInterval = setInterval(() => store.tick(), 1000)
-  }
+  startTimerInterval()
+}
+
+function handlePause() {
+  store.pauseTimer()
+  clearTimerInterval()
 }
 
 function handleReset() {
-  if (timerInterval) clearInterval(timerInterval)
-  timerInterval = null
-  store.resetSession()
+  clearTimerInterval()
+  store.nextPrompt()
 }
 
 function handleInput() {
   if (!store.timerRunning && store.draft1.length > 0) {
     store.startTimer()
-    if (!timerInterval) {
-      timerInterval = setInterval(() => store.tick(), 1000)
-    }
+    startTimerInterval()
   }
 }
 
-function handleSubmitDraft1() {
-  if (timerInterval) {
-    clearInterval(timerInterval)
-    timerInterval = null
+async function handleSubmitDraft1() {
+  clearTimerInterval()
+  scoringElapsedSeconds.value = 0
+  clearScoringInterval()
+  scoringInterval = setInterval(() => {
+    scoringElapsedSeconds.value += 1
+  }, 1000)
+  try {
+    await store.submitDraft1()
+  } finally {
+    clearScoringInterval()
   }
-  store.submitDraft1()
 }
 
-function handleSaveLog() {
-  store.saveErrorLog()
-  alert('已将写作弱项标签记录到错误日志！（Phase 7 将接入真实错误日志系统）')
+async function handleSaveLog() {
+  const saved = await store.saveErrorLog()
+  alert(saved ? '已记录到错误日志。' : '暂无评分结果可记录。')
 }
 
 onUnmounted(() => {
-  if (timerInterval) clearInterval(timerInterval)
+  clearTimerInterval()
+  clearScoringInterval()
 })
 </script>
 
 <style scoped>
 .writing-page {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(640px, 1.7fr) minmax(320px, 0.72fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -276,7 +313,12 @@ onUnmounted(() => {
 /* Actions */
 .writing-actions {
   display: flex;
+  align-items: center;
   gap: 0.75rem;
+}
+
+.scoring-error {
+  color: var(--color-red);
 }
 
 .btn-submit {

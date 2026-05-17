@@ -1,6 +1,28 @@
 <template>
-  <div class="card rubric-panel" v-if="rubric">
-    <h3 class="rubric-title">评分反馈</h3>
+  <div class="card rubric-loading" v-if="isScoring">
+    <div class="rubric-loading-head">
+      <span class="loading-dot"></span>
+      <strong>{{ scoringStage }}</strong>
+    </div>
+    <p class="text-sm text-muted">已等待 {{ elapsedSeconds }} 秒，优先使用 Gemini 评分。</p>
+    <div class="loading-steps">
+      <span :class="{ active: elapsedSeconds >= 0 }">读取作文</span>
+      <span :class="{ active: elapsedSeconds >= 4 }">核对四项标准</span>
+      <span :class="{ active: elapsedSeconds >= 9 }">生成分项反馈</span>
+      <span :class="{ active: elapsedSeconds >= 16 }">整理建议</span>
+    </div>
+  </div>
+  <div class="card rubric-panel" v-else-if="rubric">
+    <div class="rubric-title-row">
+      <h3 class="rubric-title">评分反馈</h3>
+      <span
+        class="rubric-source"
+        :class="rubric.source === 'ai' ? 'source-ai' : 'source-heuristic'"
+      >
+        {{ rubric.source === 'ai' ? (rubric.model || rubric.provider || 'AI') : 'Heuristic' }}
+      </span>
+    </div>
+    <p v-if="rubric.warning" class="rubric-warning">{{ rubric.warning }}</p>
     <div class="rubric-overall">
       <span class="rubric-score">{{ rubric.predictedScore.toFixed(1) }}</span>
       <span class="text-sm text-muted">预测写作分</span>
@@ -35,16 +57,23 @@
     </button>
   </div>
   <div v-else class="card rubric-empty">
-    <p class="text-sm text-muted">提交一稿后将在此显示 AI 评分反馈</p>
+    <p class="text-sm text-muted">提交一稿后将在此显示评分反馈</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { RubricResult, RubricDimension } from '@/types'
+import type { RubricResult } from '@/types'
 
-defineProps<{
+withDefaults(defineProps<{
   rubric: RubricResult | null
-}>()
+  isScoring?: boolean
+  scoringStage?: string
+  elapsedSeconds?: number
+}>(), {
+  isScoring: false,
+  scoringStage: '',
+  elapsedSeconds: 0,
+})
 
 defineEmits<{
   saveErrorLog: []
@@ -73,6 +102,95 @@ const dimensions: {
 .rubric-title {
   font-size: 1rem;
   font-weight: 600;
+}
+
+.rubric-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rubric-loading-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.loading-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4);
+  animation: loadingPulse 1.5s infinite;
+}
+
+.loading-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.loading-steps span {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.loading-steps span.active {
+  border-color: rgba(99, 102, 241, 0.35);
+  color: var(--color-primary-light);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+@keyframes loadingPulse {
+  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+.rubric-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rubric-source {
+  max-width: min(16rem, 60%);
+  overflow: hidden;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.source-ai {
+  color: var(--color-green);
+  background: rgba(91, 240, 180, 0.12);
+  border: 1px solid rgba(91, 240, 180, 0.28);
+}
+
+.source-heuristic {
+  color: var(--color-amber);
+  background: rgba(240, 180, 41, 0.10);
+  border: 1px solid rgba(240, 180, 41, 0.24);
+}
+
+.rubric-warning {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(240, 180, 41, 0.08);
+  border: 1px solid rgba(240, 180, 41, 0.2);
+  color: var(--color-amber);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .rubric-overall {

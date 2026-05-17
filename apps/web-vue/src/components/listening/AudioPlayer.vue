@@ -2,7 +2,7 @@
   <div class="card player-card">
     <div class="player-header">
       <span class="player-label">{{ isPlaying ? '🔊 播放中' : hasPlayed ? '✅ 已播放' : '🎵 准备播放' }}</span>
-      <span class="text-sm text-muted">单次播放 · 不可回放</span>
+      <span class="text-sm text-muted">浏览器语音朗读 · 单次播放 · 不可回放</span>
     </div>
     <div class="player-bar">
       <div class="player-progress">

@@ -48,10 +48,10 @@
         </div>
         <div v-for="r in results" :key="r.id" class="rt-row">
           <span>{{ r.date }}</span>
-          <span :style="{ color: skillColor(r.scores.L) }">{{ r.scores.L.toFixed(1) }}</span>
-          <span :style="{ color: skillColor(r.scores.R) }">{{ r.scores.R.toFixed(1) }}</span>
-          <span :style="{ color: skillColor(r.scores.W) }">{{ r.scores.W.toFixed(1) }}</span>
-          <span :style="{ color: skillColor(r.scores.S) }">{{ r.scores.S.toFixed(1) }}</span>
+          <span :style="{ color: skillColor('L') }">{{ r.scores.L.toFixed(1) }}</span>
+          <span :style="{ color: skillColor('R') }">{{ r.scores.R.toFixed(1) }}</span>
+          <span :style="{ color: skillColor('W') }">{{ r.scores.W.toFixed(1) }}</span>
+          <span :style="{ color: skillColor('S') }">{{ r.scores.S.toFixed(1) }}</span>
           <span class="rt-overall">{{ r.scores.overall.toFixed(1) }}</span>
         </div>
       </div>
@@ -156,14 +156,15 @@ function startMock() {
 
 function completeMock() {
   isStarted.value = false
+  const previousScores = latestResult.value?.scores
   const newResult: MockResult = {
     id: Date.now(),
     date: new Date().toISOString().split('T')[0],
     scores: {
-      L: 6.0 + Math.random() * 0.5,
-      R: 5.5 + Math.random() * 0.5,
-      W: 5.5 + Math.random() * 0.5,
-      S: 5.5 + Math.random() * 0.5,
+      L: nextBandScore(previousScores?.L ?? 6.0, 0.5),
+      R: nextBandScore(previousScores?.R ?? 5.5, 0.5),
+      W: nextBandScore(previousScores?.W ?? 5.5, 0.5),
+      S: nextBandScore(previousScores?.S ?? 5.5, 0.5),
       overall: 0,
     },
     weaknesses: ['写作 Task 2 论证展开', '阅读 Not Given 判断失误'],
@@ -173,6 +174,10 @@ function completeMock() {
   ) / 2
   results.value.unshift(newResult)
   showReport.value = true
+}
+
+function nextBandScore(score: number, delta: number): number {
+  return Math.min(9, Math.round((score + delta) * 2) / 2)
 }
 </script>
 

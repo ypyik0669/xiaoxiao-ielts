@@ -64,6 +64,9 @@ body {
   color: var(--color-text);
   line-height: 1.6;
   min-height: 100vh;
+  background:
+    radial-gradient(circle at top center, rgba(99, 102, 241, 0.08), transparent 28%),
+    var(--color-bg);
 }
 
 #app {
@@ -193,8 +196,8 @@ a:hover {
 
 .app-content {
   flex: 1;
-  padding: 1.5rem 2rem;
-  max-width: 1280px;
+  padding: 1.5rem clamp(1rem, 2vw, 2.25rem);
+  max-width: none;
   width: 100%;
 }
 
@@ -213,6 +216,12 @@ a:hover {
 
   .sidebar-desktop { display: none !important; }
   .bottom-nav-mobile { display: flex !important; }
+}
+
+@media (min-width: 769px) and (max-width: 1180px) {
+  .app-content {
+    padding: 1.25rem;
+  }
 }
 
 @media (min-width: 769px) {

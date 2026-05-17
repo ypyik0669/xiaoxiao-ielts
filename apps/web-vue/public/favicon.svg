@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BandBoost">
+  <rect width="64" height="64" rx="14" fill="#11131f"/>
+  <path d="M35 5 16 36h14l-2 23 20-34H34l1-20Z" fill="#f0b429"/>
+  <path d="M35 5 24 33h8l-4 26 20-34H34l1-20Z" fill="#5bf0b4" opacity=".75"/>
+</svg>

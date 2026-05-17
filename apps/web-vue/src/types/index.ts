@@ -61,6 +61,7 @@ export interface Task {
   minutes: number
   done: boolean
   route: string
+  contentId?: string
 }
 
 // 写作尝试
@@ -88,6 +89,10 @@ export interface RubricResult {
   GRA: RubricDimension
   predictedScore: number
   topPriority: string
+  source?: 'ai' | 'heuristic'
+  provider?: 'gemini' | 'deepseek'
+  model?: string
+  warning?: string
 }
 
 // 闪卡
@@ -142,6 +147,23 @@ export interface SpeakingAnalysis {
   wordsPerMinute: number
   speakingTimeSec: number
   fillerWords: { word: string; count: number }[]
+}
+
+export interface SpeakingRubricResult {
+  FC: RubricDimension
+  LR: RubricDimension
+  GRA: RubricDimension
+  P: RubricDimension
+  predictedScore: number
+  topPriority: string
+  transcript: string
+  fillerWords: { word: string; count: number }[]
+  pauseCount: number
+  repeatRatio: number
+  source?: 'ai'
+  provider?: 'gemini'
+  model?: string
+  warning?: string
 }
 
 // 教练留言

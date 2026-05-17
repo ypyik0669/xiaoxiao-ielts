@@ -78,6 +78,7 @@ const mainNav: NavItem[] = [
   { to: '/', icon: '📊', label: '首页' },
   { to: '/diagnostic', icon: '🔬', label: '诊断' },
   { to: '/plan', icon: '📋', label: '学习计划' },
+  { to: '/library', icon: '🗂️', label: '内容库' },
   { to: '/mock-tests', icon: '⚔️', label: '模考' },
 ]
 

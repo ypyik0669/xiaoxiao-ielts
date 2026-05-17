@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { RubricResult } from '@/types'
+import { scoreWritingWithAI } from '@/services/scoring'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useAuthStore } from '@/stores/supabase-auth'
+import { saveErrorLog as saveErrorLogToCloud } from '@/services/dataService'
+import { writingPrompts } from '@/services/contentLibrary'
 
 export interface WritingPrompt {
   id: string
@@ -12,19 +17,7 @@ export interface WritingPrompt {
 }
 
 export const useWritingStore = defineStore('writing', () => {
-  const currentPrompt = ref<WritingPrompt>({
-    id: 'w-task2-opinion-001',
-    type: 'task2',
-    title: 'Universities should focus more on employable skills than academic theory',
-    prompt: 'To what extent do you agree or disagree?',
-    timeLimitMin: 40,
-    checkpoints: [
-      '有没有明确立场',
-      '每段是否只有一个主论点',
-      '是否给出解释而不仅是观点',
-      '结论是否回扣立场',
-    ],
-  })
+  const currentPrompt = ref<WritingPrompt>(writingPrompts.find(item => item.type === 'task2')!)
 
   const draft1 = ref('')
   const draft2 = ref('')
@@ -33,6 +26,8 @@ export const useWritingStore = defineStore('writing', () => {
   const timerRunning = ref(false)
   const hasScored = ref(false)
   const currentDraft = ref<'draft1' | 'draft2'>('draft1')
+  const isScoring = ref(false)
+  const scoringError = ref<string | null>(null)
 
   const wordCount1 = computed(() =>
     draft1.value.trim() ? draft1.value.trim().split(/\s+/).length : 0
@@ -68,6 +63,13 @@ export const useWritingStore = defineStore('writing', () => {
     resetSession()
   }
 
+  function nextPrompt(type = currentPrompt.value.type) {
+    const pool = writingPrompts.filter(prompt => prompt.type === type)
+    const currentIndex = pool.findIndex(prompt => prompt.id === currentPrompt.value.id)
+    currentPrompt.value = pool[(currentIndex + 1 + pool.length) % pool.length]
+    resetSession()
+  }
+
   function startTimer() {
     if (timerRunning.value) return
     timeRemaining.value = currentPrompt.value.timeLimitMin * 60
@@ -91,23 +93,51 @@ export const useWritingStore = defineStore('writing', () => {
     }
   }
 
-  function submitDraft1() {
+  async function submitDraft1() {
     if (!draft1.value.trim()) return
     timerRunning.value = false
-    rubricResult.value = {
-      TR: { score: 5.0, tags: ['立场明确', '论证展开不足'], suggestion: '重写主体段二，加入"解释-例子-结果"三层展开' },
-      CC: { score: 5.5, tags: ['段落清晰', '衔接词机械'], suggestion: '减少 but/however，尝试 while/whereas' },
-      LR: { score: 5.0, tags: ['词类变换不足', '同词重复高'], suggestion: '为核心论点词汇补充3个同义替换' },
-      GRA: { score: 5.0, tags: ['简单句稳定', '复杂从句错误'], suggestion: '复训条件句和定语从句结构' },
-      predictedScore: 5.0,
-      topPriority: '论证展开 — 主体段需要"解释+例子+结果"三层',
+    isScoring.value = true
+    scoringError.value = null
+    try {
+      rubricResult.value = await scoreWritingWithAI(
+        draft1.value,
+        `${currentPrompt.value.title}. ${currentPrompt.value.prompt}`,
+        currentPrompt.value.type
+      )
+      hasScored.value = true
+      currentDraft.value = 'draft2'
+    } catch (error) {
+      scoringError.value = error instanceof Error ? error.message : '评分失败，请稍后重试。'
+    } finally {
+      isScoring.value = false
     }
-    hasScored.value = true
-    currentDraft.value = 'draft2'
   }
 
-  function saveErrorLog() {
-    console.log('Error log saved:', rubricResult.value)
+  async function saveErrorLog(): Promise<boolean> {
+    if (!rubricResult.value) return false
+    const dashboard = useDashboardStore()
+    const auth = useAuthStore()
+    const tag = rubricResult.value.topPriority.split('—')[0]?.trim() || '写作待改进'
+    const error = {
+      id: `writing-${Date.now()}`,
+      skill: 'W',
+      tag,
+      description: rubricResult.value.topPriority,
+      createdAt: new Date().toISOString().split('T')[0],
+      resolved: false,
+    } satisfies import('@/types').ErrorLog
+
+    dashboard.addRecentError(error)
+
+    if (auth.user) {
+      try {
+        await saveErrorLogToCloud(error, auth.user.id)
+      } catch (error) {
+        console.warn('[writing-error-log] cloud-save:error', { error })
+      }
+    }
+
+    return true
   }
 
   function resetSession() {
@@ -116,17 +146,19 @@ export const useWritingStore = defineStore('writing', () => {
     rubricResult.value = null
     hasScored.value = false
     currentDraft.value = 'draft1'
+    isScoring.value = false
+    scoringError.value = null
     timeRemaining.value = currentPrompt.value.timeLimitMin * 60
     timerRunning.value = false
   }
 
   return {
     currentPrompt, draft1, draft2, rubricResult,
-    timeRemaining, timerRunning, hasScored, currentDraft,
+    timeRemaining, timerRunning, hasScored, currentDraft, isScoring, scoringError,
     wordCount1, wordCount2, wordCount, minWords,
     formattedTime, timerColor, isTimerCritical,
     predictedScore, topPriority,
-    setPrompt, startTimer, pauseTimer, resumeTimer, tick,
+    setPrompt, nextPrompt, startTimer, pauseTimer, resumeTimer, tick,
     submitDraft1, saveErrorLog, resetSession,
   }
 })

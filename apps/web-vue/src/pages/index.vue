@@ -2,6 +2,17 @@
   <div class="dashboard">
     <!-- 左栏：主要信息 (7/10 width) -->
     <div class="dash-main">
+      <div class="hero-card private-brief">
+        <div>
+          <span class="text-sm text-muted">私人冲刺计划</span>
+          <h2>{{ store.privateProfile.learnerName }} · Band {{ store.privateProfile.currentBand.toFixed(2) }} → {{ store.privateProfile.targetBand.toFixed(2) }}</h2>
+        </div>
+        <div class="brief-meta">
+          <span>第 {{ store.currentWeek }} / 10 周</span>
+          <span>距考试 {{ store.daysUntilExam }} 天</span>
+          <RouterLink to="/settings">调整计划</RouterLink>
+        </div>
+      </div>
       <BandPredictionCard
         :scores="store.predictedScores"
         :targetScore="store.targetScore"
@@ -72,7 +83,7 @@ const gamification = useGamificationStore()
 <style scoped>
 .dashboard {
   display: grid;
-  grid-template-columns: 7fr 3fr;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.8fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -82,6 +93,44 @@ const gamification = useGamificationStore()
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(129, 140, 248, 0.25);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at top right, rgba(99, 102, 241, 0.2), transparent 28%),
+    linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(18, 18, 26, 0.98));
+}
+
+.private-brief {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.private-brief h2 {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.brief-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.brief-meta a {
+  color: var(--color-primary-light);
+  text-decoration: none;
 }
 
 .xp-nums {
@@ -134,6 +183,15 @@ const gamification = useGamificationStore()
 @media (max-width: 1024px) {
   .dashboard {
     grid-template-columns: 1fr;
+  }
+
+  .private-brief {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .brief-meta {
+    justify-content: flex-start;
   }
 }
 </style>

@@ -1,16 +1,20 @@
 <template>
   <div class="card recorder-card">
-    <!-- State: Idle / Ready -->
-    <div v-if="!hasRecorded && !isRecording" class="recorder-idle">
+    <div v-if="!hasRecorded && !isRecording && !isPreparing" class="recorder-idle">
       <button class="btn btn-record" @click="$emit('startPrep')">
         🎤 {{ currentPart === 2 ? '开始准备 (1分钟)' : '开始录音' }}
       </button>
       <p class="text-xs text-muted recorder-hint">
         {{ currentPart === 2 ? 'Part 2 有1分钟准备时间，然后自动开始2分钟录音' : '点击后直接开始录音' }}
       </p>
+      <p v-if="error" class="text-xs recorder-error">{{ error }}</p>
     </div>
 
-    <!-- State: Recording -->
+    <div v-if="isPreparing" class="recorder-idle">
+      <button class="btn btn-record" disabled>准备中...</button>
+      <p class="text-xs text-muted recorder-hint">倒计时结束后将自动开始录音</p>
+    </div>
+
     <div v-if="isRecording" class="recorder-active">
       <div class="rec-waves">
         <span v-for="i in 5" :key="i" class="wave-bar" :style="{ animationDelay: (i * 0.1) + 's' }"></span>
@@ -19,16 +23,15 @@
         <span class="rec-dot"></span>
         录音中 · {{ formattedTime }}
       </div>
-      <button class="btn btn-stop" @click="$emit('stop')">
-        ⏹ 停止录音
-      </button>
+      <button class="btn btn-stop" @click="$emit('stop')">⏹ 停止录音</button>
     </div>
 
-    <!-- State: Complete -->
     <div v-if="hasRecorded && !isRecording" class="recorder-done">
       <div class="done-icon">✅</div>
-      <div class="done-text">录音完成 · {{ formattedTime }}</div>
-      <button class="btn" @click="$emit('retake')">🔄 重新录音</button>
+      <div class="done-text">
+        {{ isScoring ? 'AI 评分中...' : `录音完成 · ${formattedTime}` }}
+      </div>
+      <button class="btn" :disabled="isScoring" @click="$emit('retake')">🔄 重新录音</button>
     </div>
   </div>
 </template>
@@ -36,7 +39,10 @@
 <script setup lang="ts">
 defineProps<{
   isRecording: boolean
+  isPreparing: boolean
   hasRecorded: boolean
+  isScoring: boolean
+  error: string | null
   formattedTime: string
   currentPart: number
 }>()
@@ -76,7 +82,6 @@ defineEmits<{
   max-width: 280px;
 }
 
-/* Recording state */
 .rec-waves {
   display: flex;
   align-items: flex-end;
@@ -128,7 +133,6 @@ defineEmits<{
   background: rgba(244, 63, 94, 0.1);
 }
 
-/* Done state */
 .done-icon {
   font-size: 2rem;
 }
@@ -138,5 +142,9 @@ defineEmits<{
   font-family: var(--font-mono);
   color: var(--color-green);
   font-weight: 600;
+}
+
+.recorder-error {
+  color: var(--color-red);
 }
 </style>

@@ -56,7 +56,9 @@ function barColor(skill: Task['skill']): string {
         ></div>
 
         <div class="task-body">
-          <span class="task-title">{{ task.title }}</span>
+          <RouterLink class="task-title" :to="task.route">
+            {{ task.title }}
+          </RouterLink>
           <span class="task-meta text-xs text-muted">{{ task.duration }}</span>
         </div>
 
@@ -166,6 +168,11 @@ function barColor(skill: Task['skill']): string {
   overflow: hidden;
   text-overflow: ellipsis;
   transition: text-decoration 0.2s ease;
+  text-decoration: none;
+}
+
+.task-title:hover {
+  color: var(--color-primary-light);
 }
 
 .task-done .task-title {

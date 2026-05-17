@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import {
+  getLibraryStats,
+  getDailyContentBundle,
+  writingPrompts,
+  speakingCueSets,
+  readingPassages,
+  listeningSections,
+  vocabularyChunks,
+} from './contentLibrary'
+
+describe('content library', () => {
+  it('contains enough offline material for a four-month plan', () => {
+    const stats = getLibraryStats()
+
+    expect(stats.writingTask2).toBeGreaterThanOrEqual(120)
+    expect(stats.writingTask1).toBeGreaterThanOrEqual(36)
+    expect(stats.speaking).toBeGreaterThanOrEqual(180)
+    expect(stats.reading).toBeGreaterThanOrEqual(48)
+    expect(stats.listening).toBeGreaterThanOrEqual(48)
+    expect(stats.vocabulary).toBeGreaterThanOrEqual(800)
+  })
+
+  it('keeps ids unique within each content family', () => {
+    expect(new Set(writingPrompts.map(item => item.id)).size).toBe(writingPrompts.length)
+    expect(new Set(speakingCueSets.map(item => item.id)).size).toBe(speakingCueSets.length)
+    expect(new Set(readingPassages.map(item => item.id)).size).toBe(readingPassages.length)
+    expect(new Set(listeningSections.map(item => item.id)).size).toBe(listeningSections.length)
+    expect(new Set(vocabularyChunks.map(item => item.id)).size).toBe(vocabularyChunks.length)
+  })
+
+  it('selects the same daily bundle for the same date', () => {
+    expect(getDailyContentBundle('2026-05-17')).toEqual(getDailyContentBundle('2026-05-17'))
+  })
+})

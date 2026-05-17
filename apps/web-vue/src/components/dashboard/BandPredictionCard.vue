@@ -39,7 +39,7 @@ const skillKeys: SkillKey[] = ['L', 'R', 'W', 'S']
     </div>
 
     <p class="target-label">
-      目标 {{ targetScore.toFixed(0) }} &#183; 还差 {{ gap }} 分
+      目标 {{ targetScore.toFixed(1) }} &#183; 还差 {{ gap }} 分
     </p>
 
     <div class="skills-grid">

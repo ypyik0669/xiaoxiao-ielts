@@ -18,10 +18,10 @@ import { RouterLink } from 'vue-router'
 
 const mobileNav = [
   { to: '/', icon: '📊', label: '首页' },
+  { to: '/library', icon: '🗂️', label: '题库' },
   { to: '/writing', icon: '✍️', label: '写作' },
   { to: '/speaking', icon: '🎤', label: '口语' },
   { to: '/review', icon: '🔍', label: '复盘' },
-  { to: '/plan', icon: '📋', label: '计划' },
 ]
 </script>
 

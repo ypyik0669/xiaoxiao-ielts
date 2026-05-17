@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { SpeakingAnalysis } from '@/types'
+import type { SpeakingAnalysis, SpeakingRubricResult } from '@/types'
+import { scoreSpeakingWithAI } from '@/services/speakingScoring'
+import { speakingCueSets } from '@/services/contentLibrary'
 
 export interface CueCard {
   id: string
@@ -12,43 +14,10 @@ export interface CueCard {
   targetTimeSec: number
 }
 
-const MOCK_CUES: CueCard[] = [
-  {
-    id: 's-part1-001',
-    part: 1,
-    topic: 'Work & Studies',
-    prompts: ['Do you work or are you a student?', 'What do you like most about your job/studies?'],
-    prepTimeSec: 0,
-    targetTimeSec: 30,
-  },
-  {
-    id: 's-part2-001',
-    part: 2,
-    topic: 'Describe a skill you would like to learn',
-    prompts: [
-      'What the skill is',
-      'Why you want to learn it',
-      'How you would learn it',
-      'And explain how this skill would help you in the future',
-    ],
-    followUps: ['Why do people often delay learning new skills?', 'Should schools teach more practical skills?'],
-    prepTimeSec: 60,
-    targetTimeSec: 120,
-  },
-  {
-    id: 's-part3-001',
-    part: 3,
-    topic: 'Skills & Education',
-    prompts: ['How has technology changed the way people learn new skills?', 'Do you think formal education will become less important in the future?'],
-    prepTimeSec: 0,
-    targetTimeSec: 60,
-  },
-]
-
 export const useSpeakingStore = defineStore('speaking', () => {
-  const cues = ref<CueCard[]>(MOCK_CUES)
+  const cues = ref<CueCard[]>(speakingCueSets)
   const currentPart = ref<1 | 2 | 3>(2)
-  const currentCue = ref<CueCard>(MOCK_CUES[1])
+  const currentCue = ref<CueCard>(speakingCueSets.find(cue => cue.part === 2)!)
 
   // Recording state
   const isPreparing = ref(false)
@@ -61,6 +30,9 @@ export const useSpeakingStore = defineStore('speaking', () => {
   // Analysis state
   const transcript = ref('')
   const analysis = ref<SpeakingAnalysis | null>(null)
+  const rubricResult = ref<SpeakingRubricResult | null>(null)
+  const isScoring = ref(false)
+  const scoringError = ref<string | null>(null)
 
   // History
   const recordingHistory = ref<{
@@ -93,6 +65,13 @@ export const useSpeakingStore = defineStore('speaking', () => {
     resetSession()
   }
 
+  function nextCue() {
+    const pool = cues.value.filter(cue => cue.part === currentPart.value)
+    const currentIndex = pool.findIndex(cue => cue.id === currentCue.value.id)
+    currentCue.value = pool[(currentIndex + 1 + pool.length) % pool.length]
+    resetSession()
+  }
+
   function startPrep() {
     if (isPreparing.value || isRecording.value) return
     isPreparing.value = true
@@ -121,48 +100,54 @@ export const useSpeakingStore = defineStore('speaking', () => {
     if (!isRecording.value) return
     recordTimeElapsed.value += 1
     if (recordTimeElapsed.value >= currentCue.value.targetTimeSec) {
-      stopRecording()
+      recordTimeElapsed.value = currentCue.value.targetTimeSec
     }
   }
 
   function stopRecording() {
     isRecording.value = false
     hasRecorded.value = true
-    // Generate mock transcript and analysis
-    generateMockAnalysis()
   }
 
   function setRecordingBlob(blob: Blob) {
     recordingBlob.value = blob
   }
 
-  function generateMockAnalysis() {
-    const durationSec = recordTimeElapsed.value || 95
-    transcript.value = "Well, um, I think I would like to learn, uh, programming because, you know, it's a very useful skill nowadays. Um, the reason is that technology is everywhere and, like, knowing how to code can open many doors. I would probably start with online courses and, um, practice every day. In the future, this skill would help me, you know, get a better job and, uh, solve problems more efficiently."
+  function setScoringError(message: string | null) {
+    scoringError.value = message
+  }
 
-    analysis.value = {
-      pauseRatio: 0.12,
-      fillerRatio: 0.08,
-      repeatRatio: 0.05,
-      wordsPerMinute: 120,
-      speakingTimeSec: durationSec,
-      fillerWords: [
-        { word: 'um', count: 4 },
-        { word: 'uh', count: 2 },
-        { word: 'you know', count: 2 },
-        { word: 'like', count: 1 },
-      ],
+  async function scoreRecording(blob: Blob) {
+    const durationSec = recordTimeElapsed.value
+    recordingBlob.value = blob
+    isScoring.value = true
+    scoringError.value = null
+
+    try {
+      const result = await scoreSpeakingWithAI({
+        blob,
+        durationSec,
+        part: currentPart.value,
+        topic: currentCue.value.topic,
+        prompts: currentCue.value.prompts,
+      })
+      transcript.value = result.transcript
+      rubricResult.value = result
+      analysis.value = toSpeakingAnalysis(result, durationSec)
+      recordingHistory.value.unshift({
+        id: Date.now().toString(),
+        date: new Date().toISOString().split('T')[0],
+        part: currentPart.value,
+        topic: currentCue.value.topic,
+        durationSec,
+        fillerCount: result.fillerWords.reduce((sum, item) => sum + item.count, 0),
+        transcript: result.transcript,
+      })
+    } catch (error) {
+      scoringError.value = error instanceof Error ? error.message : 'AI 口语评分失败。'
+    } finally {
+      isScoring.value = false
     }
-
-    recordingHistory.value.unshift({
-      id: Date.now().toString(),
-      date: new Date().toISOString().split('T')[0],
-      part: currentPart.value,
-      topic: currentCue.value.topic,
-      durationSec,
-      fillerCount: 9,
-      transcript: transcript.value,
-    })
   }
 
   function resetSession() {
@@ -174,6 +159,9 @@ export const useSpeakingStore = defineStore('speaking', () => {
     recordingBlob.value = null
     transcript.value = ''
     analysis.value = null
+    rubricResult.value = null
+    isScoring.value = false
+    scoringError.value = null
   }
 
   function retake() {
@@ -183,9 +171,23 @@ export const useSpeakingStore = defineStore('speaking', () => {
   return {
     cues, currentPart, currentCue,
     isPreparing, prepTimeRemaining, isRecording, recordTimeElapsed, hasRecorded, recordingBlob,
-    transcript, analysis, recordingHistory,
+    transcript, analysis, rubricResult, isScoring, scoringError, recordingHistory,
     formattedPrepTime, formattedRecordTime, targetTime,
-    switchPart, startPrep, tickPrep, startRecording, tickRecording, stopRecording,
-    setRecordingBlob, retake, resetSession,
+    switchPart, nextCue, startPrep, tickPrep, startRecording, tickRecording, stopRecording,
+    setRecordingBlob, setScoringError, scoreRecording, retake, resetSession,
   }
 })
+
+function toSpeakingAnalysis(result: SpeakingRubricResult, durationSec: number): SpeakingAnalysis {
+  const wordCount = result.transcript.trim().split(/\s+/).filter(Boolean).length
+  const fillerCount = result.fillerWords.reduce((sum, item) => sum + item.count, 0)
+
+  return {
+    pauseRatio: wordCount > 0 ? result.pauseCount / wordCount : 0,
+    fillerRatio: wordCount > 0 ? fillerCount / wordCount : 0,
+    repeatRatio: result.repeatRatio,
+    wordsPerMinute: durationSec > 0 ? Math.round((wordCount / durationSec) * 60) : 0,
+    speakingTimeSec: durationSec,
+    fillerWords: result.fillerWords,
+  }
+}

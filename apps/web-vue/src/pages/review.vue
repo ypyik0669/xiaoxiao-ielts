@@ -93,10 +93,19 @@
 import { ref, computed } from 'vue'
 import type { ErrorLog, SkillKey } from '@/types'
 import { SKILL_LABELS, SKILL_COLORS } from '@/types'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useAuthStore } from '@/stores/supabase-auth'
+import { saveErrorLog as saveErrorLogToCloud } from '@/services/dataService'
+import {
+  buildErrorHeatmapDays,
+  getTopErrorTags,
+  getVisibleErrors,
+} from '@/services/errorLogAnalytics'
 
 const activeTab = ref<'errors' | 'heatmap' | 'retrain'>('errors')
 const activeFilter = ref('全部')
-const resolvedIds = ref<Set<string>>(new Set())
+const dashboard = useDashboardStore()
+const auth = useAuthStore()
 
 const tabs = [
   { key: 'errors' as const, label: '误差日志' },
@@ -106,41 +115,17 @@ const tabs = [
 
 const filters = ['全部', '听力', '阅读', '写作', '口语']
 
-const mockErrors: ErrorLog[] = [
-  { id: 'e1', skill: 'W', tag: '论证展开不足', description: '主体段缺少"解释-例子-结果"三层展开', createdAt: '2026-05-13', resolved: false },
-  { id: 'e2', skill: 'R', tag: 'Not Given 判断失误', description: '无法准确区分 False 和 Not Given', createdAt: '2026-05-12', resolved: false },
-  { id: 'e3', skill: 'S', tag: 'filler 词过多', description: 'filler 词占比超过 8%', createdAt: '2026-05-11', resolved: false },
-  { id: 'e4', skill: 'L', tag: '数字定位失误', description: 'Section 4 数字信息漏听', createdAt: '2026-05-10', resolved: false },
-  { id: 'e5', skill: 'W', tag: '衔接词重复', description: 'but/however 重复使用超过 5 次', createdAt: '2026-05-09', resolved: false },
-  { id: 'e6', skill: 'R', tag: 'Heading 匹配错误', description: '无法区分段落主旨和细节', createdAt: '2026-05-08', resolved: false },
-  { id: 'e7', skill: 'S', tag: '停顿过长', description: 'Part 2 出现 3 次超过 3 秒停顿', createdAt: '2026-05-07', resolved: false },
-  { id: 'e8', skill: 'W', tag: '论证展开不足', description: '论点缺乏具体例子支撑', createdAt: '2026-05-06', resolved: false },
-]
-
 const filteredErrors = computed(() => {
-  let list = mockErrors.filter(e => !resolvedIds.value.has(e.id))
-  if (activeFilter.value === '全部') return list
-  const map: Record<string, SkillKey> = { '听力': 'L', '阅读': 'R', '写作': 'W', '口语': 'S' }
-  return list.filter(e => e.skill === map[activeFilter.value])
+  return getVisibleErrors(dashboard.recentErrors, activeFilter.value)
 })
 
 const topTags = computed(() => {
-  const counts: Record<string, number> = {}
-  mockErrors.forEach(e => { counts[e.tag] = (counts[e.tag] || 0) + 1 })
-  return Object.entries(counts).map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count).slice(0, 5)
+  return getTopErrorTags(dashboard.recentErrors)
 })
 
 // Generate 28 days of heatmap data
 const heatmapDays = computed(() => {
-  const days = []
-  for (let i = 27; i >= 0; i--) {
-    const d = new Date()
-    d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().split('T')[0]
-    const count = mockErrors.filter(e => e.createdAt === dateStr).length + Math.floor(Math.random() * 3)
-    days.push({ date: dateStr, count: Math.min(5, count) })
-  }
-  return days
+  return buildErrorHeatmapDays(dashboard.recentErrors, new Date().toISOString().split('T')[0], 28)
 })
 
 function skillLabel(s: SkillKey): string { return SKILL_LABELS[s] }
@@ -161,7 +146,16 @@ function retrain(err: ErrorLog) {
   window.open(routes[err.skill], '_self')
 }
 
-function resolve(id: string) { resolvedIds.value.add(id) }
+async function resolve(id: string) {
+  const error = dashboard.resolveRecentError(id)
+  if (!error || !auth.user) return
+
+  try {
+    await saveErrorLogToCloud(error, auth.user.id)
+  } catch (saveError) {
+    console.warn('[review-error-log] cloud-save:error', { saveError })
+  }
+}
 </script>
 
 <style scoped>
