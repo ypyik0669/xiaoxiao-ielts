@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Flashcard } from '@/types'
 import { updateCard, getDueCards } from '@/services/spacedRepetition'
+import { fetchFlashcards, saveFlashcard } from '@/services/dataService'
+import { useAuthStore } from '@/stores/supabase-auth'
 
 const SEED_CARDS: Flashcard[] = [
   { id: '001', front: 'play a crucial role in', back: '在……中起关键作用', skillTags: ['W', 'S'], example: 'Education plays a crucial role in social mobility.', reviewMode: 'cloze', nextReview: '2026-05-15', intervalDays: 1, easeFactor: 2.5, reviewCount: 0 },
@@ -31,6 +33,7 @@ export const useFlashcardStore = defineStore('flashcard', () => {
   const currentIndex = ref(0)
   const isFlipped = ref(false)
   const sessionComplete = ref(false)
+  const syncError = ref<string | null>(null)
 
   const dueCards = computed(() => getDueCards(cards.value))
   const dueCount = computed(() => dueCards.value.length)
@@ -57,6 +60,7 @@ export const useFlashcardStore = defineStore('flashcard', () => {
     const idx = cards.value.findIndex(c => c.id === card.id)
     if (idx !== -1) {
       cards.value[idx] = updateCard(cards.value[idx], rating)
+      saveReviewedCard(cards.value[idx])
     }
 
     isFlipped.value = false
@@ -75,9 +79,37 @@ export const useFlashcardStore = defineStore('flashcard', () => {
     sessionComplete.value = false
   }
 
+  async function syncFromCloud(userId: string) {
+    syncError.value = null
+    const cloudCards = await fetchFlashcards(userId)
+    if (cloudCards.length > 0) {
+      cards.value = mergeCards(SEED_CARDS, cloudCards)
+    }
+  }
+
+  async function pushToCloud(userId: string) {
+    syncError.value = null
+    await Promise.all(cards.value.map(card => saveFlashcard(card, userId)))
+  }
+
+  function saveReviewedCard(card: Flashcard) {
+    const auth = useAuthStore()
+    if (!auth.user) return
+    saveFlashcard(card, auth.user.id).catch((error) => {
+      syncError.value = error instanceof Error ? error.message : 'Flashcard cloud sync failed.'
+      console.warn('[flashcard-sync] save:error', { error })
+    })
+  }
+
   return {
-    cards, currentIndex, isFlipped, sessionComplete,
+    cards, currentIndex, isFlipped, sessionComplete, syncError,
     dueCards, dueCount, newCount, masteredCount, currentCard, progress,
-    flipCard, rateCard, resetSession,
+    flipCard, rateCard, resetSession, syncFromCloud, pushToCloud,
   }
 })
+
+function mergeCards(seedCards: Flashcard[], cloudCards: Flashcard[]) {
+  const byId = new Map(seedCards.map(card => [card.id, card]))
+  cloudCards.forEach(card => byId.set(card.id, card))
+  return Array.from(byId.values())
+}

@@ -1,19 +1,19 @@
 <template>
-  <div class="card boss-card">
-    <div class="boss-header">
-      <span class="boss-title">⚔️ 本周 Boss 战</span>
-      <span class="boss-deadline">周日 23:59 截止</span>
+  <div class="card weekly-mock-card">
+    <div class="mock-header">
+      <span class="mock-title">本周全真模考</span>
+      <span class="mock-deadline">周日 23:59 截止</span>
     </div>
-    <p class="boss-desc">完成 1 次全真 3 小时模考（含 L + R + W + S）</p>
-    <div class="boss-rewards">
-      <span class="boss-xp">+50 XP</span>
-      <span class="boss-badge">🏆 Boss 猎人徽章</span>
+    <p class="mock-desc">完成 1 次全真 3 小时模考，包含听力、阅读、写作和口语。</p>
+    <div class="mock-rewards">
+      <span class="status-pill primary">+50 XP</span>
+      <span class="status-pill">三次模考进度</span>
     </div>
-    <div v-if="completed" class="boss-done">
-      ✅ 本周已完成！休息一下吧。
+    <div v-if="completed" class="mock-done">
+      本周模考已完成。
     </div>
-    <button v-else class="btn boss-btn" @click="$router.push('/mock-tests')">
-      开始 Boss 战
+    <button v-else class="btn btn-secondary mock-btn" @click="$router.push('/mock-tests')">
+      开始模考
     </button>
   </div>
 </template>
@@ -23,18 +23,52 @@ defineProps<{ completed: boolean }>()
 </script>
 
 <style scoped>
-.boss-card {
-  background: linear-gradient(135deg, rgba(244,63,94,0.08), rgba(245,158,11,0.05));
-  border-color: rgba(244,63,94,0.2);
+.weekly-mock-card {
+  border-color: rgba(124, 140, 255, 0.22);
 }
-.boss-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-.boss-title { font-weight: 600; font-size: 0.9375rem; }
-.boss-deadline { font-size: 0.6875rem; color: var(--color-text-muted); }
-.boss-desc { font-size: 0.8125rem; color: var(--color-text-secondary); margin-bottom: 0.5rem; }
-.boss-rewards { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
-.boss-xp { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--color-amber); font-weight: 600; }
-.boss-badge { font-size: 0.75rem; color: var(--color-text-secondary); }
-.boss-done { padding: 0.5rem; background: rgba(16,185,129,0.1); border-radius: var(--radius-sm); font-size: 0.8125rem; color: var(--color-green); text-align: center; }
-.boss-btn { width: 100%; background: var(--color-red); }
-.boss-btn:hover { background: #f56565; }
+
+.mock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.mock-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.mock-deadline {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.mock-desc {
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.mock-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.mock-done {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(77, 186, 140, 0.24);
+  border-radius: var(--radius);
+  background: rgba(77, 186, 140, 0.1);
+  color: var(--success);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.mock-btn {
+  width: 100%;
+}
 </style>

@@ -5,7 +5,7 @@ const scenarios = [
   'research meeting', 'campus transport', 'volunteer project', 'seminar registration',
 ]
 
-export const listeningSections: ListeningSection[] = Array.from({ length: 48 }, (_, index) => {
+export const listeningSections: ListeningSection[] = Array.from({ length: 96 }, (_, index) => {
   const scenario = scenarios[index % scenarios.length]
   const count = (index % 5) + 3
   const date = `June ${10 + (index % 15)}th`

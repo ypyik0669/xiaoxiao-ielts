@@ -100,8 +100,8 @@ function labelYOffset(i: number): number {
       <!-- Data polygon -->
       <polygon
         :points="dataPoints"
-        fill="rgba(99, 102, 241, 0.15)"
-        stroke="#6366f1"
+        fill="rgba(124, 140, 255, 0.14)"
+        stroke="var(--primary)"
         stroke-width="2"
         stroke-linejoin="round"
       />
@@ -144,9 +144,9 @@ function labelYOffset(i: number): number {
 }
 
 .radar-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
   margin-bottom: 0.75rem;
   align-self: flex-start;
 }

@@ -22,7 +22,7 @@ function handleToggle(id: number) {
 }
 
 function barColor(skill: Task['skill']): string {
-  if (skill === 'vocab') return '#6366f1'
+  if (skill === 'vocab') return '#7c8cff'
   return SKILL_COLORS[skill]
 }
 </script>
@@ -99,8 +99,8 @@ function barColor(skill: Task['skill']): string {
 }
 
 .header-title {
-  font-size: 0.9375rem;
-  color: var(--color-text);
+  font-size: 1rem;
+  color: var(--text-primary);
 }
 
 .task-progress {
@@ -124,7 +124,7 @@ function barColor(skill: Task['skill']): string {
   align-items: center;
   gap: 0.625rem;
   padding: 0.625rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--border-subtle);
   transition: opacity 0.2s ease;
 }
 
@@ -133,7 +133,7 @@ function barColor(skill: Task['skill']): string {
 }
 
 .task-item:hover {
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(255, 255, 255, 0.025);
   margin-left: -0.5rem;
   margin-right: -0.5rem;
   padding-left: 0.5rem;
@@ -163,7 +163,7 @@ function barColor(skill: Task['skill']): string {
 
 .task-title {
   font-size: 0.875rem;
-  color: var(--color-text);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -172,7 +172,7 @@ function barColor(skill: Task['skill']): string {
 }
 
 .task-title:hover {
-  color: var(--color-primary-light);
+  color: var(--primary-hover);
 }
 
 .task-done .task-title {
@@ -191,7 +191,7 @@ function barColor(skill: Task['skill']): string {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid var(--color-text-muted);
+  border: 1px solid var(--border);
   background: transparent;
   cursor: pointer;
   flex-shrink: 0;
@@ -200,17 +200,17 @@ function barColor(skill: Task['skill']): string {
 }
 
 .task-toggle:hover {
-  border-color: var(--color-primary-light);
+  border-color: var(--primary-hover);
 }
 
 .toggle-checked {
-  background: var(--color-green);
-  border-color: var(--color-green);
+  background: var(--success);
+  border-color: var(--success);
   color: white;
 }
 
 .toggle-checked:hover {
-  border-color: var(--color-green);
-  background: var(--color-green);
+  border-color: var(--success);
+  background: var(--success);
 }
 </style>

@@ -34,22 +34,23 @@ watch(() => props.amount, (val) => {
   align-items: flex-end;
   gap: 2px;
   padding: 0.75rem 1.25rem;
-  background: linear-gradient(135deg, var(--color-primary), #7c3aed);
+  background: var(--surface);
+  border: 1px solid rgba(124, 140, 255, 0.28);
   border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  box-shadow: var(--shadow-soft);
   pointer-events: none;
 }
 
 .xp-amount {
   font-family: var(--font-display);
   font-size: 1.25rem;
-  color: white;
+  color: var(--primary-hover);
   line-height: 1;
 }
 
 .xp-label {
-  font-size: 0.6875rem;
-  color: rgba(255,255,255,0.8);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
 }
 
 .toast-enter-active { animation: fadeInUp 0.3s ease; }

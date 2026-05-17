@@ -5,7 +5,7 @@ const topics = [
   'language learning', 'marine ecology', 'public transport', 'memory',
 ]
 
-export const readingPassages: ReadingPassage[] = Array.from({ length: 48 }, (_, index) => {
+export const readingPassages: ReadingPassage[] = Array.from({ length: 96 }, (_, index) => {
   const topic = topics[index % topics.length]
   const title = titleCase(topic)
   const content = buildPassage(topic, index)

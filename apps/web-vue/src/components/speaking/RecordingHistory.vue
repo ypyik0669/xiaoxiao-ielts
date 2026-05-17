@@ -1,16 +1,16 @@
 <template>
-  <div class="card" v-if="history.length > 0">
-    <h3 class="font-semibold mb">历史录音</h3>
+  <div class="card history-card" v-if="history.length > 0">
+    <h2>历史录音</h2>
     <div class="history-list">
       <div v-for="rec in history" :key="rec.id" class="history-item">
         <div class="hi-main">
-          <span class="hi-part">Part {{ rec.part }}</span>
+          <span class="status-pill">Part {{ rec.part }}</span>
           <span class="hi-topic">{{ rec.topic }}</span>
         </div>
         <div class="hi-meta">
-          <span class="hi-date">{{ rec.date }}</span>
-          <span class="hi-duration">{{ formatDuration(rec.durationSec) }}</span>
-          <span class="hi-fillers">{{ rec.fillerCount }} filler</span>
+          <span>{{ rec.date }}</span>
+          <span>{{ formatDuration(rec.durationSec) }}</span>
+          <span>{{ rec.fillerCount }} filler</span>
         </div>
       </div>
     </div>
@@ -37,69 +37,61 @@ function formatDuration(sec: number): string {
 </script>
 
 <style scoped>
-.mb { margin-bottom: 0.75rem; }
+.history-card h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+}
 
 .history-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 .history-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.625rem 0.75rem;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
-  transition: background 0.15s;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.history-item:hover {
-  background: var(--color-border);
+.history-item:last-child {
+  border-bottom: none;
 }
 
 .hi-main {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.hi-part {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(99, 102, 241, 0.15);
-  color: var(--color-primary-light);
+  gap: 0.55rem;
 }
 
 .hi-topic {
-  font-size: 0.8125rem;
-  color: var(--color-text);
+  color: var(--text-primary);
+  font-size: 0.875rem;
 }
 
 .hi-meta {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
-.hi-duration {
+.hi-meta span:nth-child(2) {
   font-family: var(--font-mono);
 }
 
-.hi-fillers {
-  color: var(--color-amber);
+.hi-meta span:last-child {
+  color: var(--warning);
 }
 
 @media (max-width: 768px) {
   .history-item {
-    flex-direction: column;
     align-items: flex-start;
-    gap: 0.375rem;
+    flex-direction: column;
   }
 }
 </style>

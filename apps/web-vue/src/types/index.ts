@@ -29,10 +29,10 @@ export type SkillKey = 'L' | 'R' | 'W' | 'S'
 
 // 技能颜色映射
 export const SKILL_COLORS: Record<SkillKey, string> = {
-  L: '#5b9cf0',
-  R: '#a05bf0',
-  W: '#f0a05b',
-  S: '#5bf0b4',
+  L: '#6f91d8',
+  R: '#8e7bd8',
+  W: '#c99361',
+  S: '#6ab996',
 }
 
 export const SKILL_LABELS: Record<SkillKey, string> = {
@@ -89,6 +89,15 @@ export interface RubricResult {
   GRA: RubricDimension
   predictedScore: number
   topPriority: string
+  examinerSummary?: string
+  bandRationale?: string
+  evidence?: {
+    dimension: 'TR' | 'CC' | 'LR' | 'GRA'
+    issue: string
+    excerpt?: string
+    fix: string
+  }[]
+  rewritePlan?: string[]
   source?: 'ai' | 'heuristic'
   provider?: 'gemini' | 'deepseek'
   model?: string
@@ -160,6 +169,14 @@ export interface SpeakingRubricResult {
   fillerWords: { word: string; count: number }[]
   pauseCount: number
   repeatRatio: number
+  examinerSummary?: string
+  evidence?: {
+    dimension: 'FC' | 'LR' | 'GRA' | 'P'
+    issue: string
+    excerpt?: string
+    fix: string
+  }[]
+  nextDrills?: string[]
   source?: 'ai'
   provider?: 'gemini'
   model?: string

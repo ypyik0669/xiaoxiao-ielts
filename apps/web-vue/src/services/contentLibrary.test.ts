@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getLibraryStats,
   getDailyContentBundle,
+  librarySourceCollections,
   writingPrompts,
   speakingCueSets,
   readingPassages,
@@ -19,6 +20,7 @@ describe('content library', () => {
     expect(stats.reading).toBeGreaterThanOrEqual(48)
     expect(stats.listening).toBeGreaterThanOrEqual(48)
     expect(stats.vocabulary).toBeGreaterThanOrEqual(800)
+    expect(stats.sources).toBeGreaterThanOrEqual(5)
   })
 
   it('keeps ids unique within each content family', () => {
@@ -31,5 +33,11 @@ describe('content library', () => {
 
   it('selects the same daily bundle for the same date', () => {
     expect(getDailyContentBundle('2026-05-17')).toEqual(getDailyContentBundle('2026-05-17'))
+  })
+
+  it('keeps unlicensed external sources as index-only entries', () => {
+    const unlicensed = librarySourceCollections.filter(source => source.license === '未声明')
+    expect(unlicensed.length).toBeGreaterThan(0)
+    expect(unlicensed.every(source => source.usage !== '已吸收结构')).toBe(true)
   })
 })

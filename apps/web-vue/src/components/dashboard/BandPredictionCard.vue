@@ -93,12 +93,9 @@ const skillKeys: SkillKey[] = ['L', 'R', 'W', 'S']
 
 .score-value {
   font-family: var(--font-display);
-  font-size: 4rem;
+  font-size: 3.5rem;
   line-height: 1;
-  background: linear-gradient(135deg, var(--color-primary-light), #2dd4bf);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
 }
 
 .score-divider {
@@ -130,7 +127,8 @@ const skillKeys: SkillKey[] = ['L', 'R', 'W', 'S']
   display: flex;
   align-items: stretch;
   gap: 0.5rem;
-  background: var(--color-surface-2);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.625rem;
 }
@@ -155,7 +153,7 @@ const skillKeys: SkillKey[] = ['L', 'R', 'W', 'S']
   font-family: var(--font-mono);
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--text-primary);
   line-height: 1.3;
 }
 </style>

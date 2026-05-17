@@ -1,18 +1,37 @@
 <template>
-  <div class="diagnostic-page">
-    <section class="diagnostic-hero">
-      <div class="hero-copy">
-        <p class="hero-label">基线诊断</p>
-        <h1>先把她现在的真实水平测准，再开始冲刺。</h1>
-        <p class="hero-description">
-          诊断覆盖听、读、写、说四项，输出当前画像、薄弱项排序和接下来十周的训练重点。
+  <div class="page-shell diagnostic-page">
+    <header class="page-header">
+      <div>
+        <p class="page-kicker">基线诊断</p>
+        <h1 class="page-title">先测准当前水平，再安排每天怎么练。</h1>
+        <p class="page-subtitle">
+          诊断会覆盖听、读、写、说四项，输出当前能力画像、弱项优先级和接下来十周的训练重点。
         </p>
-        <button class="btn hero-action" @click="startDiagnostic">开始诊断</button>
+      </div>
+      <button class="btn" @click="startDiagnostic">开始诊断</button>
+    </header>
+
+    <section class="hero-panel diagnostic-hero">
+      <div class="hero-copy">
+        <p class="hero-overline">约 35 分钟完成</p>
+        <h2>一份可以直接指导学习安排的私人诊断。</h2>
+        <p>
+          不只看总分。系统会把题型错误、写作四维、口语流利度和复盘优先级拆出来，避免每天不知道先练什么。
+        </p>
       </div>
       <div class="hero-summary">
-        <div class="summary-row"><span>目标分数</span><strong>6.5 - 7.0</strong></div>
-        <div class="summary-row"><span>诊断时长</span><strong>约 35 分钟</strong></div>
-        <div class="summary-row"><span>输出内容</span><strong>四科画像 + 十周计划</strong></div>
+        <div class="summary-row">
+          <span>目标区间</span>
+          <strong>6.5 - 7.0</strong>
+        </div>
+        <div class="summary-row">
+          <span>训练周期</span>
+          <strong>10 周</strong>
+        </div>
+        <div class="summary-row">
+          <span>完成后获得</span>
+          <strong>四科画像 + 路线图</strong>
+        </div>
       </div>
     </section>
 
@@ -20,11 +39,13 @@
       <article v-for="item in diagnostics" :key="item.skill" class="card diagnostic-card">
         <div class="skill-row">
           <span class="skill-dot" :class="item.className"></span>
-          <h2>{{ item.skill }}</h2>
+          <div>
+            <h2>{{ item.skill }}</h2>
+            <span>{{ item.duration }}</span>
+          </div>
         </div>
         <p>{{ item.description }}</p>
         <div class="card-meta">
-          <span>{{ item.duration }}</span>
           <span>{{ item.output }}</span>
         </div>
       </article>
@@ -32,8 +53,10 @@
 
     <section class="card result-preview">
       <div>
-        <h2>完成后你会得到什么</h2>
-        <p>不是一个笼统总分，而是一份可以直接指导每天训练安排的私人学习画像。</p>
+        <h2 class="section-title">完成后会得到什么</h2>
+        <p class="section-copy">
+          一份偏实战的学习画像：每个技能目前卡在哪里、下一周应该先做什么、哪些错误必须反复复盘。
+        </p>
       </div>
       <div class="preview-list">
         <span>听读速度差距</span>
@@ -49,6 +72,7 @@
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+
 const diagnostics = [
   { skill: '听力', description: '检查细节捕捉、同义替换识别和笔记节奏。', duration: '8 分钟', output: '题型错因', className: 'listening' },
   { skill: '阅读', description: '检查略读速度、定位效率和段落匹配能力。', duration: '8 分钟', output: '速度画像', className: 'reading' },
@@ -62,31 +86,153 @@ function startDiagnostic() {
 </script>
 
 <style scoped>
-.diagnostic-page { display: flex; flex-direction: column; gap: 1.25rem; }
-.diagnostic-hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.7fr); gap: 1rem; padding: 1.5rem; border: 1px solid rgba(129, 140, 248, 0.22); border-radius: var(--radius-lg); background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.22), transparent 30%), linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(18, 18, 26, 0.98)); }
-.hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-.hero-label { color: var(--color-primary-light); font-size: 0.8125rem; font-weight: 600; }
-.hero-copy h1 { max-width: 720px; font-size: clamp(1.35rem, 2vw, 2rem); line-height: 1.25; }
-.hero-description { max-width: 640px; color: var(--color-text-secondary); }
-.hero-summary { display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; }
-.summary-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 1rem; border-radius: var(--radius-sm); background: rgba(18, 18, 26, 0.72); border: 1px solid var(--color-border); }
-.summary-row span { color: var(--color-text-muted); font-size: 0.8125rem; }
-.diagnostic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.diagnostic-card { display: flex; flex-direction: column; gap: 0.875rem; }
-.skill-row { display: flex; align-items: center; gap: 0.625rem; }
-.skill-row h2 { font-size: 1rem; }
-.skill-dot { width: 0.625rem; height: 0.625rem; border-radius: 999px; }
-.skill-dot.listening { background: var(--color-listening); }
-.skill-dot.reading { background: var(--color-reading); }
-.skill-dot.writing { background: var(--color-writing); }
-.skill-dot.speaking { background: var(--color-speaking); }
-.diagnostic-card p, .result-preview p { color: var(--color-text-secondary); font-size: 0.875rem; }
-.card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; }
-.card-meta span, .preview-list span { padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-secondary); font-size: 0.75rem; }
-.result-preview { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.result-preview h2 { margin-bottom: 0.25rem; font-size: 1rem; }
-.preview-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-@media (max-width: 1100px) { .diagnostic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .diagnostic-hero { grid-template-columns: 1fr; } }
-@media (max-width: 768px) { .diagnostic-grid { grid-template-columns: 1fr; } .result-preview { align-items: flex-start; flex-direction: column; } .preview-list { justify-content: flex-start; } }
+.diagnostic-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+}
+
+.hero-overline {
+  color: var(--primary-hover);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.hero-copy h2 {
+  margin-top: 0.45rem;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  line-height: 1.2;
+}
+
+.hero-copy p:last-child {
+  margin-top: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.hero-summary {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: rgba(15, 18, 26, 0.68);
+}
+
+.summary-row span {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.summary-row strong {
+  font-size: 0.9375rem;
+}
+
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.diagnostic-card {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.skill-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skill-row h2 {
+  font-size: 1rem;
+}
+
+.skill-row span:last-child {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.skill-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+}
+
+.skill-dot.listening { background: var(--listening); }
+.skill-dot.reading { background: var(--reading); }
+.skill-dot.writing { background: var(--writing); }
+.skill-dot.speaking { background: var(--speaking); }
+
+.diagnostic-card p,
+.result-preview p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.card-meta {
+  margin-top: auto;
+}
+
+.card-meta span,
+.preview-list span {
+  display: inline-flex;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.result-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.preview-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 1180px) {
+  .diagnostic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .diagnostic-hero { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .diagnostic-grid { grid-template-columns: 1fr; }
+  .result-preview {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .preview-list { justify-content: flex-start; }
+}
 </style>

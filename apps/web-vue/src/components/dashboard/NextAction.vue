@@ -6,7 +6,7 @@ defineProps<{
 
 <template>
   <div class="next-action card">
-    <h3 class="na-header">📌 今天优先做什么</h3>
+    <h3 class="na-header">下一步建议</h3>
     <p class="na-title font-semibold">{{ action.title }}</p>
     <p class="na-desc text-sm text-muted">{{ action.description }}</p>
   </div>
@@ -14,12 +14,10 @@ defineProps<{
 
 <style scoped>
 .next-action {
-  background: linear-gradient(
-    135deg,
-    rgba(99, 102, 241, 0.12) 0%,
-    rgba(99, 102, 241, 0.04) 100%
-  );
-  border-color: rgba(99, 102, 241, 0.3);
+  background:
+    radial-gradient(circle at top right, rgba(124, 140, 255, 0.12), transparent 34%),
+    var(--surface);
+  border-color: rgba(124, 140, 255, 0.2);
 }
 
 .next-action:hover {
@@ -27,15 +25,15 @@ defineProps<{
 }
 
 .na-header {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
 }
 
 .na-title {
   font-size: 0.9375rem;
-  color: var(--color-primary-light);
+  color: var(--primary-hover);
   margin-bottom: 0.35rem;
   line-height: 1.5;
 }

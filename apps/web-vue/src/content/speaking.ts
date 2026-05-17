@@ -32,7 +32,7 @@ const part3Topics = [
 ]
 
 export const speakingCueSets: CueCard[] = [
-  ...Array.from({ length: 60 }, (_, index) => ({
+  ...Array.from({ length: 80 }, (_, index) => ({
     id: `s-part1-${String(index + 1).padStart(3, '0')}`,
     part: 1 as const,
     topic: part1Topics[index % part1Topics.length],
@@ -44,7 +44,7 @@ export const speakingCueSets: CueCard[] = [
     prepTimeSec: 0,
     targetTimeSec: 30,
   })),
-  ...Array.from({ length: 60 }, (_, index) => ({
+  ...Array.from({ length: 80 }, (_, index) => ({
     id: `s-part2-${String(index + 1).padStart(3, '0')}`,
     part: 2 as const,
     topic: part2Topics[index % part2Topics.length],
@@ -61,7 +61,7 @@ export const speakingCueSets: CueCard[] = [
     prepTimeSec: 60,
     targetTimeSec: 120,
   })),
-  ...Array.from({ length: 60 }, (_, index) => ({
+  ...Array.from({ length: 80 }, (_, index) => ({
     id: `s-part3-${String(index + 1).padStart(3, '0')}`,
     part: 3 as const,
     topic: part3Topics[index % part3Topics.length],

@@ -3,8 +3,8 @@
     <Transition name="popup">
       <div v-if="visible" class="badge-overlay" @click="visible = false">
         <div class="badge-popup">
-          <div class="badge-popup-icon">{{ badge?.icon }}</div>
-          <h2 class="badge-popup-title">🏅 徽章解锁！</h2>
+          <span class="badge-marker">Progress</span>
+          <h2 class="badge-popup-title">学习目标达成</h2>
           <p class="badge-popup-name">{{ badge?.name }}</p>
           <p class="badge-popup-desc">{{ badge?.description }}</p>
         </div>
@@ -36,31 +36,50 @@ watch(() => props.badge, (b) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .badge-popup {
-  text-align: center;
-  padding: 2.5rem;
-  background: var(--color-surface);
-  border: 2px solid var(--color-amber);
+  max-width: 360px;
+  padding: 2rem;
+  border: 1px solid rgba(124, 140, 255, 0.28);
   border-radius: var(--radius-lg);
-  box-shadow: 0 0 40px rgba(245, 158, 11, 0.3);
-  animation: badgeBounce 0.5s ease;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
 }
 
-@keyframes badgeBounce {
-  0% { transform: scale(0.5); opacity: 0; }
-  50% { transform: scale(1.1); }
-  100% { transform: scale(1); opacity: 1; }
+.badge-marker {
+  color: var(--primary-hover);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
 }
 
-.badge-popup-icon { font-size: 4rem; margin-bottom: 0.5rem; }
-.badge-popup-title { font-family: var(--font-display); font-size: 1.25rem; margin-bottom: 0.5rem; color: var(--color-amber); }
-.badge-popup-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
-.badge-popup-desc { font-size: 0.875rem; color: var(--color-text-secondary); }
+.badge-popup-title {
+  margin-top: 0.5rem;
+  font-size: 1.1rem;
+}
 
-.popup-enter-active { transition: opacity 0.2s; }
-.popup-leave-active { transition: opacity 0.3s; }
-.popup-enter-from, .popup-leave-to { opacity: 0; }
+.badge-popup-name {
+  margin-top: 0.7rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.badge-popup-desc {
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.popup-enter-active,
+.popup-leave-active {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.popup-enter-from,
+.popup-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
 </style>

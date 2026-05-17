@@ -1,9 +1,9 @@
 <template>
-  <div class="card prompt-card">
-    <!-- Part Selector -->
+  <div class="hero-panel prompt-card">
     <div class="part-tabs">
       <button
-        v-for="p in parts" :key="p.value"
+        v-for="p in parts"
+        :key="p.value"
         class="part-tab"
         :class="{ active: currentPart === p.value }"
         @click="$emit('switchPart', p.value)"
@@ -12,33 +12,30 @@
       </button>
     </div>
 
-    <!-- Cue Card -->
     <div class="cue-card-body">
-      <div class="cue-part-badge">Part {{ currentPart }}</div>
+      <span class="status-pill primary">Part {{ currentPart }}</span>
       <h2 class="cue-topic">{{ cue.topic }}</h2>
       <ul class="cue-prompts">
         <li v-for="(prompt, i) in cue.prompts" :key="i">{{ prompt }}</li>
       </ul>
       <div v-if="cue.followUps && cue.followUps.length" class="cue-followups">
-        <div class="followups-title">Part 3 追问：</div>
+        <div class="followups-title">Part 3 追问</div>
         <p v-for="(q, i) in cue.followUps" :key="i" class="followup-item">{{ q }}</p>
       </div>
     </div>
 
-    <!-- Prep Timer -->
     <div v-if="isPreparing" class="prep-section">
-      <span class="prep-label">准备时间</span>
-      <span class="prep-timer" :class="{ 'prep-urgent': prepTime <= 10 }">{{ formattedPrep }}</span>
+      <span>准备时间</span>
+      <strong :class="{ 'prep-urgent': prepTime <= 10 }">{{ formattedPrep }}</strong>
     </div>
 
-    <!-- Recording indicator -->
     <div v-if="isRecording" class="recording-indicator">
       <span class="rec-dot"></span>
       <span>录音中 {{ formattedRecord }}</span>
     </div>
 
     <div class="cue-meta">
-      <span class="text-xs text-muted">准备 {{ cue.prepTimeSec }}秒 · 目标 {{ targetTime }}秒</span>
+      <span>准备 {{ cue.prepTimeSec }} 秒 · 目标 {{ targetTime }} 秒</span>
     </div>
   </div>
 </template>
@@ -70,147 +67,133 @@ const parts = [
 
 <style scoped>
 .prompt-card {
-  background: linear-gradient(135deg, var(--color-surface), var(--color-surface-2));
+  padding: 1.25rem;
+}
+
+.prompt-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .part-tabs {
-  display: flex;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
 }
 
 .part-tab {
-  flex: 1;
-  padding: 0.5rem;
-  background: transparent;
-  border: 1px solid var(--color-border);
+  min-height: 2.25rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s;
-  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
 }
 
+.part-tab:hover,
 .part-tab.active {
-  border-color: var(--color-primary);
-  color: var(--color-primary-light);
-  background: rgba(99, 102, 241, 0.1);
-}
-
-.part-tab:hover:not(.active) {
-  border-color: var(--color-text-muted);
-}
-
-.cue-card-body {
-  margin-bottom: 0.75rem;
-}
-
-.cue-part-badge {
-  display: inline-block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: var(--color-amber);
-  background: rgba(245, 158, 11, 0.15);
-  padding: 2px 8px;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
+  border-color: rgba(124, 140, 255, 0.36);
+  background: rgba(124, 140, 255, 0.12);
+  color: var(--text-primary);
 }
 
 .cue-topic {
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin-bottom: 0.75rem;
-  color: var(--color-text);
+  margin-top: 0.9rem;
+  font-size: clamp(1.2rem, 1.8vw, 1.55rem);
+  line-height: 1.3;
 }
 
 .cue-prompts {
-  list-style: none;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-left: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.925rem;
 }
 
-.cue-prompts li {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  padding: 0.25rem 0;
-}
-
-.cue-prompts li::before {
-  content: '• ';
-  color: var(--color-primary-light);
+.cue-prompts li::marker {
+  color: var(--primary-hover);
 }
 
 .cue-followups {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-border);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .followups-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin-bottom: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
 }
 
 .followup-item {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-  font-style: italic;
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
-/* Prep section */
-.prep-section {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.2);
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.5rem;
-}
-
-.prep-label {
-  font-size: 0.8125rem;
-  color: var(--color-amber);
-}
-
-.prep-timer {
-  font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-amber);
-}
-
-.prep-urgent {
-  color: var(--color-red);
-  animation: timerPulse 1s ease-in-out infinite;
-}
-
-/* Recording indicator */
+.prep-section,
 .recording-indicator {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  background: rgba(244, 63, 94, 0.08);
-  border: 1px solid rgba(244, 63, 94, 0.3);
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-red);
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.8rem;
+  border-radius: var(--radius);
+}
+
+.prep-section {
+  border: 1px solid rgba(216, 154, 69, 0.22);
+  background: rgba(216, 154, 69, 0.08);
+}
+
+.prep-section span {
+  color: var(--warning);
+  font-size: 0.8125rem;
+}
+
+.prep-section strong {
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+}
+
+.prep-urgent {
+  color: var(--danger) !important;
+}
+
+.recording-indicator {
+  justify-content: flex-start;
+  border: 1px solid rgba(226, 93, 106, 0.25);
+  background: rgba(226, 93, 106, 0.08);
+  color: var(--danger);
 }
 
 .rec-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: var(--color-red);
+  border-radius: 999px;
+  background: var(--danger);
   animation: pulseGlow 1.5s ease-in-out infinite;
 }
 
 .cue-meta {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 768px) {
+  .part-tabs {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

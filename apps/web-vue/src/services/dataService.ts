@@ -1,5 +1,5 @@
 import { requireSupabase } from '@/lib/supabase'
-import type { Flashcard, ErrorLog } from '@/types'
+import type { Flashcard, ErrorLog, RubricResult, SpeakingRubricResult } from '@/types'
 import type { DailyTaskProgress, PrivateStudyProfile } from '@/services/privateStudyPlan'
 
 // ===== Private Study Profile =====
@@ -72,7 +72,7 @@ export async function fetchFlashcards(userId: string): Promise<Flashcard[]> {
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  return data.map(mapFlashcard)
+  return (data ?? []).map(mapFlashcard)
 }
 
 export async function saveFlashcard(card: Flashcard, userId: string) {
@@ -91,6 +91,68 @@ export async function saveFlashcard(card: Flashcard, userId: string) {
       interval_days: card.intervalDays,
       ease_factor: card.easeFactor,
       review_count: card.reviewCount,
+    })
+
+  if (error) throw error
+}
+
+// ===== Attempts =====
+export async function saveWritingAttempt(input: {
+  id?: string
+  userId: string
+  prompt: string
+  taskType: 'task1' | 'task2'
+  draft1: string
+  draft2?: string
+  rubric?: RubricResult
+}) {
+  const client = requireSupabase()
+  const row = {
+    ...(input.id ? { id: input.id } : {}),
+    user_id: input.userId,
+    prompt: input.prompt,
+    task_type: input.taskType,
+    draft1: input.draft1,
+    draft2: input.draft2 || null,
+    rubric: input.rubric ?? null,
+    predicted_score: input.rubric?.predictedScore ?? null,
+    provider: input.rubric?.provider ?? null,
+    model: input.rubric?.model ?? null,
+    updated_at: new Date().toISOString(),
+  }
+
+  const { data, error } = await client
+    .from('writing_attempts')
+    .upsert(row)
+    .select('id')
+    .single()
+
+  if (error) throw error
+  return data.id as string
+}
+
+export async function saveSpeakingAttempt(input: {
+  userId: string
+  part: 1 | 2 | 3
+  topic: string
+  prompts: string[]
+  durationSec: number
+  result: SpeakingRubricResult
+}) {
+  const client = requireSupabase()
+  const { error } = await client
+    .from('speaking_attempts')
+    .insert({
+      user_id: input.userId,
+      part: input.part,
+      topic: input.topic,
+      prompts: input.prompts,
+      duration_sec: input.durationSec,
+      transcript: input.result.transcript,
+      rubric: input.result,
+      predicted_score: input.result.predictedScore,
+      provider: input.result.provider ?? null,
+      model: input.result.model ?? null,
     })
 
   if (error) throw error

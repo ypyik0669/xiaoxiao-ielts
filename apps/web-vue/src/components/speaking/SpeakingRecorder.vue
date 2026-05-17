@@ -2,17 +2,18 @@
   <div class="card recorder-card">
     <div v-if="!hasRecorded && !isRecording && !isPreparing" class="recorder-idle">
       <button class="btn btn-record" @click="$emit('startPrep')">
-        🎤 {{ currentPart === 2 ? '开始准备 (1分钟)' : '开始录音' }}
+        <AppIcon name="mic" />
+        {{ currentPart === 2 ? '开始准备（1 分钟）' : '开始录音' }}
       </button>
-      <p class="text-xs text-muted recorder-hint">
-        {{ currentPart === 2 ? 'Part 2 有1分钟准备时间，然后自动开始2分钟录音' : '点击后直接开始录音' }}
+      <p>
+        {{ currentPart === 2 ? 'Part 2 有 1 分钟准备时间，随后自动开始 2 分钟录音。' : '点击后直接开始录音。' }}
       </p>
-      <p v-if="error" class="text-xs recorder-error">{{ error }}</p>
+      <p v-if="error" class="recorder-error">{{ error }}</p>
     </div>
 
     <div v-if="isPreparing" class="recorder-idle">
       <button class="btn btn-record" disabled>准备中...</button>
-      <p class="text-xs text-muted recorder-hint">倒计时结束后将自动开始录音</p>
+      <p>倒计时结束后将自动开始录音。</p>
     </div>
 
     <div v-if="isRecording" class="recorder-active">
@@ -23,20 +24,28 @@
         <span class="rec-dot"></span>
         录音中 · {{ formattedTime }}
       </div>
-      <button class="btn btn-stop" @click="$emit('stop')">⏹ 停止录音</button>
+      <button class="btn btn-stop" @click="$emit('stop')">
+        <AppIcon name="stop" />
+        停止录音
+      </button>
     </div>
 
     <div v-if="hasRecorded && !isRecording" class="recorder-done">
-      <div class="done-icon">✅</div>
+      <span class="status-pill success">录音完成</span>
       <div class="done-text">
-        {{ isScoring ? 'AI 评分中...' : `录音完成 · ${formattedTime}` }}
+        {{ isScoring ? 'AI 正在评分...' : `录音时长 · ${formattedTime}` }}
       </div>
-      <button class="btn" :disabled="isScoring" @click="$emit('retake')">🔄 重新录音</button>
+      <button class="btn btn-secondary" :disabled="isScoring" @click="$emit('retake')">
+        <AppIcon name="refresh" />
+        重新录音
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
+
 defineProps<{
   isRecording: boolean
   isPreparing: boolean
@@ -65,21 +74,24 @@ defineEmits<{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem;
 }
 
 .btn-record {
-  padding: 1rem 2.5rem;
-  font-size: 1.125rem;
-  background: var(--color-red);
+  min-width: 13rem;
+  padding: 0.85rem 1.4rem;
+  border-color: rgba(124, 140, 255, 0.36);
 }
 
-.btn-record:hover {
-  background: #f56565;
+.btn svg {
+  width: 1rem;
+  height: 1rem;
 }
 
-.recorder-hint {
-  max-width: 280px;
+.recorder-idle p {
+  max-width: 360px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
 .rec-waves {
@@ -91,60 +103,51 @@ defineEmits<{
 
 .wave-bar {
   width: 6px;
-  background: var(--color-red);
-  border-radius: 3px;
-  animation: waveAnim 0.6s ease-in-out infinite alternate;
-}
-
-@keyframes waveAnim {
-  from { height: 12px; }
-  to { height: 48px; }
+  border-radius: 999px;
+  background: var(--danger);
+  animation: waveAnim 0.7s ease-in-out infinite alternate;
 }
 
 .rec-status {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  color: var(--danger);
   font-family: var(--font-mono);
   font-size: 1rem;
-  color: var(--color-red);
 }
 
 .rec-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: var(--color-red);
+  border-radius: 999px;
+  background: var(--danger);
   animation: pulseGlow 1.5s ease-in-out infinite;
 }
 
 .btn-stop {
-  padding: 0.625rem 1.5rem;
-  border: 1px solid var(--color-red);
-  background: transparent;
-  color: var(--color-red);
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.15s;
+  border-color: rgba(226, 93, 106, 0.35);
+  background: rgba(226, 93, 106, 0.12);
+  color: var(--danger);
 }
 
 .btn-stop:hover {
-  background: rgba(244, 63, 94, 0.1);
-}
-
-.done-icon {
-  font-size: 2rem;
+  background: rgba(226, 93, 106, 0.18);
 }
 
 .done-text {
-  font-size: 1rem;
+  color: var(--text-primary);
   font-family: var(--font-mono);
-  color: var(--color-green);
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .recorder-error {
-  color: var(--color-red);
+  color: var(--danger) !important;
+}
+
+@keyframes waveAnim {
+  from { height: 12px; }
+  to { height: 48px; }
 }
 </style>

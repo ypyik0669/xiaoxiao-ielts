@@ -10,6 +10,7 @@ interface ScorePayload {
   essay: string
   prompt: string
   taskType: TaskType
+  requestId: string
 }
 
 interface RubricDimension {
@@ -46,6 +47,8 @@ const corsHeaders = {
 }
 
 const providerTimeoutMs = 45000
+const defaultDailyLimit = 30
+const defaultCooldownSeconds = 45
 
 const fallbackTags: Record<RubricKey, string[]> = {
   TR: ['回应题目', '展开不足'],
@@ -71,10 +74,36 @@ Deno.serve(async (request) => {
   }
 
   try {
-    await requireSignedInUser(request)
+    const user = await requireSignedInUser(request)
     const payload = await readPayload(request)
-    const result = await scoreWithProviders(payload)
-    return json(result)
+    await assertAiQuota(request, user.id, 'W')
+    const startedAt = Date.now()
+
+    try {
+      const result = await scoreWithProviders(payload)
+      await logAiRequest(request, {
+        userId: user.id,
+        requestId: payload.requestId,
+        skill: 'W',
+        provider: result.provider,
+        model: result.model,
+        status: 'success',
+        latencyMs: Date.now() - startedAt,
+      })
+      return json(result)
+    } catch (error) {
+      await logAiRequest(request, {
+        userId: user.id,
+        requestId: payload.requestId,
+        skill: 'W',
+        provider: 'gemini',
+        model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
+        status: 'error',
+        latencyMs: Date.now() - startedAt,
+        errorMessage: publicProviderMessage(error),
+      })
+      throw error
+    }
   } catch (error) {
     if (error instanceof PublicError) {
       return json({ error: error.message }, error.status)
@@ -84,7 +113,7 @@ Deno.serve(async (request) => {
   }
 })
 
-async function requireSignedInUser(request: Request) {
+async function requireSignedInUser(request: Request): Promise<{ id: string }> {
   const authorization = request.headers.get('authorization') || ''
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
@@ -103,6 +132,13 @@ async function requireSignedInUser(request: Request) {
   if (!response.ok) {
     throw new PublicError(401, '请先在设置页登录，再使用 AI 写作评分。')
   }
+
+  const data = await response.json()
+  if (!data?.id) {
+    throw new PublicError(401, '请先在设置页登录，再使用 AI 写作评分。')
+  }
+
+  return { id: data.id }
 }
 
 async function readPayload(request: Request): Promise<ScorePayload> {
@@ -121,6 +157,7 @@ async function readPayload(request: Request): Promise<ScorePayload> {
   const essay = normalizeText(body.essay)
   const prompt = normalizeText(body.prompt)
   const taskType = body.taskType
+  const requestId = normalizeText(body.requestId) || crypto.randomUUID()
 
   if (!essay) {
     throw new PublicError(400, 'Essay is required.')
@@ -138,7 +175,7 @@ async function readPayload(request: Request): Promise<ScorePayload> {
     throw new PublicError(400, 'taskType must be task1 or task2.')
   }
 
-  return { essay, prompt, taskType }
+  return { essay, prompt, taskType, requestId }
 }
 
 async function scoreWithProviders(payload: ScorePayload): Promise<RubricResult> {
@@ -295,6 +332,9 @@ TR/TA, CC, LR, GRA。学生目前约 5.0-5.5，目标 6.5-7.0，所以反馈要�
 - 分数必须是 0-9 之间的 0.5 递增值。
 - tags 每项 2-4 个短中文标签。
 - suggestion 每项给 1 条最该改的动作。
+- Score conservatively using public IELTS band-descriptor logic. Do not over-score fluent but thin writing.
+- Include concrete evidence from the essay: at least 2 evidence items with a short excerpt or precise issue.
+- rewritePlan must contain 3-5 prioritized second-draft actions.
 
 输出 JSON 结构：
 {
@@ -303,7 +343,14 @@ TR/TA, CC, LR, GRA。学生目前约 5.0-5.5，目标 6.5-7.0，所以反馈要�
   "LR": {"score": 5.5, "tags": ["主题词准确", "替换不足"], "suggestion": "准备 5 个与题目相关的高级但自然的替换表达。"},
   "GRA": {"score": 5.5, "tags": ["简单句稳定", "从句错误"], "suggestion": "优先修正主谓一致和定语从句结构。"},
   "predictedScore": 5.5,
-  "topPriority": "最优先改主体段展开：每个观点必须有解释、例子和结果。"
+  "topPriority": "最优先改主体段展开：每个观点必须有解释、例子和结果。",
+  "examinerSummary": "这篇更接近 5.5 而不是 6.5，因为观点能看懂，但展开和语言控制还不稳定。",
+  "bandRationale": "TR 和 CC 限制总分，LR/GRA 只有局部亮点；按四项平均后保守预测 5.5。",
+  "evidence": [
+    {"dimension": "TR", "issue": "主体段论证停在观点层", "excerpt": "短原文片段", "fix": "补一层原因解释和一个具体例子"},
+    {"dimension": "LR", "issue": "重复使用基础词", "excerpt": "bad / good / thing", "fix": "换成更准确的主题词块"}
+  ],
+  "rewritePlan": ["先重写 thesis，让立场更清楚", "每个主体段补解释-例子-结果", "替换重复词并检查主谓一致"]
 }
 
 题目：
@@ -333,6 +380,10 @@ function parseRubric(text: unknown) {
     ? roundBand(Number(parsed.predictedScore))
     : average
   const topPriority = normalizeText(parsed.topPriority) || '优先修正最影响理解和展开的问题。'
+  const examinerSummary = normalizeText(parsed.examinerSummary).slice(0, 360)
+  const bandRationale = normalizeText(parsed.bandRationale).slice(0, 360)
+  const rewritePlan = normalizeStringArray(parsed.rewritePlan).slice(0, 5)
+  const evidence = normalizeEvidence(parsed.evidence)
 
   return {
     TR,
@@ -341,6 +392,10 @@ function parseRubric(text: unknown) {
     GRA,
     predictedScore,
     topPriority: topPriority.slice(0, 320),
+    examinerSummary,
+    bandRationale,
+    rewritePlan,
+    evidence,
   }
 }
 
@@ -355,6 +410,34 @@ function normalizeDimension(value: unknown, key: RubricKey): RubricDimension {
     tags: tags.length > 0 ? tags : fallbackTags[key],
     suggestion: (normalizeText(record.suggestion) || fallbackSuggestions[key]).slice(0, 320),
   }
+}
+
+function normalizeStringArray(value: unknown) {
+  if (!Array.isArray(value)) return []
+  return value.map(normalizeText).filter(Boolean).map(item => item.slice(0, 240))
+}
+
+function normalizeEvidence(value: unknown) {
+  if (!Array.isArray(value)) return []
+  const allowed = new Set<RubricKey>(['TR', 'CC', 'LR', 'GRA'])
+
+  return value
+    .filter(isRecord)
+    .map((item) => {
+      const dimension = normalizeText(item.dimension) as RubricKey
+      if (!allowed.has(dimension)) return null
+
+      return {
+        dimension,
+        issue: normalizeText(item.issue).slice(0, 160),
+        excerpt: normalizeText(item.excerpt).slice(0, 180),
+        fix: normalizeText(item.fix).slice(0, 220),
+      }
+    })
+    .filter((item): item is { dimension: RubricKey; issue: string; excerpt: string; fix: string } =>
+      Boolean(item && item.issue && item.fix)
+    )
+    .slice(0, 4)
 }
 
 function extractJson(text: string) {
@@ -418,6 +501,116 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function providerLabel(provider: AiProvider) {
   return provider === 'gemini' ? 'Gemini 3.1 Pro' : 'DeepSeek V4 Pro'
+}
+
+async function assertAiQuota(request: Request, userId: string, skill: 'W' | 'S') {
+  const dailyLimit = readPositiveInt('AI_DAILY_LIMIT_PER_SKILL', defaultDailyLimit)
+  const cooldownSeconds = readPositiveInt('AI_COOLDOWN_SECONDS', defaultCooldownSeconds)
+  const dayStart = new Date()
+  dayStart.setUTCHours(0, 0, 0, 0)
+  const cooldownStart = new Date(Date.now() - cooldownSeconds * 1000)
+
+  const todayLogs = await readAiLogs(request, userId, skill, dayStart.toISOString(), dailyLimit + 1)
+  if (todayLogs.length >= dailyLimit) {
+    await logAiRequest(request, {
+      userId,
+      requestId: crypto.randomUUID(),
+      skill,
+      provider: 'gemini',
+      model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
+      status: 'rate_limited',
+      errorMessage: `daily limit ${dailyLimit}`,
+    })
+    throw new PublicError(429, `今天 ${skill === 'W' ? '写作' : '口语'} AI 评分次数已达上限 ${dailyLimit} 次，明天再继续。`)
+  }
+
+  const recentLogs = await readAiLogs(request, userId, skill, cooldownStart.toISOString(), 1)
+  if (recentLogs.length > 0) {
+    throw new PublicError(429, `AI 评分请求太频繁，请等待 ${cooldownSeconds} 秒后再试。`)
+  }
+}
+
+async function readAiLogs(
+  request: Request,
+  userId: string,
+  skill: 'W' | 'S',
+  sinceIso: string,
+  limit: number
+) {
+  const query = [
+    `user_id=eq.${encodeURIComponent(userId)}`,
+    `skill=eq.${skill}`,
+    `created_at=gte.${encodeURIComponent(sinceIso)}`,
+    'select=id,created_at',
+    'order=created_at.desc',
+    `limit=${limit}`,
+  ].join('&')
+  const response = await supabaseRest(request, `/rest/v1/ai_request_logs?${query}`)
+
+  if (!response.ok) {
+    console.warn(`[ai-quota] read failed status=${response.status}`)
+    return []
+  }
+
+  return await response.json()
+}
+
+async function logAiRequest(
+  request: Request,
+  entry: {
+    userId: string
+    requestId: string
+    skill: 'W' | 'S'
+    provider: string
+    model: string
+    status: 'started' | 'success' | 'error' | 'rate_limited'
+    latencyMs?: number
+    errorMessage?: string
+  }
+) {
+  const response = await supabaseRest(request, '/rest/v1/ai_request_logs', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      user_id: entry.userId,
+      request_id: entry.requestId,
+      skill: entry.skill,
+      provider: entry.provider,
+      model: entry.model,
+      status: entry.status,
+      latency_ms: entry.latencyMs ?? null,
+      error_message: entry.errorMessage ?? null,
+    }),
+  })
+
+  if (!response.ok) {
+    console.warn(`[ai-quota] log failed status=${response.status}`)
+  }
+}
+
+async function supabaseRest(request: Request, path: string, init: RequestInit = {}) {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const authorization = request.headers.get('authorization') || ''
+
+  if (!supabaseUrl || !supabaseAnonKey || !authorization) {
+    return new Response(null, { status: 503 })
+  }
+
+  const headers = new Headers(init.headers)
+  headers.set('apikey', supabaseAnonKey)
+  headers.set('authorization', authorization)
+  headers.set('Content-Type', 'application/json')
+
+  return fetch(`${supabaseUrl}${path}`, {
+    ...init,
+    headers,
+  })
+}
+
+function readPositiveInt(name: string, fallback: number) {
+  const value = Number(Deno.env.get(name))
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback
 }
 
 async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs: number) {

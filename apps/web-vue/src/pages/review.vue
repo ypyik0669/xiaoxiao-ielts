@@ -1,90 +1,76 @@
 <template>
-  <div class="review-page">
-    <h2 class="text-2xl font-semibold mb">复盘中心</h2>
+  <div class="review-page page-shell">
+    <header class="page-header">
+      <div>
+        <p class="page-kicker">复盘中心</p>
+        <h1 class="page-title">复盘中心</h1>
+        <p class="page-subtitle">把错误当成待处理事项：分类、复训、标记掌握，持续减少重复失误。</p>
+      </div>
+    </header>
 
-    <!-- Tabs -->
-    <div class="review-tabs">
-      <button v-for="tab in tabs" :key="tab.key" class="review-tab" :class="{ active: activeTab === tab.key }" @click="activeTab = tab.key">
-        {{ tab.label }}
-      </button>
-    </div>
+    <div class="review-layout">
+      <main class="review-main">
+        <div class="review-toolbar card">
+          <div class="segmented-tabs">
+            <button v-for="f in filters" :key="f" class="segmented-tab" :class="{ active: activeFilter === f }" @click="activeFilter = f">
+              {{ f }}
+            </button>
+          </div>
+        </div>
 
-    <!-- Tab 1: Error Log -->
-    <div v-if="activeTab === 'errors'" class="tab-content">
-      <div class="filter-bar">
-        <button v-for="f in filters" :key="f" class="filter-btn" :class="{ active: activeFilter === f }" @click="activeFilter = f">
-          {{ f }}
-        </button>
-      </div>
-      <div v-if="filteredErrors.length === 0" class="card text-center">
-        <p class="text-sm text-muted">暂无错误记录</p>
-      </div>
-      <div v-for="err in filteredErrors" :key="err.id" class="card error-card">
-        <div class="error-header">
-          <span class="error-skill-badge" :class="skillBadgeClass(err.skill)">{{ skillLabel(err.skill) }}</span>
-          <span class="error-tag">{{ err.tag }}</span>
-          <span class="error-date">{{ err.createdAt }}</span>
+        <div v-if="filteredErrors.length === 0" class="card empty-state">
+          <h2>暂无待复盘项目</h2>
+          <p>完成写作评分、听读练习或口语录音后，系统会在这里沉淀可复训的问题。</p>
         </div>
-        <p class="error-desc">{{ err.description }}</p>
-        <div class="error-actions">
-          <button class="btn btn-sm" @click="retrain(err)">复训</button>
-          <button class="btn btn-sm btn-resolved" @click="resolve(err.id)">已掌握</button>
-        </div>
-      </div>
-    </div>
 
-    <!-- Tab 2: Heatmap -->
-    <div v-if="activeTab === 'heatmap'" class="tab-content">
-      <div class="card">
-        <h3 class="font-semibold mb">最近 4 周弱项热力图</h3>
-        <div class="heatmap-grid">
-          <div v-for="day in heatmapDays" :key="day.date" class="heatmap-cell" :class="heatClass(day.count)" :title="day.date + ': ' + day.count + ' 个错误'"></div>
-        </div>
-        <div class="heatmap-legend">
-          <span class="text-xs text-muted">少</span>
-          <div class="legend-block l0"></div><div class="legend-block l1"></div><div class="legend-block l2"></div><div class="legend-block l3"></div>
-          <span class="text-xs text-muted">多</span>
-        </div>
-      </div>
-      <div class="card">
-        <h3 class="font-semibold mb">Top 弱项标签</h3>
-        <div class="top-tags">
-          <div v-for="(tag, i) in topTags" :key="i" class="top-tag-item">
-            <span class="tt-rank">#{{ i + 1 }}</span>
-            <span class="tt-name">{{ tag.tag }}</span>
-            <span class="tt-count">x{{ tag.count }}</span>
+        <article v-for="err in filteredErrors" :key="err.id" class="card review-item">
+          <div class="review-item-main">
+            <div class="item-heading">
+              <span class="status-pill" :class="skillPillClass(err.skill)">{{ skillLabel(err.skill) }}</span>
+              <h2>{{ err.tag }}</h2>
+            </div>
+            <p>{{ err.description }}</p>
+            <div class="item-meta">
+              <span>{{ err.createdAt }}</span>
+              <span>{{ err.resolved ? '已掌握' : '待复训' }}</span>
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
+          <div class="review-actions">
+            <button class="btn btn-secondary" @click="retrain(err)">Review now</button>
+            <button class="btn btn-secondary" @click="resolve(err.id)">标记掌握</button>
+          </div>
+        </article>
+      </main>
 
-    <!-- Tab 3: Retrain Tasks -->
-    <div v-if="activeTab === 'retrain'" class="tab-content">
-      <div class="card">
-        <h3 class="font-semibold mb">今日推荐复训</h3>
-        <div class="retrain-list">
-          <div class="retrain-item priority-high">
-            <span class="ri-priority">高优先</span>
-            <span>写作：论证展开专项 — 重写主体段二</span>
-            <button class="btn btn-sm" @click="$router.push('/writing')">去练习</button>
-          </div>
-          <div class="retrain-item priority-high">
-            <span class="ri-priority">高优先</span>
-            <span>口语：减少 filler 词专项重录</span>
-            <button class="btn btn-sm" @click="$router.push('/speaking')">去练习</button>
-          </div>
-          <div class="retrain-item priority-mid">
-            <span class="ri-priority">中优先</span>
-            <span>阅读：Not Given 题型x5道</span>
-            <button class="btn btn-sm" @click="$router.push('/reading')">去练习</button>
-          </div>
-          <div class="retrain-item priority-mid">
-            <span class="ri-priority">中优先</span>
-            <span>词汇：使用率低于20%的词块复现</span>
-            <button class="btn btn-sm" @click="$router.push('/flashcards')">去练习</button>
+      <aside class="right-rail">
+        <div class="card">
+          <h3 class="section-title">Top 弱项标签</h3>
+          <div class="top-tags">
+            <div v-for="(tag, i) in topTags" :key="i" class="top-tag-item">
+              <span class="tt-rank">{{ i + 1 }}</span>
+              <span class="tt-name">{{ tag.tag }}</span>
+              <span class="tt-count">{{ tag.count }}</span>
+            </div>
           </div>
         </div>
-      </div>
+        <div class="card">
+          <h3 class="section-title">今日推荐复训</h3>
+          <div class="retrain-list">
+            <button class="retrain-item" @click="$router.push('/writing')">
+              <span class="status-pill warning">High</span>
+              <span>写作：重写主体段二</span>
+            </button>
+            <button class="retrain-item" @click="$router.push('/speaking')">
+              <span class="status-pill warning">High</span>
+              <span>口语：减少 filler 词重录</span>
+            </button>
+            <button class="retrain-item" @click="$router.push('/reading')">
+              <span class="status-pill">Mid</span>
+              <span>阅读：Not Given 题型</span>
+            </button>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -92,64 +78,29 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { ErrorLog, SkillKey } from '@/types'
-import { SKILL_LABELS, SKILL_COLORS } from '@/types'
+import { SKILL_LABELS } from '@/types'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { saveErrorLog as saveErrorLogToCloud } from '@/services/dataService'
-import {
-  buildErrorHeatmapDays,
-  getTopErrorTags,
-  getVisibleErrors,
-} from '@/services/errorLogAnalytics'
+import { getTopErrorTags, getVisibleErrors } from '@/services/errorLogAnalytics'
 
-const activeTab = ref<'errors' | 'heatmap' | 'retrain'>('errors')
 const activeFilter = ref('全部')
 const dashboard = useDashboardStore()
 const auth = useAuthStore()
-
-const tabs = [
-  { key: 'errors' as const, label: '误差日志' },
-  { key: 'heatmap' as const, label: '弱项热力图' },
-  { key: 'retrain' as const, label: '复训任务' },
-]
-
 const filters = ['全部', '听力', '阅读', '写作', '口语']
-
-const filteredErrors = computed(() => {
-  return getVisibleErrors(dashboard.recentErrors, activeFilter.value)
-})
-
-const topTags = computed(() => {
-  return getTopErrorTags(dashboard.recentErrors)
-})
-
-// Generate 28 days of heatmap data
-const heatmapDays = computed(() => {
-  return buildErrorHeatmapDays(dashboard.recentErrors, new Date().toISOString().split('T')[0], 28)
-})
-
+const filteredErrors = computed(() => getVisibleErrors(dashboard.recentErrors, activeFilter.value))
+const topTags = computed(() => getTopErrorTags(dashboard.recentErrors))
 function skillLabel(s: SkillKey): string { return SKILL_LABELS[s] }
-function skillBadgeClass(s: SkillKey): string {
-  const map: Record<SkillKey, string> = { L: 'badge-L', R: 'badge-R', W: 'badge-W', S: 'badge-S' }
-  return map[s] ?? ''
+function skillPillClass(s: SkillKey): string {
+  return ({ L: 'skill-L', R: 'skill-R', W: 'skill-W', S: 'skill-S' } as Record<SkillKey, string>)[s]
 }
-
-function heatClass(count: number): string {
-  if (count === 0) return 'h0'
-  if (count <= 1) return 'h1'
-  if (count <= 2) return 'h2'
-  return 'h3'
-}
-
 function retrain(err: ErrorLog) {
   const routes: Record<SkillKey, string> = { L: '/listening', R: '/reading', W: '/writing', S: '/speaking' }
   window.open(routes[err.skill], '_self')
 }
-
 async function resolve(id: string) {
   const error = dashboard.resolveRecentError(id)
   if (!error || !auth.user) return
-
   try {
     await saveErrorLogToCloud(error, auth.user.id)
   } catch (saveError) {
@@ -159,56 +110,162 @@ async function resolve(id: string) {
 </script>
 
 <style scoped>
-.mb { margin-bottom: 1rem; }
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 1rem;
+  align-items: start;
+}
 
-.review-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--color-border); margin-bottom: 1rem; }
-.review-tab { padding: 0.625rem 1.25rem; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--color-text-muted); font-size: 0.875rem; cursor: pointer; font-family: var(--font-body); }
-.review-tab.active { color: var(--color-text); border-bottom-color: var(--color-primary); }
+.review-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
 
-.filter-bar { display: flex; gap: 0.375rem; margin-bottom: 1rem; }
-.filter-btn { padding: 0.25rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); font-size: 0.75rem; cursor: pointer; }
-.filter-btn.active { border-color: var(--color-primary); color: var(--color-primary-light); background: rgba(99,102,241,0.1); }
+.review-toolbar {
+  padding: 1rem;
+}
 
-.error-card { margin-bottom: 0.5rem; }
-.error-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
-.error-skill-badge { font-size: 0.625rem; font-weight: 600; padding: 2px 6px; border-radius: 3px; color: white; }
-.badge-L { background: var(--color-listening); }
-.badge-R { background: var(--color-reading); }
-.badge-W { background: var(--color-writing); }
-.badge-S { background: var(--color-speaking); }
-.error-tag { font-weight: 600; font-size: 0.8125rem; }
-.error-date { margin-left: auto; font-size: 0.6875rem; color: var(--color-text-muted); }
-.error-desc { font-size: 0.75rem; color: var(--color-text-secondary); margin-bottom: 0.5rem; }
-.error-actions { display: flex; gap: 0.5rem; }
-.btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; }
-.btn-resolved { background: var(--color-surface-2); color: var(--color-text); border: 1px solid var(--color-border); }
+.empty-state {
+  padding: 2rem;
+}
 
-/* Heatmap */
-.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 0.75rem; }
-.heatmap-cell { aspect-ratio: 1; border-radius: 3px; }
-.heatmap-cell.h0 { background: var(--color-surface-2); }
-.heatmap-cell.h1 { background: rgba(99,102,241,0.2); }
-.heatmap-cell.h2 { background: rgba(99,102,241,0.5); }
-.heatmap-cell.h3 { background: rgba(99,102,241,0.8); }
-.heatmap-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-.legend-block { width: 12px; height: 12px; border-radius: 2px; }
-.l0 { background: var(--color-surface-2); }
-.l1 { background: rgba(99,102,241,0.2); }
-.l2 { background: rgba(99,102,241,0.5); }
-.l3 { background: rgba(99,102,241,0.8); }
+.empty-state h2 {
+  margin-bottom: 0.4rem;
+  font-size: 1.1rem;
+}
 
-.top-tag-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0; }
-.tt-rank { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-muted); width: 24px; }
-.tt-name { font-size: 0.8125rem; flex: 1; }
-.tt-count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-amber); }
+.empty-state p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
 
-/* Retrain */
-.retrain-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.retrain-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.8125rem; }
-.priority-high { background: rgba(244,63,94,0.05); border: 1px solid rgba(244,63,94,0.15); }
-.priority-mid { background: rgba(245,158,11,0.05); border: 1px solid rgba(245,158,11,0.15); }
-.ri-priority { font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
-.priority-high .ri-priority { color: var(--color-red); }
-.priority-mid .ri-priority { color: var(--color-amber); }
-.retrain-item .btn { margin-left: auto; }
+.review-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.item-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.35rem;
+}
+
+.item-heading h2 {
+  font-size: 1rem;
+}
+
+.review-item-main p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.review-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.skill-L { color: var(--listening); }
+.skill-R { color: var(--reading); }
+.skill-W { color: var(--writing); }
+.skill-S { color: var(--speaking); }
+
+.top-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.top-tag-item {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.top-tag-item:last-child {
+  border-bottom: none;
+}
+
+.tt-rank {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.tt-name {
+  font-size: 0.875rem;
+}
+
+.tt-count {
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.retrain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.retrain-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.retrain-item:hover {
+  border-color: rgba(124, 140, 255, 0.24);
+  background: rgba(124, 140, 255, 0.08);
+  color: var(--text-primary);
+}
+
+@media (max-width: 1024px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .review-item {
+    grid-template-columns: 1fr;
+  }
+
+  .review-actions {
+    flex-direction: column;
+  }
+}
 </style>

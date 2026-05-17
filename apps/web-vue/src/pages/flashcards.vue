@@ -1,19 +1,29 @@
 <template>
-  <div class="flashcards-page">
-    <div class="fc-stats">
-      <div class="fc-stat">
+  <div class="page-shell flashcards-page">
+    <header class="page-header">
+      <div>
+        <p class="page-kicker">闪卡复习</p>
+        <h1 class="page-title">今晚只复习最该回看的词块。</h1>
+        <p class="page-subtitle">
+          以写作和口语能直接用出来为目标，不做机械背词。
+        </p>
+      </div>
+    </header>
+
+    <section class="fc-stats">
+      <div class="card fc-stat">
         <span class="fc-stat-value">{{ store.dueCount }}</span>
         <span class="fc-stat-label">待复习</span>
       </div>
-      <div class="fc-stat">
+      <div class="card fc-stat">
         <span class="fc-stat-value">{{ store.newCount }}</span>
-        <span class="fc-stat-label">新词</span>
+        <span class="fc-stat-label">新词块</span>
       </div>
-      <div class="fc-stat">
+      <div class="card fc-stat">
         <span class="fc-stat-value">{{ store.masteredCount }}</span>
         <span class="fc-stat-label">已掌握</span>
       </div>
-    </div>
+    </section>
 
     <FlashcardDeck
       :card="store.currentCard"
@@ -41,9 +51,39 @@ function handleRate(rating: 0 | 1 | 2) {
 </script>
 
 <style scoped>
-.flashcards-page { max-width: 700px; margin: 0 auto; }
-.fc-stats { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
-.fc-stat { flex: 1; padding: 0.75rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); text-align: center; }
-.fc-stat-value { display: block; font-family: var(--font-display); font-size: 1.5rem; color: var(--color-primary-light); }
-.fc-stat-label { font-size: 0.6875rem; color: var(--color-text-muted); text-transform: uppercase; }
+.flashcards-page {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.fc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.fc-stat {
+  padding: 1rem;
+  text-align: center;
+}
+
+.fc-stat-value {
+  display: block;
+  color: var(--primary-hover);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fc-stat-label {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 768px) {
+  .fc-stats { grid-template-columns: 1fr; }
+}
 </style>

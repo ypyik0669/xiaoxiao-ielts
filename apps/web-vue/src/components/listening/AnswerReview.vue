@@ -1,25 +1,30 @@
 <template>
-  <div class="card">
+  <div class="card answer-review">
     <div class="review-header">
-      <h3 class="font-semibold">答案对照</h3>
-      <span class="review-score">{{ correct }} / {{ total }} ({{ score }}%)</span>
+      <h2>答案对照</h2>
+      <span class="status-pill primary">{{ correct }} / {{ total }} ({{ score }}%)</span>
     </div>
-    <div v-for="q in questions" :key="q.id" class="review-item" :class="{ 'review-correct': isCorrect(q), 'review-wrong': !isCorrect(q) }">
+    <div
+      v-for="q in questions"
+      :key="q.id"
+      class="review-item"
+      :class="{ 'review-correct': isCorrect(q), 'review-wrong': !isCorrect(q) }"
+    >
       <div class="ri-header">
         <span class="ri-num">Q{{ q.id }}</span>
         <span class="ri-type">{{ q.type }}</span>
-        <span class="ri-mark">{{ isCorrect(q) ? '✓' : '✗' }}</span>
+        <span class="ri-mark">{{ isCorrect(q) ? '正确' : '复盘' }}</span>
       </div>
       <p class="ri-question">{{ q.question }}</p>
       <div class="ri-answers">
-        <span class="ri-user">你的答案：{{ q.userAnswer || '（未作答）' }}</span>
+        <span class="ri-user">你的答案：{{ q.userAnswer || '未作答' }}</span>
         <span class="ri-correct">正确答案：{{ q.correctAnswer }}</span>
       </div>
       <div v-if="!isCorrect(q) && q.synonymNote" class="ri-synonym">
-        💡 {{ q.synonymNote }}
+        {{ q.synonymNote }}
       </div>
       <div v-if="!isCorrect(q)" class="ri-error-types">
-        <span class="text-xs text-muted">错因：</span>
+        <span class="error-label">错因</span>
         <button
           v-for="errType in errorTypes"
           :key="errType"
@@ -58,24 +63,110 @@ function selectError(qId: number, errType: string) {
 </script>
 
 <style scoped>
-.review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
-.review-score { font-family: var(--font-mono); font-weight: 600; color: var(--color-primary-light); }
-.review-item { padding: 0.75rem; margin-bottom: 0.5rem; border-radius: var(--radius-sm); background: var(--color-surface-2); border-left: 3px solid var(--color-border); }
-.review-correct { border-left-color: var(--color-green); }
-.review-wrong { border-left-color: var(--color-red); }
-.ri-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
-.ri-num { font-weight: 600; font-size: 0.8125rem; }
-.ri-type { font-size: 0.6875rem; color: var(--color-text-muted); }
-.ri-mark { margin-left: auto; font-weight: 700; }
-.review-correct .ri-mark { color: var(--color-green); }
-.review-wrong .ri-mark { color: var(--color-red); }
-.ri-question { font-size: 0.8125rem; margin-bottom: 0.375rem; }
-.ri-answers { display: flex; gap: 1rem; font-size: 0.75rem; margin-bottom: 0.375rem; }
-.ri-user { color: var(--color-text-muted); }
-.ri-correct { color: var(--color-green); font-weight: 600; }
-.ri-synonym { font-size: 0.75rem; color: var(--color-amber); margin-bottom: 0.375rem; }
-.ri-error-types { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
-.error-type-btn { font-size: 0.6875rem; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-muted); cursor: pointer; transition: all 0.15s; }
-.error-type-btn:hover { border-color: var(--color-primary); color: var(--color-text); }
-.error-type-btn.selected { background: rgba(99,102,241,0.15); border-color: var(--color-primary); color: var(--color-primary-light); }
+.answer-review {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.review-header h2 {
+  font-size: 1rem;
+}
+
+.review-item {
+  padding: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.review-correct { border-left-color: var(--success); }
+.review-wrong { border-left-color: var(--danger); }
+
+.ri-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.ri-num {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ri-type,
+.ri-mark,
+.error-label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.ri-mark {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.review-correct .ri-mark { color: var(--success); }
+.review-wrong .ri-mark { color: var(--danger); }
+
+.ri-question {
+  margin-bottom: 0.45rem;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.ri-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.8125rem;
+}
+
+.ri-user { color: var(--text-muted); }
+.ri-correct {
+  color: var(--success);
+  font-weight: 650;
+}
+
+.ri-synonym {
+  margin-bottom: 0.45rem;
+  color: var(--warning);
+  font-size: 0.8125rem;
+}
+
+.ri-error-types {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.error-type-btn {
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.error-type-btn:hover,
+.error-type-btn.selected {
+  border-color: rgba(124, 140, 255, 0.32);
+  background: rgba(124, 140, 255, 0.1);
+  color: var(--primary-hover);
+}
 </style>

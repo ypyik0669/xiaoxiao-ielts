@@ -4,16 +4,16 @@ import type { Badge } from '@/types'
 import { XP_RULES } from '@/types'
 
 export const BADGES: Badge[] = [
-  { id: 'streak_7', name: '坚持一周', description: '连续学习 7 天', icon: '🔥' },
-  { id: 'streak_30', name: '坚持一月', description: '连续学习 30 天', icon: '🌟' },
-  { id: 'draft2_5', name: '修改达人', description: '完成 5 篇二稿', icon: '✍️' },
-  { id: 'draft2_20', name: '写作大师', description: '完成 20 篇二稿', icon: '📝' },
-  { id: 'retake_10', name: '口语战士', description: '重录 10 次', icon: '🎤' },
-  { id: 'flashcard_100', name: '词块猎手', description: '复习 100 张闪卡', icon: '📚' },
-  { id: 'flashcard_500', name: '词汇大师', description: '复习 500 张闪卡', icon: '📖' },
-  { id: 'error_20', name: '复盘专家', description: '记录 20 条误差日志', icon: '🔍' },
-  { id: 'mock_3', name: 'Boss 猎人', description: '完成 3 次周模考', icon: '⚔️' },
-  { id: 'mock_10', name: '模考战神', description: '完成 10 次模考', icon: '🏆' },
+  { id: 'streak_7', name: '一周稳定学习', description: '连续学习 7 天', icon: 'streak' },
+  { id: 'streak_30', name: '一月稳定学习', description: '连续学习 30 天', icon: 'streak' },
+  { id: 'draft2_5', name: '二稿循环建立', description: '完成 5 篇二稿', icon: 'writing' },
+  { id: 'draft2_20', name: '写作复改稳定', description: '完成 20 篇二稿', icon: 'writing' },
+  { id: 'retake_10', name: '口语重录习惯', description: '重录 10 次', icon: 'speaking' },
+  { id: 'flashcard_100', name: '词块复现 100', description: '复习 100 张闪卡', icon: 'flashcards' },
+  { id: 'flashcard_500', name: '词块复现 500', description: '复习 500 张闪卡', icon: 'flashcards' },
+  { id: 'error_20', name: '误差复盘 20', description: '记录 20 条误差日志', icon: 'review' },
+  { id: 'mock_3', name: '三次模考完成', description: '完成 3 次周模考', icon: 'exam' },
+  { id: 'mock_10', name: '十次模考完成', description: '完成 10 次模考', icon: 'exam' },
 ]
 
 interface GamificationStats {
@@ -28,7 +28,7 @@ interface GamificationStats {
   earnedBadgeIds: string[]
   lastStudyDate: string
   recoveryCards: number
-  weeklyBossCompleted: boolean
+  weeklyMockCompleted: boolean
 }
 
 export const useGamificationStore = defineStore('gamification', () => {
@@ -92,7 +92,7 @@ export const useGamificationStore = defineStore('gamification', () => {
       }
     }
 
-    if (action === 'weekly_mock_test') stats.value.weeklyBossCompleted = true
+    if (action === 'weekly_mock_test') stats.value.weeklyMockCompleted = true
 
     checkBadges()
     saveStats()
@@ -127,7 +127,13 @@ export const useGamificationStore = defineStore('gamification', () => {
   function loadStats(): GamificationStats {
     try {
       const saved = localStorage.getItem('bandboost_gamification')
-      if (saved) return JSON.parse(saved)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if ('weeklyBossCompleted' in parsed && !('weeklyMockCompleted' in parsed)) {
+          parsed.weeklyMockCompleted = parsed.weeklyBossCompleted
+        }
+        return parsed
+      }
     } catch {}
     return {
       totalXP: 320,
@@ -141,7 +147,7 @@ export const useGamificationStore = defineStore('gamification', () => {
       earnedBadgeIds: ['streak_7'],
       lastStudyDate: new Date().toISOString().split('T')[0],
       recoveryCards: 1,
-      weeklyBossCompleted: false,
+      weeklyMockCompleted: false,
     }
   }
 

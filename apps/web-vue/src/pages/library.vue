@@ -1,23 +1,54 @@
 <template>
-  <section class="library-page">
-    <div class="library-hero">
+  <section class="page-shell library-page">
+    <header class="page-header">
       <div>
-        <span class="eyebrow">离线内容库</span>
-        <h1>四个月训练内容，全部在这里</h1>
-        <p>按技能、主题和训练形式自由刷题，也可以继续跟随首页的每日计划。</p>
+        <p class="page-kicker">离线内容库</p>
+        <h1 class="page-title">四个月训练内容，全部内置在网页里。</h1>
+        <p class="page-subtitle">
+          按技能、题型和练习形式自由刷题，也可以继续跟随首页的每日计划。
+        </p>
+      </div>
+    </header>
+
+    <section class="hero-panel library-hero">
+      <div class="library-copy">
+        <h2>离线也能练的私人题库。</h2>
+        <p>写作、口语、阅读、听力材料都已经整理成可直接开始的练习卡片。</p>
       </div>
       <div class="hero-stats">
         <div><strong>{{ stats.writingTask2 + stats.writingTask1 }}</strong><span>写作题</span></div>
         <div><strong>{{ stats.speaking }}</strong><span>口语组</span></div>
         <div><strong>{{ stats.reading + stats.listening }}</strong><span>听读材料</span></div>
+        <div><strong>{{ stats.sources }}</strong><span>资料源</span></div>
       </div>
-    </div>
+    </section>
 
-    <div class="library-toolbar">
+    <section class="source-section">
+      <div class="section-heading">
+        <h2>资料库来源</h2>
+        <p>已把可用思路吸收到内部练习；无明确授权的原文、PDF 和音频只做来源索引。</p>
+      </div>
+      <div class="source-grid">
+        <article v-for="source in librarySourceCollections" :key="source.id" class="card source-card">
+          <div class="card-top">
+            <span class="status-pill">{{ source.type }}</span>
+            <span class="item-meta">{{ source.license }}</span>
+          </div>
+          <h2>{{ source.title }}</h2>
+          <p>{{ source.note }}</p>
+          <div class="source-footer">
+            <span>{{ source.usage }}</span>
+            <a :href="source.url" target="_blank" rel="noreferrer">查看来源</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="segmented-tabs">
       <button
         v-for="skill in skills"
         :key="skill.key"
-        class="skill-chip"
+        class="segmented-tab"
         :class="{ active: activeSkill === skill.key }"
         @click="activeSkill = skill.key"
       >
@@ -26,14 +57,18 @@
     </div>
 
     <div class="library-grid">
-      <article v-for="item in visibleItems" :key="item.id" class="library-card">
+      <article v-for="item in visibleItems" :key="item.id" class="card library-card">
         <div class="card-top">
-          <span class="item-kind">{{ item.kind }}</span>
+          <span class="status-pill">{{ item.kind }}</span>
           <span class="item-meta">{{ item.meta }}</span>
         </div>
         <h2>{{ item.title }}</h2>
         <p>{{ item.description }}</p>
-        <RouterLink class="btn" :to="item.route">开始</RouterLink>
+        <div class="quality-row">
+          <span>{{ item.difficulty }}</span>
+          <span>{{ item.quality }}</span>
+        </div>
+        <RouterLink class="btn btn-secondary" :to="item.route">开始练习</RouterLink>
       </article>
     </div>
   </section>
@@ -44,6 +79,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   getLibraryStats,
+  librarySourceCollections,
   listeningSections,
   readingPassages,
   speakingCueSets,
@@ -70,6 +106,8 @@ const items = [
     title: prompt.title,
     description: prompt.prompt,
     route: '/writing',
+    difficulty: prompt.type === 'task2' ? 'Band 5.5→6.5' : 'Task 1 structure',
+    quality: '内部题库',
   })),
   ...speakingCueSets.slice(0, 24).map(cue => ({
     id: cue.id,
@@ -79,6 +117,8 @@ const items = [
     title: cue.topic,
     description: cue.prompts[0],
     route: '/speaking',
+    difficulty: `Part ${cue.part}`,
+    quality: 'AI 可评分',
   })),
   ...readingPassages.slice(0, 18).map(passage => ({
     id: passage.id,
@@ -88,6 +128,8 @@ const items = [
     title: passage.title,
     description: passage.content.split('\n')[0],
     route: '/reading',
+    difficulty: '定位 + 推断',
+    quality: '同义替换训练',
   })),
   ...listeningSections.slice(0, 18).map(section => ({
     id: section.id,
@@ -97,6 +139,8 @@ const items = [
     title: section.title,
     description: section.description,
     route: '/listening',
+    difficulty: `Section ${section.sectionNumber}`,
+    quality: 'TTS + transcript',
   })),
 ]
 
@@ -107,50 +151,42 @@ const visibleItems = computed(() => {
 </script>
 
 <style scoped>
-.library-page {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
 .library-hero {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 2rem;
-  padding: 1.75rem;
-  border: 1px solid rgba(129, 140, 248, 0.2);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.18), transparent 34%),
-    linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(18, 18, 26, 0.95));
+  padding: 1.5rem;
 }
 
-.eyebrow {
-  color: var(--color-primary-light);
-  font-size: 0.75rem;
+.library-copy {
+  position: relative;
+  z-index: 1;
 }
 
-.library-hero h1 {
-  margin-top: 0.4rem;
-  font-size: 1.8rem;
+.library-copy h2 {
+  font-size: clamp(1.45rem, 2vw, 2rem);
 }
 
-.library-hero p {
+.library-copy p {
   margin-top: 0.55rem;
-  color: var(--color-text-secondary);
+  color: var(--text-secondary);
 }
 
 .hero-stats {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(88px, 1fr));
+  min-width: 480px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
-  align-self: flex-end;
 }
 
 .hero-stats div {
-  padding: 0.75rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .hero-stats strong,
@@ -163,29 +199,69 @@ const visibleItems = computed(() => {
 }
 
 .hero-stats span {
+  color: var(--text-muted);
   font-size: 0.75rem;
-  color: var(--color-text-muted);
 }
 
-.library-toolbar {
+.source-section {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-.skill-chip {
-  padding: 0.45rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: var(--color-text-secondary);
-  background: transparent;
-  cursor: pointer;
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.skill-chip.active {
-  color: var(--color-text);
-  border-color: rgba(129, 140, 248, 0.35);
-  background: rgba(99, 102, 241, 0.12);
+.section-heading h2 {
+  font-size: 1.05rem;
+}
+
+.section-heading p {
+  max-width: 720px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.source-card {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.source-card h2 {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.source-card p {
+  flex: 1;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.source-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.source-footer a {
+  color: var(--primary-hover);
 }
 
 .library-grid {
@@ -196,51 +272,79 @@ const visibleItems = computed(() => {
 
 .library-card {
   display: flex;
+  min-height: 230px;
   flex-direction: column;
   gap: 0.75rem;
-  min-height: 220px;
-  padding: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
 }
 
 .card-top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  color: var(--color-text-muted);
+}
+
+.item-meta {
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
 .library-card h2 {
   font-size: 1rem;
+  line-height: 1.45;
 }
 
 .library-card p {
   flex: 1;
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.quality-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.quality-row span {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 .library-card .btn {
   width: fit-content;
 }
 
-@media (max-width: 1100px) {
-  .library-grid {
+@media (max-width: 1200px) {
+  .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 840px) {
+  .library-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .hero-stats {
+    width: 100%;
+    min-width: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
-  .library-hero {
-    flex-direction: column;
+  .library-grid,
+  .hero-stats,
+  .source-grid {
+    grid-template-columns: 1fr;
   }
 
-  .hero-stats,
-  .library-grid {
-    grid-template-columns: 1fr;
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

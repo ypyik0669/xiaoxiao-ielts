@@ -40,7 +40,7 @@ export const writingPrompts: WritingPrompt[] = [
       ],
     }
   }),
-  ...Array.from({ length: 36 }, (_, index) => {
+  ...Array.from({ length: 60 }, (_, index) => {
     const subject = task1Subjects[index % task1Subjects.length]
     return {
       id: `w-task1-${String(index + 1).padStart(3, '0')}`,

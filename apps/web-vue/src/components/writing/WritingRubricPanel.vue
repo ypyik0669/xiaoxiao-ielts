@@ -4,17 +4,18 @@
       <span class="loading-dot"></span>
       <strong>{{ scoringStage }}</strong>
     </div>
-    <p class="text-sm text-muted">已等待 {{ elapsedSeconds }} 秒，优先使用 Gemini 评分。</p>
+    <p>已等待 {{ elapsedSeconds }} 秒，优先使用 Gemini 评分。</p>
     <div class="loading-steps">
       <span :class="{ active: elapsedSeconds >= 0 }">读取作文</span>
       <span :class="{ active: elapsedSeconds >= 4 }">核对四项标准</span>
       <span :class="{ active: elapsedSeconds >= 9 }">生成分项反馈</span>
-      <span :class="{ active: elapsedSeconds >= 16 }">整理建议</span>
+      <span :class="{ active: elapsedSeconds >= 16 }">整理二稿建议</span>
     </div>
   </div>
+
   <div class="card rubric-panel" v-else-if="rubric">
     <div class="rubric-title-row">
-      <h3 class="rubric-title">评分反馈</h3>
+      <h2>评分反馈</h2>
       <span
         class="rubric-source"
         :class="rubric.source === 'ai' ? 'source-ai' : 'source-heuristic'"
@@ -22,16 +23,24 @@
         {{ rubric.source === 'ai' ? (rubric.model || rubric.provider || 'AI') : 'Heuristic' }}
       </span>
     </div>
+
     <p v-if="rubric.warning" class="rubric-warning">{{ rubric.warning }}</p>
+
     <div class="rubric-overall">
       <span class="rubric-score">{{ rubric.predictedScore.toFixed(1) }}</span>
-      <span class="text-sm text-muted">预测写作分</span>
+      <span>预测写作分</span>
+    </div>
+
+    <div v-if="rubric.examinerSummary || rubric.bandRationale" class="examiner-note">
+      <strong>考官判断</strong>
+      <p v-if="rubric.examinerSummary">{{ rubric.examinerSummary }}</p>
+      <p v-if="rubric.bandRationale">{{ rubric.bandRationale }}</p>
     </div>
 
     <div v-for="dim in dimensions" :key="dim.key" class="rubric-dim">
       <div class="dim-header">
-        <span class="dim-label">{{ dim.label }}</span>
-        <span class="dim-score">{{ (rubric as any)[dim.key].score.toFixed(1) }}</span>
+        <span>{{ dim.label }}</span>
+        <strong>{{ (rubric as any)[dim.key].score.toFixed(1) }}</strong>
       </div>
       <div class="dim-bar-track">
         <div
@@ -40,7 +49,7 @@
         ></div>
       </div>
       <div class="dim-tags">
-        <span v-for="tag in (rubric as any)[dim.key].tags" :key="tag" class="dim-tag" :class="dim.tagClass">
+        <span v-for="tag in (rubric as any)[dim.key].tags" :key="tag" class="dim-tag">
           {{ tag }}
         </span>
       </div>
@@ -48,16 +57,35 @@
     </div>
 
     <div class="rubric-priority">
-      <span class="priority-label">🎯 最优先修复</span>
+      <span>最优先修复</span>
       <p>{{ rubric.topPriority }}</p>
     </div>
 
-    <button class="btn error-log-btn" @click="$emit('saveErrorLog')">
+    <div v-if="rubric.evidence?.length" class="rubric-evidence">
+      <strong>证据点</strong>
+      <div v-for="item in rubric.evidence" :key="`${item.dimension}-${item.issue}`" class="evidence-item">
+        <span class="status-pill">{{ item.dimension }}</span>
+        <p>{{ item.issue }}</p>
+        <small v-if="item.excerpt">“{{ item.excerpt }}”</small>
+        <em>{{ item.fix }}</em>
+      </div>
+    </div>
+
+    <div v-if="rubric.rewritePlan?.length" class="rewrite-plan">
+      <strong>二稿步骤</strong>
+      <ol>
+        <li v-for="step in rubric.rewritePlan" :key="step">{{ step }}</li>
+      </ol>
+    </div>
+
+    <button class="btn btn-secondary error-log-btn" @click="$emit('saveErrorLog')">
       记录到错误日志
     </button>
   </div>
+
   <div v-else class="card rubric-empty">
-    <p class="text-sm text-muted">提交一稿后将在此显示评分反馈</p>
+    <h2>等待评分</h2>
+    <p>提交一稿后，这里会显示四维评分、关键证据和二稿优先修改项。</p>
   </div>
 </template>
 
@@ -83,45 +111,50 @@ const dimensions: {
   key: string
   label: string
   color: string
-  tagClass: string
 }[] = [
-  { key: 'TR', label: '任务回应 TR', color: '#5b9cf0', tagClass: 'tag-L' },
-  { key: 'CC', label: '连贯衔接 CC', color: '#a05bf0', tagClass: 'tag-R' },
-  { key: 'LR', label: '词汇资源 LR', color: '#f0a05b', tagClass: 'tag-W' },
-  { key: 'GRA', label: '语法范围 GRA', color: '#5bf0b4', tagClass: 'tag-S' },
+  { key: 'TR', label: '任务回应 TR', color: 'var(--listening)' },
+  { key: 'CC', label: '连贯衔接 CC', color: 'var(--reading)' },
+  { key: 'LR', label: '词汇资源 LR', color: 'var(--writing)' },
+  { key: 'GRA', label: '语法范围 GRA', color: 'var(--speaking)' },
 ]
 </script>
 
 <style scoped>
-.rubric-panel {
+.rubric-panel,
+.rubric-loading {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.rubric-title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.rubric-loading {
+.rubric-title-row,
+.rubric-loading-head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
 }
 
 .rubric-loading-head {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+  justify-content: flex-start;
+}
+
+.rubric-title-row h2,
+.rubric-empty h2 {
+  font-size: 1rem;
+}
+
+.rubric-loading p,
+.rubric-empty p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
 
 .loading-dot {
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 999px;
-  background: var(--color-primary);
-  box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4);
+  background: var(--primary);
   animation: loadingPulse 1.5s infinite;
 }
 
@@ -132,177 +165,229 @@ const dimensions: {
 }
 
 .loading-steps span {
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--color-border);
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 
 .loading-steps span.active {
-  border-color: rgba(99, 102, 241, 0.35);
-  color: var(--color-primary-light);
-  background: rgba(99, 102, 241, 0.08);
-}
-
-@keyframes loadingPulse {
-  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
-  70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
-}
-
-.rubric-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  border-color: rgba(124, 140, 255, 0.32);
+  background: rgba(124, 140, 255, 0.1);
+  color: var(--primary-hover);
 }
 
 .rubric-source {
   max-width: min(16rem, 60%);
   overflow: hidden;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.6875rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .source-ai {
-  color: var(--color-green);
-  background: rgba(91, 240, 180, 0.12);
-  border: 1px solid rgba(91, 240, 180, 0.28);
+  border: 1px solid rgba(77, 186, 140, 0.28);
+  background: rgba(77, 186, 140, 0.1);
+  color: var(--success);
 }
 
 .source-heuristic {
-  color: var(--color-amber);
-  background: rgba(240, 180, 41, 0.10);
-  border: 1px solid rgba(240, 180, 41, 0.24);
+  border: 1px solid rgba(216, 154, 69, 0.28);
+  background: rgba(216, 154, 69, 0.1);
+  color: var(--warning);
 }
 
 .rubric-warning {
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: rgba(240, 180, 41, 0.08);
-  border: 1px solid rgba(240, 180, 41, 0.2);
-  color: var(--color-amber);
-  font-size: 0.75rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(216, 154, 69, 0.22);
+  border-radius: var(--radius);
+  background: rgba(216, 154, 69, 0.08);
+  color: var(--warning);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
 .rubric-overall {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .rubric-score {
+  color: var(--primary-hover);
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 2.5rem;
+  font-weight: 700;
   line-height: 1;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-amber));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+}
+
+.rubric-overall span:last-child {
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 .rubric-dim {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.rubric-dim:last-of-type { border-bottom: none; }
+.rubric-dim:last-of-type {
+  border-bottom: none;
+}
 
 .dim-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.375rem;
-}
-
-.dim-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.dim-score {
-  font-family: var(--font-mono);
+  gap: 1rem;
+  margin-bottom: 0.45rem;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-primary-light);
+}
+
+.dim-header span {
+  font-weight: 650;
+}
+
+.dim-header strong {
+  color: var(--primary-hover);
+  font-family: var(--font-mono);
 }
 
 .dim-bar-track {
   height: 6px;
-  background: var(--color-border);
-  border-radius: 3px;
   overflow: hidden;
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .dim-bar-fill {
   height: 100%;
-  border-radius: 3px;
-  transition: width 0.5s ease;
+  border-radius: 999px;
+  transition: width 360ms ease;
 }
 
 .dim-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 0.375rem;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
 }
 
 .dim-tag {
-  font-size: 0.6875rem;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--color-surface-2);
-  color: var(--color-text-secondary);
+  padding: 0.18rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
 }
 
-.tag-L { border-left: 2px solid #5b9cf0; }
-.tag-R { border-left: 2px solid #a05bf0; }
-.tag-W { border-left: 2px solid #f0a05b; }
-.tag-S { border-left: 2px solid #5bf0b4; }
-
 .dim-suggestion {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 .rubric-priority {
-  padding: 0.75rem;
-  background: rgba(240, 180, 41, 0.08);
-  border: 1px solid rgba(240, 180, 41, 0.2);
-  border-radius: var(--radius-sm);
+  padding: 0.9rem;
+  border: 1px solid rgba(216, 154, 69, 0.22);
+  border-radius: var(--radius);
+  background: rgba(216, 154, 69, 0.08);
 }
 
-.priority-label {
+.rubric-priority span {
+  color: var(--warning);
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-amber);
+  font-weight: 700;
 }
 
 .rubric-priority p {
+  margin-top: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.examiner-note,
+.rubric-evidence,
+.rewrite-plan {
+  padding: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.examiner-note strong,
+.rubric-evidence strong,
+.rewrite-plan strong {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.examiner-note p {
+  margin-top: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.evidence-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4rem 0.55rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.evidence-item:last-child {
+  border-bottom: none;
+}
+
+.evidence-item p {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.evidence-item small,
+.evidence-item em {
+  grid-column: 2;
+  color: var(--text-muted);
   font-size: 0.8125rem;
-  margin-top: 0.25rem;
-  color: var(--color-text-secondary);
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.evidence-item em {
+  color: var(--text-secondary);
+}
+
+.rewrite-plan ol {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
 }
 
 .error-log-btn {
   width: 100%;
-  margin-top: 0.5rem;
 }
 
 .rubric-empty {
   text-align: center;
-  padding: 2rem;
+}
+
+@keyframes loadingPulse {
+  0% { box-shadow: 0 0 0 0 rgba(124, 140, 255, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(124, 140, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(124, 140, 255, 0); }
 }
 </style>

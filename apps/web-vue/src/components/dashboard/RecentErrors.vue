@@ -19,7 +19,7 @@ function skillPillStyle(key: SkillKey): Record<string, string> {
     <h3 class="errors-title">最近误差热点</h3>
 
     <div v-if="errors.length === 0" class="errors-empty">
-      暂无错误记录，继续保持！
+      暂无误差记录。完成一次练习后，这里会显示最值得复盘的问题。
     </div>
 
     <ul v-else class="errors-list">
@@ -79,6 +79,7 @@ function skillPillStyle(key: SkillKey): Record<string, string> {
   display: inline-block;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
+  border: 1px solid currentColor;
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;

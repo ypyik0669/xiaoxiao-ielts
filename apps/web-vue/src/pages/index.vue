@@ -1,197 +1,266 @@
 <template>
-  <div class="dashboard">
-    <!-- 左栏：主要信息 (7/10 width) -->
-    <div class="dash-main">
-      <div class="hero-card private-brief">
-        <div>
-          <span class="text-sm text-muted">私人冲刺计划</span>
-          <h2>{{ store.privateProfile.learnerName }} · Band {{ store.privateProfile.currentBand.toFixed(2) }} → {{ store.privateProfile.targetBand.toFixed(2) }}</h2>
-        </div>
-        <div class="brief-meta">
-          <span>第 {{ store.currentWeek }} / 10 周</span>
-          <span>距考试 {{ store.daysUntilExam }} 天</span>
-          <RouterLink to="/settings">调整计划</RouterLink>
-        </div>
+  <div class="dashboard page-shell">
+    <header class="page-header">
+      <div>
+        <p class="page-kicker">今日工作台</p>
+        <h1 class="page-title">今天最应该做什么？</h1>
+        <p class="page-subtitle">保持每天稳定训练，把注意力放在最能推动总分的下一项任务上。</p>
       </div>
-      <BandPredictionCard
-        :scores="store.predictedScores"
-        :targetScore="store.targetScore"
-      />
-      <TodayTaskQueue
-        :tasks="store.tasks"
-        @toggle="store.toggleTask"
-      />
-      <RecentErrors :errors="store.recentErrors" />
-    </div>
+      <RouterLink class="btn btn-secondary" to="/settings">调整计划</RouterLink>
+    </header>
 
-    <!-- 右栏：状态信息 (3/10 width) -->
-    <div class="dash-side">
-      <StreakWidget :days="store.streak" />
+    <section class="summary-row">
+      <article v-for="item in summaryItems" :key="item.label" class="summary-card card">
+        <span class="meta-label">{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+        <span>{{ item.detail }}</span>
+      </article>
+    </section>
 
-      <!-- 本周 XP -->
-      <div class="card">
-        <div class="xp-header">
-          <span class="font-semibold">本周 XP</span>
-          <span class="text-sm text-muted">Lv.{{ gamification.level }} · {{ gamification.xpToNextLevel }} XP 升级</span>
+    <section class="dashboard-grid">
+      <main class="dash-main">
+        <article class="hero-study-card next-study-card">
+          <div class="next-copy">
+            <span class="status-pill primary">下一步建议</span>
+            <h2>{{ cleanNextTitle }}</h2>
+            <p>{{ store.nextAction.description }}</p>
+            <div class="next-meta">
+              <span>预计 {{ nextTask?.duration ?? '15 分钟' }}</span>
+              <span>当前第 {{ store.currentWeek }} 周</span>
+            </div>
+            <RouterLink class="btn next-cta" :to="nextTask?.route ?? '/review'">开始这项训练</RouterLink>
+          </div>
+          <div class="next-score">
+            <span class="meta-label">预测总分</span>
+            <strong>{{ store.predictedScores.overall.toFixed(1) }}</strong>
+            <span>目标 {{ store.targetScore.toFixed(1) }}</span>
+          </div>
+        </article>
+
+        <div class="secondary-grid">
+          <TodayTaskQueue :tasks="store.tasks" @toggle="store.toggleTask" />
+          <RecentErrors :errors="store.recentErrors" />
         </div>
-        <div class="xp-nums">
-          <span class="xp-total">{{ gamification.stats.totalXP }} XP</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" :style="{ width: ((gamification.stats.totalXP % 100) / 100 * 100) + '%' }"></div>
-        </div>
-      </div>
+      </main>
 
-      <SkillRadar :scores="store.predictedScores" />
-      <NextAction :action="store.nextAction" />
-
-      <!-- Weekly Boss -->
-      <WeeklyBossCard :completed="gamification.stats.weeklyBossCompleted" />
-
-      <!-- 教练留言 -->
-      <div v-if="store.coachNotes.length > 0" class="card">
-        <h3 class="font-semibold coach-heading">💬 教练留言</h3>
-        <div
-          v-for="note in store.coachNotes"
-          :key="note.id"
-          class="coach-note"
-        >
-          <p class="text-sm">"{{ note.note }}"</p>
-          <span class="text-xs text-muted">— {{ note.coachName }} · {{ note.createdAt }}</span>
+      <aside class="dash-side right-rail">
+        <StreakWidget :days="store.streak" />
+        <div class="card quiet-progress">
+          <div class="xp-header">
+            <span class="font-semibold">本周学习量</span>
+            <span class="status-pill">Lv.{{ gamification.level }}</span>
+          </div>
+          <strong>{{ gamification.stats.totalXP }} XP</strong>
+          <div class="progress-bar">
+            <div class="progress-fill" :style="{ width: ((gamification.stats.totalXP % 100) / 100 * 100) + '%' }"></div>
+          </div>
+          <p>安静记录学习连续性，不用把它当成游戏目标。</p>
         </div>
-      </div>
-    </div>
+        <SkillRadar :scores="store.predictedScores" />
+        <NextAction :action="store.nextAction" />
+        <div v-if="store.coachNotes.length > 0" class="card coach-card">
+          <h3 class="font-semibold coach-heading">陪练留言</h3>
+          <div v-for="note in store.coachNotes" :key="note.id" class="coach-note">
+            <p class="text-sm">"{{ note.note }}"</p>
+            <span class="text-xs text-muted">{{ note.coachName }} · {{ note.createdAt }}</span>
+          </div>
+        </div>
+      </aside>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboard'
-import BandPredictionCard from '@/components/dashboard/BandPredictionCard.vue'
 import TodayTaskQueue from '@/components/dashboard/TodayTaskQueue.vue'
 import StreakWidget from '@/components/dashboard/StreakWidget.vue'
 import SkillRadar from '@/components/dashboard/SkillRadar.vue'
 import RecentErrors from '@/components/dashboard/RecentErrors.vue'
 import NextAction from '@/components/dashboard/NextAction.vue'
-import WeeklyBossCard from '@/components/gamification/WeeklyBossCard.vue'
 import { useGamificationStore } from '@/stores/gamification'
 
 const store = useDashboardStore()
 const gamification = useGamificationStore()
+
+const nextTask = computed(() => store.tasks.find(task => !task.done) ?? null)
+const cleanNextTitle = computed(() => store.nextAction.title.replace(/^下一步：/, ''))
+const summaryItems = computed(() => [
+  { label: '当前分数', value: store.predictedScores.overall.toFixed(1), detail: '当前预测' },
+  { label: '目标分数', value: store.targetScore.toFixed(1), detail: '目标分数' },
+  { label: '剩余天数', value: `${store.daysUntilExam}`, detail: '距考试' },
+  { label: '连续学习', value: `${store.streak} 天`, detail: '连续学习' },
+])
 </script>
 
 <style scoped>
-.dashboard {
+.summary-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.8fr);
-  gap: 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.summary-card {
+  display: flex;
+  min-height: 116px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.summary-card strong {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1;
+}
+
+.summary-card span:last-child {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.65fr);
+  gap: 1rem;
   align-items: start;
 }
 
-.dash-main,
-.dash-side {
+.dash-main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.hero-card {
+.next-study-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.5fr);
+  gap: 1.5rem;
+  min-height: 290px;
+  padding: 1.5rem;
+}
+
+.next-copy {
   position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(129, 140, 248, 0.25);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at top right, rgba(99, 102, 241, 0.2), transparent 28%),
-    linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(18, 18, 26, 0.98));
-}
-
-.private-brief {
+  z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.85rem;
 }
 
-.private-brief h2 {
-  margin-top: 0.25rem;
-  font-size: 1.25rem;
-  font-weight: 700;
+.next-copy h2 {
+  max-width: 760px;
+  font-size: clamp(1.7rem, 2.4vw, 2.2rem);
+  line-height: 1.18;
 }
 
-.brief-meta {
+.next-copy p {
+  max-width: 680px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.next-meta {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.next-meta span {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.next-cta {
+  margin-top: 0.35rem;
+}
+
+.next-score {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
   justify-content: flex-end;
-  gap: 0.75rem;
-  color: var(--color-text-secondary);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.next-score strong {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.next-score span:last-child {
+  color: var(--text-secondary);
   font-size: 0.875rem;
 }
 
-.brief-meta a {
-  color: var(--color-primary-light);
-  text-decoration: none;
+.secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
 }
 
-.xp-nums {
-  margin-bottom: 0.5rem;
+.quiet-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-.xp-total {
+.quiet-progress strong {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-size: 1.75rem;
 }
 
-.progress-bar {
-  height: 6px;
-  background: var(--color-surface-2);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--color-amber);
-  border-radius: 2px;
-  transition: width 0.4s ease;
+.quiet-progress p {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
 }
 
 .xp-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.5rem;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.coach-heading {
-  margin-bottom: 0.625rem;
-}
+.coach-heading { margin-bottom: 0.75rem; }
 
 .coach-note {
-  background: var(--color-surface-2);
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border-left: 3px solid var(--color-primary);
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
 }
 
-.coach-note:not(:last-child) {
-  margin-bottom: 0.5rem;
+.coach-note:not(:last-child) { margin-bottom: 0.625rem; }
+
+@media (max-width: 1180px) {
+  .summary-row,
+  .secondary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-@media (max-width: 1024px) {
-  .dashboard {
+@media (max-width: 768px) {
+  .summary-row,
+  .secondary-grid,
+  .next-study-card {
     grid-template-columns: 1fr;
   }
 
-  .private-brief {
+  .next-score {
     align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .brief-meta {
-    justify-content: flex-start;
+    text-align: left;
   }
 }
 </style>

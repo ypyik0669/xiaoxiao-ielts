@@ -25,7 +25,6 @@ const isActive = (index: number): boolean => {
 <template>
   <div class="card streak-widget">
     <div class="streak-header">
-      <span class="streak-icon">&#128293;</span>
       <span class="streak-label text-sm">连续学习</span>
     </div>
 
@@ -66,12 +65,8 @@ const isActive = (index: number): boolean => {
   margin-bottom: 0.5rem;
 }
 
-.streak-icon {
-  font-size: 1.125rem;
-}
-
 .streak-label {
-  color: var(--color-text-secondary);
+  color: var(--text-secondary);
 }
 
 .streak-count {
@@ -83,14 +78,14 @@ const isActive = (index: number): boolean => {
 
 .streak-number {
   font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: 2.35rem;
   line-height: 1;
-  color: var(--color-text);
+  color: var(--text-primary);
 }
 
 .streak-unit {
   font-size: 1rem;
-  color: var(--color-text-secondary);
+  color: var(--text-secondary);
 }
 
 .weekday-row {
@@ -106,20 +101,20 @@ const isActive = (index: number): boolean => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--color-surface-2);
+  background: var(--surface-elevated);
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dot-active {
-  background: rgba(99, 102, 241, 0.2);
+  background: rgba(124, 140, 255, 0.16);
 }
 
 .dot-today {
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: 0 0 0 2px var(--primary);
 }
 
 .dot-label {
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   line-height: 1;
 }
 

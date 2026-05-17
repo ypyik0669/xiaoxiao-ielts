@@ -1,56 +1,95 @@
 <template>
-  <div class="listening-page">
-    <section class="listening-hero card">
+  <div class="page-shell listening-page">
+    <header class="page-header">
       <div>
-        <span class="hero-label">听力训练</span>
-        <h1>{{ store.section.title }}</h1>
-        <p>{{ store.section.description }}</p>
+        <p class="page-kicker">听力训练</p>
+        <h1 class="page-title">{{ store.section.title }}</h1>
+        <p class="page-subtitle">{{ store.section.description }}</p>
       </div>
-      <div class="hero-meta">
+      <div class="skill-status">
         <span>{{ store.section.questions.length }} 题</span>
-        <span>{{ playbackDuration }} 秒</span>
-        <span>{{ store.hasPlayed ? '已播放' : '待开始' }}</span>
+        <strong>{{ phaseLabel }}</strong>
       </div>
-    </section>
+    </header>
 
-    <div class="listening-layout">
-      <div class="listening-main">
-        <AudioPlayer :isPlaying="store.isPlaying" :hasPlayed="store.hasPlayed" :currentTime="store.playbackTime" :totalTime="playbackDuration" @play="handlePlay" @finish="handleFinish" />
+    <section class="practice-layout">
+      <main class="practice-main">
+        <AudioPlayer
+          :isPlaying="store.isPlaying"
+          :hasPlayed="store.hasPlayed"
+          :currentTime="store.playbackTime"
+          :totalTime="playbackDuration"
+          @play="handlePlay"
+          @finish="handleFinish"
+        />
 
         <div v-if="store.phase === 'playing' || (store.hasPlayed && store.phase === 'answering')" class="card">
-          <h3 class="font-semibold mb">笔记区</h3>
-          <textarea v-model="store.notes" class="notes-area" :placeholder="store.notesTemplate" :disabled="store.phase !== 'playing'"></textarea>
+          <div class="section-heading">
+            <h2>笔记区</h2>
+            <span class="status-pill">单次播放</span>
+          </div>
+          <textarea
+            v-model="store.notes"
+            class="notes-area"
+            :placeholder="store.notesTemplate"
+            :disabled="store.phase !== 'playing'"
+          ></textarea>
         </div>
 
         <div v-if="store.phase === 'answering' || store.phase === 'review'" class="card">
-          <h3 class="font-semibold mb">作答区</h3>
-          <div v-for="q in store.section.questions" :key="q.id" class="question-item">
-            <label class="q-label">Q{{ q.id }}. {{ q.question }} ({{ q.type }})</label>
-            <input v-model="q.userAnswer" class="q-input" :disabled="store.phase === 'review'" :placeholder="'输入你的答案…'" />
+          <div class="section-heading">
+            <h2>作答区</h2>
+            <span class="status-pill primary">{{ answeredCount }}/{{ store.section.questions.length }} 已答</span>
           </div>
-          <button v-if="store.phase === 'answering'" class="btn" @click="handleSubmitAnswers" :disabled="store.section.questions.some(q => !q.userAnswer.trim())">提交答案</button>
+          <div v-for="q in store.section.questions" :key="q.id" class="question-item">
+            <label class="q-label">Q{{ q.id }}. {{ q.question }} <span>{{ q.type }}</span></label>
+            <input v-model="q.userAnswer" class="q-input" :disabled="store.phase === 'review'" placeholder="输入你的答案..." />
+          </div>
+          <button
+            v-if="store.phase === 'answering'"
+            class="btn"
+            :disabled="store.section.questions.some(q => !q.userAnswer.trim())"
+            @click="handleSubmitAnswers"
+          >
+            提交答案
+          </button>
         </div>
 
-        <AnswerReview v-if="store.phase === 'review'" :questions="store.section.questions" :correct="store.correctCount" :total="store.totalCount" :score="store.score" />
+        <AnswerReview
+          v-if="store.phase === 'review'"
+          :questions="store.section.questions"
+          :correct="store.correctCount"
+          :total="store.totalCount"
+          :score="store.score"
+        />
 
         <div v-if="store.phase === 'review'" class="review-actions">
           <button class="btn btn-secondary" @click="handleReset">重新练习</button>
           <button class="btn" @click="store.nextSection()">下一组</button>
         </div>
-      </div>
+      </main>
 
-      <aside class="listening-side">
-        <div class="card side-card">
+      <aside class="right-rail">
+        <div class="card helper-card">
           <h2>本组目标</h2>
-          <p>一次播放内抓住姓名、数字、地点和同义替换，不靠反复回听补救。</p>
+          <p>一次播放内抓住姓名、数字、地点和同义替换，不依赖反复回听补救。</p>
         </div>
-        <div class="card side-card">
+        <div class="card helper-card">
           <h2>当前状态</h2>
           <div class="status-row"><span>阶段</span><strong>{{ phaseLabel }}</strong></div>
+          <div class="status-row"><span>时长</span><strong>{{ playbackDuration }} 秒</strong></div>
           <div class="status-row"><span>已答</span><strong>{{ answeredCount }}/{{ store.section.questions.length }}</strong></div>
         </div>
+        <div class="card helper-card">
+          <h2>常见错误</h2>
+          <ul>
+            <li>数字和拼写没有提前预判。</li>
+            <li>只听关键词，忽略同义替换。</li>
+            <li>答案词性没有核对。</li>
+          </ul>
+        </div>
       </aside>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -61,20 +100,45 @@ import AudioPlayer from '@/components/listening/AudioPlayer.vue'
 import AnswerReview from '@/components/listening/AnswerReview.vue'
 
 const store = useListeningStore()
+
 let playInterval: ReturnType<typeof setInterval> | null = null
 let finishTimeout: ReturnType<typeof setTimeout> | null = null
 let utterance: SpeechSynthesisUtterance | null = null
+
 const playbackDuration = computed(() => Math.max(15, Math.ceil(store.section.transcript.trim().split(/\s+/).filter(Boolean).length / 2.4)))
 const answeredCount = computed(() => store.section.questions.filter((question) => question.userAnswer.trim()).length)
 const phaseLabel = computed(() => store.phase === 'playing' ? '播放中' : store.phase === 'answering' ? '作答中' : store.phase === 'review' ? '复盘中' : '待开始')
-function clearPlaybackTimers() { if (playInterval) { clearInterval(playInterval); playInterval = null } if (finishTimeout) { clearTimeout(finishTimeout); finishTimeout = null } }
-function stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); utterance = null }
-function completePlayback() { clearPlaybackTimers(); if (store.isPlaying) store.finishPlaying() }
+
+function clearPlaybackTimers() {
+  if (playInterval) {
+    clearInterval(playInterval)
+    playInterval = null
+  }
+  if (finishTimeout) {
+    clearTimeout(finishTimeout)
+    finishTimeout = null
+  }
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  utterance = null
+}
+
+function completePlayback() {
+  clearPlaybackTimers()
+  if (store.isPlaying) store.finishPlaying()
+}
+
 function handlePlay() {
   if (store.isPlaying || store.hasPlayed) return
   clearPlaybackTimers()
   store.startPlaying()
-  playInterval = setInterval(() => { store.tick(); if (store.playbackTime >= playbackDuration.value) completePlayback() }, 1000)
+  playInterval = setInterval(() => {
+    store.tick()
+    if (store.playbackTime >= playbackDuration.value) completePlayback()
+  }, 1000)
+
   if ('SpeechSynthesisUtterance' in window && 'speechSynthesis' in window) {
     stopSpeech()
     utterance = new SpeechSynthesisUtterance(store.section.transcript)
@@ -84,38 +148,160 @@ function handlePlay() {
     utterance.onerror = () => { utterance = null; completePlayback() }
     window.speechSynthesis.speak(utterance)
   }
+
   finishTimeout = setTimeout(() => completePlayback(), (playbackDuration.value + 2) * 1000)
 }
-function handleFinish() { stopSpeech(); completePlayback() }
-function handleSubmitAnswers() { handleFinish(); store.submitAnswers() }
-function handleReset() { handleFinish(); store.resetSession() }
-onUnmounted(() => { stopSpeech(); clearPlaybackTimers() })
+
+function handleFinish() {
+  stopSpeech()
+  completePlayback()
+}
+
+function handleSubmitAnswers() {
+  handleFinish()
+  store.submitAnswers()
+}
+
+function handleReset() {
+  handleFinish()
+  store.resetSession()
+}
+
+onUnmounted(() => {
+  stopSpeech()
+  clearPlaybackTimers()
+})
 </script>
 
 <style scoped>
-.listening-page { display: flex; flex-direction: column; gap: 1rem; }
-.listening-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; background: radial-gradient(circle at top right, rgba(91, 156, 240, 0.16), transparent 28%), var(--color-surface); }
-.hero-label { display: inline-block; margin-bottom: 0.25rem; color: var(--color-listening); font-size: 0.75rem; font-weight: 600; }
-.listening-hero h1 { font-size: 1.375rem; }
-.listening-hero p { color: var(--color-text-secondary); }
-.hero-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-.hero-meta span { padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text-secondary); font-size: 0.75rem; }
-.listening-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr); gap: 1rem; align-items: start; }
-.listening-main, .listening-side { display: flex; flex-direction: column; gap: 1rem; }
-.mb { margin-bottom: 0.75rem; }
-.notes-area { width: 100%; min-height: 200px; padding: 0.75rem; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.6; resize: vertical; }
-.notes-area:focus, .q-input:focus { outline: none; border-color: var(--color-primary); }
-.question-item { margin-bottom: 0.75rem; }
-.q-label { display: block; font-size: 0.8125rem; margin-bottom: 0.25rem; }
-.q-input { width: 100%; padding: 0.5rem; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); font-size: 0.875rem; }
-.q-input:disabled { opacity: 0.5; }
-.side-card h2 { margin-bottom: 0.5rem; font-size: 1rem; }
-.side-card p { color: var(--color-text-secondary); font-size: 0.875rem; }
-.status-row { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.875rem; }
-.status-row + .status-row { margin-top: 0.5rem; }
-.status-row span { color: var(--color-text-muted); }
-.review-actions { display: flex; gap: 0.5rem; }
-.btn-secondary { background: var(--color-surface-2); color: var(--color-text); border: 1px solid var(--color-border); }
-@media (max-width: 1024px) { .listening-layout { grid-template-columns: 1fr; } }
-@media (max-width: 768px) { .listening-hero { align-items: flex-start; flex-direction: column; } .hero-meta { justify-content: flex-start; } }
+.skill-status {
+  min-width: 140px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: right;
+}
+
+.skill-status span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.skill-status strong {
+  font-size: 1rem;
+}
+
+.practice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.section-heading h2,
+.helper-card h2 {
+  font-size: 1rem;
+}
+
+.notes-area {
+  width: 100%;
+  min-height: 220px;
+  padding: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.notes-area:focus,
+.q-input:focus {
+  outline: none;
+  border-color: rgba(124, 140, 255, 0.42);
+  box-shadow: var(--focus-ring);
+}
+
+.question-item {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.question-item:last-of-type {
+  border-bottom: none;
+}
+
+.q-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.q-label span {
+  margin-left: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.q-input {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.q-input:disabled {
+  opacity: 0.58;
+}
+
+.helper-card p,
+.helper-card li {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.helper-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding-left: 1rem;
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+}
+
+.status-row:last-child { border-bottom: none; }
+.status-row span { color: var(--text-muted); }
+
+.review-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .skill-status { text-align: left; }
+}
 </style>

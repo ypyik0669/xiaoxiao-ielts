@@ -4,7 +4,7 @@ import type { RubricResult } from '@/types'
 import { scoreWritingWithAI } from '@/services/scoring'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useAuthStore } from '@/stores/supabase-auth'
-import { saveErrorLog as saveErrorLogToCloud } from '@/services/dataService'
+import { saveErrorLog as saveErrorLogToCloud, saveWritingAttempt } from '@/services/dataService'
 import { writingPrompts } from '@/services/contentLibrary'
 
 export interface WritingPrompt {
@@ -28,6 +28,7 @@ export const useWritingStore = defineStore('writing', () => {
   const currentDraft = ref<'draft1' | 'draft2'>('draft1')
   const isScoring = ref(false)
   const scoringError = ref<string | null>(null)
+  const lastAttemptId = ref<string | null>(null)
 
   const wordCount1 = computed(() =>
     draft1.value.trim() ? draft1.value.trim().split(/\s+/).length : 0
@@ -104,6 +105,7 @@ export const useWritingStore = defineStore('writing', () => {
         `${currentPrompt.value.title}. ${currentPrompt.value.prompt}`,
         currentPrompt.value.type
       )
+      await persistAttempt()
       hasScored.value = true
       currentDraft.value = 'draft2'
     } catch (error) {
@@ -131,6 +133,7 @@ export const useWritingStore = defineStore('writing', () => {
 
     if (auth.user) {
       try {
+        await persistAttempt()
         await saveErrorLogToCloud(error, auth.user.id)
       } catch (error) {
         console.warn('[writing-error-log] cloud-save:error', { error })
@@ -144,6 +147,7 @@ export const useWritingStore = defineStore('writing', () => {
     draft1.value = ''
     draft2.value = ''
     rubricResult.value = null
+    lastAttemptId.value = null
     hasScored.value = false
     currentDraft.value = 'draft1'
     isScoring.value = false
@@ -160,5 +164,24 @@ export const useWritingStore = defineStore('writing', () => {
     predictedScore, topPriority,
     setPrompt, nextPrompt, startTimer, pauseTimer, resumeTimer, tick,
     submitDraft1, saveErrorLog, resetSession,
+  }
+
+  async function persistAttempt() {
+    const auth = useAuthStore()
+    if (!auth.user || !rubricResult.value) return
+
+    try {
+      lastAttemptId.value = await saveWritingAttempt({
+        id: lastAttemptId.value ?? undefined,
+        userId: auth.user.id,
+        prompt: `${currentPrompt.value.title}. ${currentPrompt.value.prompt}`,
+        taskType: currentPrompt.value.type,
+        draft1: draft1.value,
+        draft2: draft2.value || undefined,
+        rubric: rubricResult.value,
+      })
+    } catch (error) {
+      console.warn('[writing-attempt] cloud-save:error', { error })
+    }
   }
 })

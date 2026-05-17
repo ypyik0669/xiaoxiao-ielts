@@ -7,6 +7,7 @@ interface SpeakingPayload {
   part: 1 | 2 | 3
   topic: string
   prompts: string[]
+  requestId: string
 }
 
 interface RubricDimension {
@@ -46,6 +47,8 @@ const corsHeaders = {
 }
 
 const providerTimeoutMs = 45000
+const defaultDailyLimit = 30
+const defaultCooldownSeconds = 45
 const allowedMimeTypes = new Set(['audio/wav', 'audio/mp3', 'audio/aiff', 'audio/aac', 'audio/ogg', 'audio/flac'])
 const fallbackTags: Record<RubricKey, string[]> = {
   FC: ['表达基本连贯', '停顿待减少'],
@@ -70,10 +73,36 @@ Deno.serve(async (request) => {
   }
 
   try {
-    await requireSignedInUser(request)
+    const user = await requireSignedInUser(request)
     const payload = await readPayload(request)
-    const result = await scoreWithGemini(payload)
-    return json(result)
+    await assertAiQuota(request, user.id, 'S')
+    const startedAt = Date.now()
+
+    try {
+      const result = await scoreWithGemini(payload)
+      await logAiRequest(request, {
+        userId: user.id,
+        requestId: payload.requestId,
+        skill: 'S',
+        provider: result.provider,
+        model: result.model,
+        status: 'success',
+        latencyMs: Date.now() - startedAt,
+      })
+      return json(result)
+    } catch (error) {
+      await logAiRequest(request, {
+        userId: user.id,
+        requestId: payload.requestId,
+        skill: 'S',
+        provider: 'gemini',
+        model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
+        status: 'error',
+        latencyMs: Date.now() - startedAt,
+        errorMessage: publicProviderMessage(error),
+      })
+      throw error
+    }
   } catch (error) {
     if (error instanceof PublicError) {
       return json({ error: error.message }, error.status)
@@ -83,7 +112,7 @@ Deno.serve(async (request) => {
   }
 })
 
-async function requireSignedInUser(request: Request) {
+async function requireSignedInUser(request: Request): Promise<{ id: string }> {
   const authorization = request.headers.get('authorization') || ''
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
@@ -102,6 +131,13 @@ async function requireSignedInUser(request: Request) {
   if (!response.ok) {
     throw new PublicError(401, '请先在设置页登录，再使用 AI 口语评分。')
   }
+
+  const data = await response.json()
+  if (!data?.id) {
+    throw new PublicError(401, '请先在设置页登录，再使用 AI 口语评分。')
+  }
+
+  return { id: data.id }
 }
 
 async function readPayload(request: Request): Promise<SpeakingPayload> {
@@ -123,6 +159,7 @@ async function readPayload(request: Request): Promise<SpeakingPayload> {
   const part = Number(body.part)
   const topic = normalizeText(body.topic)
   const prompts = Array.isArray(body.prompts) ? body.prompts.map(normalizeText).filter(Boolean) : []
+  const requestId = normalizeText(body.requestId) || crypto.randomUUID()
 
   if (!audioBase64) throw new PublicError(400, 'Audio is required.')
   if (!allowedMimeTypes.has(mimeType)) throw new PublicError(400, 'Unsupported audio type.')
@@ -139,6 +176,7 @@ async function readPayload(request: Request): Promise<SpeakingPayload> {
     part: part as 1 | 2 | 3,
     topic,
     prompts,
+    requestId,
   }
 }
 
@@ -221,6 +259,9 @@ function buildPrompt(payload: SpeakingPayload) {
 - 所有反馈使用中文，且必须与录音中的具体表现一致。
 - pronunciation 必须根据音频本身判断，不要只根据 transcript 猜测。
 - 只输出 JSON，不要 markdown，不要额外解释。
+- Score conservatively using public IELTS speaking band-descriptor logic.
+- evidence 至少 2 条，必须对应转写、停顿、重复、语法或发音表现。
+- nextDrills 给 3-5 个下一次练习动作，必须具体到可执行训练。
 
 考试信息：
 - Part: ${payload.part}
@@ -239,7 +280,13 @@ function buildPrompt(payload: SpeakingPayload) {
   "topPriority": "最优先减少找词停顿，让答案更连续。",
   "fillerWords": [{"word": "um", "count": 2}],
   "pauseCount": 4,
-  "repeatRatio": 0.08
+  "repeatRatio": 0.08,
+  "examinerSummary": "这段回答能完成基本交流，但 Part 2 长答案的连贯性和自然语音还不稳定。",
+  "evidence": [
+    {"dimension": "FC", "issue": "多次停顿影响连贯", "excerpt": "um... I think...", "fix": "用 Firstly / Another point is 先撑住结构"},
+    {"dimension": "P", "issue": "关键词重音不清", "excerpt": "useful skill", "fix": "放慢关键词并做句末降调"}
+  ],
+  "nextDrills": ["用 4 句结构重录同一题", "准备 6 个 topic-specific chunks", "跟读转写里最不自然的 3 句"]
 }
 `.trim()
 }
@@ -281,6 +328,9 @@ function parseResult(text: unknown) {
     fillerWords,
     pauseCount: Math.max(0, Math.round(Number(parsed.pauseCount) || 0)),
     repeatRatio: clampRatio(Number(parsed.repeatRatio)),
+    examinerSummary: normalizeText(parsed.examinerSummary).slice(0, 360),
+    evidence: normalizeEvidence(parsed.evidence),
+    nextDrills: normalizeStringArray(parsed.nextDrills).slice(0, 5),
   }
 }
 
@@ -295,6 +345,34 @@ function normalizeDimension(value: unknown, key: RubricKey): RubricDimension {
     tags: tags.length > 0 ? tags : fallbackTags[key],
     suggestion: (normalizeText(record.suggestion) || fallbackSuggestions[key]).slice(0, 320),
   }
+}
+
+function normalizeStringArray(value: unknown) {
+  if (!Array.isArray(value)) return []
+  return value.map(normalizeText).filter(Boolean).map(item => item.slice(0, 240))
+}
+
+function normalizeEvidence(value: unknown) {
+  if (!Array.isArray(value)) return []
+  const allowed = new Set<RubricKey>(['FC', 'LR', 'GRA', 'P'])
+
+  return value
+    .filter(isRecord)
+    .map((item) => {
+      const dimension = normalizeText(item.dimension) as RubricKey
+      if (!allowed.has(dimension)) return null
+
+      return {
+        dimension,
+        issue: normalizeText(item.issue).slice(0, 160),
+        excerpt: normalizeText(item.excerpt).slice(0, 180),
+        fix: normalizeText(item.fix).slice(0, 220),
+      }
+    })
+    .filter((item): item is { dimension: RubricKey; issue: string; excerpt: string; fix: string } =>
+      Boolean(item && item.issue && item.fix)
+    )
+    .slice(0, 4)
 }
 
 function extractJson(text: string) {
@@ -352,8 +430,138 @@ async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs: num
 }
 
 async function providerHttpError(provider: string, response: Response) {
-  const detail = (await response.text()).slice(0, 240)
-  return new PublicError(response.status >= 500 ? 502 : response.status, `${provider} HTTP ${response.status}: ${detail}`)
+  await response.text().catch(() => '')
+  if (response.status === 401 || response.status === 403) {
+    return new PublicError(502, `${provider} API key 或权限不可用。`)
+  }
+  if (response.status === 429) {
+    return new PublicError(429, `${provider} 触发限流或额度不足。`)
+  }
+  if (response.status === 400) {
+    return new PublicError(502, `${provider} 不接受当前音频请求。`)
+  }
+  return new PublicError(response.status >= 500 ? 502 : response.status, `${provider} HTTP ${response.status}`)
+}
+
+async function assertAiQuota(request: Request, userId: string, skill: 'W' | 'S') {
+  const dailyLimit = readPositiveInt('AI_DAILY_LIMIT_PER_SKILL', defaultDailyLimit)
+  const cooldownSeconds = readPositiveInt('AI_COOLDOWN_SECONDS', defaultCooldownSeconds)
+  const dayStart = new Date()
+  dayStart.setUTCHours(0, 0, 0, 0)
+  const cooldownStart = new Date(Date.now() - cooldownSeconds * 1000)
+
+  const todayLogs = await readAiLogs(request, userId, skill, dayStart.toISOString(), dailyLimit + 1)
+  if (todayLogs.length >= dailyLimit) {
+    await logAiRequest(request, {
+      userId,
+      requestId: crypto.randomUUID(),
+      skill,
+      provider: 'gemini',
+      model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
+      status: 'rate_limited',
+      errorMessage: `daily limit ${dailyLimit}`,
+    })
+    throw new PublicError(429, `今天 ${skill === 'W' ? '写作' : '口语'} AI 评分次数已达上限 ${dailyLimit} 次，明天再继续。`)
+  }
+
+  const recentLogs = await readAiLogs(request, userId, skill, cooldownStart.toISOString(), 1)
+  if (recentLogs.length > 0) {
+    throw new PublicError(429, `AI 评分请求太频繁，请等待 ${cooldownSeconds} 秒后再试。`)
+  }
+}
+
+async function readAiLogs(
+  request: Request,
+  userId: string,
+  skill: 'W' | 'S',
+  sinceIso: string,
+  limit: number
+) {
+  const query = [
+    `user_id=eq.${encodeURIComponent(userId)}`,
+    `skill=eq.${skill}`,
+    `created_at=gte.${encodeURIComponent(sinceIso)}`,
+    'select=id,created_at',
+    'order=created_at.desc',
+    `limit=${limit}`,
+  ].join('&')
+  const response = await supabaseRest(request, `/rest/v1/ai_request_logs?${query}`)
+
+  if (!response.ok) {
+    console.warn(`[ai-quota] read failed status=${response.status}`)
+    return []
+  }
+
+  return await response.json()
+}
+
+async function logAiRequest(
+  request: Request,
+  entry: {
+    userId: string
+    requestId: string
+    skill: 'W' | 'S'
+    provider: string
+    model: string
+    status: 'started' | 'success' | 'error' | 'rate_limited'
+    latencyMs?: number
+    errorMessage?: string
+  }
+) {
+  const response = await supabaseRest(request, '/rest/v1/ai_request_logs', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({
+      user_id: entry.userId,
+      request_id: entry.requestId,
+      skill: entry.skill,
+      provider: entry.provider,
+      model: entry.model,
+      status: entry.status,
+      latency_ms: entry.latencyMs ?? null,
+      error_message: entry.errorMessage ?? null,
+    }),
+  })
+
+  if (!response.ok) {
+    console.warn(`[ai-quota] log failed status=${response.status}`)
+  }
+}
+
+async function supabaseRest(request: Request, path: string, init: RequestInit = {}) {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const authorization = request.headers.get('authorization') || ''
+
+  if (!supabaseUrl || !supabaseAnonKey || !authorization) {
+    return new Response(null, { status: 503 })
+  }
+
+  const headers = new Headers(init.headers)
+  headers.set('apikey', supabaseAnonKey)
+  headers.set('authorization', authorization)
+  headers.set('Content-Type', 'application/json')
+
+  return fetch(`${supabaseUrl}${path}`, {
+    ...init,
+    headers,
+  })
+}
+
+function readPositiveInt(name: string, fallback: number) {
+  const value = Number(Deno.env.get(name))
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback
+}
+
+function publicProviderMessage(error: unknown) {
+  if (!(error instanceof Error)) return '未知错误'
+  if (error.message.includes('timeout')) return '45 秒超时'
+  if (error.message.includes('HTTP 401') || error.message.includes('HTTP 403')) return 'API key 或权限不可用'
+  if (error.message.includes('HTTP 429')) return '触发限流或额度不足'
+  if (error.message.includes('Transcript missing')) return '没有生成有效转写'
+  if (error.message.includes('Empty AI response')) return '返回了空内容'
+  if (error.message.includes('Unexpected token')) return 'JSON 解析失败'
+  return '调用失败'
 }
 
 function roundBand(value: number) {

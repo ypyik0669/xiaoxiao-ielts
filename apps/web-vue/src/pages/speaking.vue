@@ -1,26 +1,65 @@
 <template>
-  <div class="speaking-page">
-    <section class="speaking-hero card">
+  <div class="page-shell speaking-page">
+    <header class="page-header">
       <div>
-        <span class="hero-label">口语训练</span>
-        <h1>{{ store.currentCue.topic }}</h1>
-        <p>准备、录音、转写和评分放在一屏内，方便她连续完成一次完整练习。</p>
+        <p class="page-kicker">口语训练</p>
+        <h1 class="page-title">{{ store.currentCue.topic }}</h1>
+        <p class="page-subtitle">
+          准备、录音、转写和评分集中在一屏内，方便连续完成一次完整练习。
+        </p>
       </div>
-      <button class="btn" @click="store.nextCue()">下一题</button>
-    </section>
+      <button class="btn btn-secondary" @click="store.nextCue()">下一题</button>
+    </header>
 
-    <div class="speaking-layout">
-      <div class="speaking-main">
-        <SpeakingPromptCard :currentPart="store.currentPart" :cue="store.currentCue" :isPreparing="store.isPreparing" :prepTime="store.prepTimeRemaining" :formattedPrep="store.formattedPrepTime" :isRecording="store.isRecording" :formattedRecord="store.formattedRecordTime" :targetTime="store.targetTime" @switchPart="handleSwitchPart" />
-        <SpeakingRecorder :isRecording="store.isRecording" :isPreparing="store.isPreparing" :hasRecorded="store.hasRecorded" :isScoring="store.isScoring" :error="store.scoringError" :formattedTime="store.formattedRecordTime" :currentPart="store.currentPart" @startPrep="handleStartPrep" @stop="handleStop" @retake="handleRetake" />
-        <TranscriptPanel :transcript="store.transcript" :wpm="store.analysis?.wordsPerMinute ?? 0" :fillerCount="store.analysis?.fillerWords.reduce((sum, item) => sum + item.count, 0) ?? 0" />
-      </div>
+    <section class="practice-layout">
+      <main class="practice-main">
+        <SpeakingPromptCard
+          :currentPart="store.currentPart"
+          :cue="store.currentCue"
+          :isPreparing="store.isPreparing"
+          :prepTime="store.prepTimeRemaining"
+          :formattedPrep="store.formattedPrepTime"
+          :isRecording="store.isRecording"
+          :formattedRecord="store.formattedRecordTime"
+          :targetTime="store.targetTime"
+          @switchPart="handleSwitchPart"
+        />
+        <SpeakingRecorder
+          :isRecording="store.isRecording"
+          :isPreparing="store.isPreparing"
+          :hasRecorded="store.hasRecorded"
+          :isScoring="store.isScoring"
+          :error="store.scoringError"
+          :formattedTime="store.formattedRecordTime"
+          :currentPart="store.currentPart"
+          @startPrep="handleStartPrep"
+          @stop="handleStop"
+          @retake="handleRetake"
+        />
+        <TranscriptPanel
+          :transcript="store.transcript"
+          :wpm="store.analysis?.wordsPerMinute ?? 0"
+          :fillerCount="store.analysis?.fillerWords.reduce((sum, item) => sum + item.count, 0) ?? 0"
+        />
+      </main>
 
-      <aside class="speaking-side">
-        <SpeakingAnalysisPanel :analysis="store.analysis" :rubric="store.rubricResult" :isScoring="store.isScoring" :scoringStage="speakingScoringStage" :elapsedSeconds="scoringElapsedSeconds" :error="store.scoringError" @retake="handleRetake" />
+      <aside class="right-rail">
+        <SpeakingAnalysisPanel
+          :analysis="store.analysis"
+          :rubric="store.rubricResult"
+          :isScoring="store.isScoring"
+          :scoringStage="speakingScoringStage"
+          :elapsedSeconds="scoringElapsedSeconds"
+          :error="store.scoringError"
+          @retake="handleRetake"
+        />
         <RecordingHistory :history="store.recordingHistory" />
+        <div class="card helper-card">
+          <h2>下一步建议</h2>
+          <p>评分后先看流利度和停顿，再决定是否重录同一题。目标不是背答案，而是让结构更稳定。</p>
+        </div>
       </aside>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -36,38 +75,79 @@ import { getSpeakingScoringStage } from '@/services/aiProgress'
 import { getMicrophoneErrorMessage } from '@/services/microphoneErrors'
 
 const store = useSpeakingStore()
+
 let prepInterval: ReturnType<typeof setInterval> | null = null
 let recordInterval: ReturnType<typeof setInterval> | null = null
 let scoringInterval: ReturnType<typeof setInterval> | null = null
 let mediaRecorder: MediaRecorder | null = null
 let mediaStream: MediaStream | null = null
 let audioChunks: Blob[] = []
+
 const scoringElapsedSeconds = ref(0)
 const speakingScoringStage = computed(() => getSpeakingScoringStage(scoringElapsedSeconds.value))
-function clearPrepInterval() { if (!prepInterval) return; clearInterval(prepInterval); prepInterval = null }
-function clearRecordInterval() { if (!recordInterval) return; clearInterval(recordInterval); recordInterval = null }
-function clearScoringInterval() { if (!scoringInterval) return; clearInterval(scoringInterval); scoringInterval = null }
-function clearIntervals() { clearPrepInterval(); clearRecordInterval(); clearScoringInterval() }
-function startRecordingInterval() { if (recordInterval) return; recordInterval = setInterval(() => { store.tickRecording(); if (store.recordTimeElapsed >= store.targetTime) void handleStop() }, 1000) }
-function handleSwitchPart(part: 1 | 2 | 3) { clearIntervals(); disposeMediaStream(); store.switchPart(part) }
+
+function clearPrepInterval() {
+  if (!prepInterval) return
+  clearInterval(prepInterval)
+  prepInterval = null
+}
+
+function clearRecordInterval() {
+  if (!recordInterval) return
+  clearInterval(recordInterval)
+  recordInterval = null
+}
+
+function clearScoringInterval() {
+  if (!scoringInterval) return
+  clearInterval(scoringInterval)
+  scoringInterval = null
+}
+
+function clearIntervals() {
+  clearPrepInterval()
+  clearRecordInterval()
+  clearScoringInterval()
+}
+
+function startRecordingInterval() {
+  if (recordInterval) return
+  recordInterval = setInterval(() => {
+    store.tickRecording()
+    if (store.recordTimeElapsed >= store.targetTime) void handleStop()
+  }, 1000)
+}
+
+function handleSwitchPart(part: 1 | 2 | 3) {
+  clearIntervals()
+  disposeMediaStream()
+  store.switchPart(part)
+}
+
 async function handleStartPrep() {
   if (store.isPreparing || store.isRecording) return
   clearIntervals()
   store.setScoringError(null)
-  try { await ensureMicrophoneStream() } catch (error) {
+  try {
+    await ensureMicrophoneStream()
+  } catch (error) {
     const message = getMicrophoneErrorMessage(error)
     console.warn('[speaking-recorder] microphone:error', { message, error })
     store.setScoringError(message)
     disposeMediaStream()
     return
   }
+
   if (store.currentPart === 2) {
     store.startPrep()
     prepInterval = setInterval(() => {
       store.tickPrep()
       if (!store.isPreparing) {
         clearPrepInterval()
-        if (store.isRecording) { startMediaRecorder(); startRecordingInterval() }
+        if (store.isRecording) {
+          startMediaRecorder()
+          startRecordingInterval()
+        }
       }
     }, 1000)
   } else {
@@ -76,6 +156,7 @@ async function handleStartPrep() {
     startRecordingInterval()
   }
 }
+
 async function handleStop() {
   if (!store.isRecording && !mediaRecorder) return
   clearRecordInterval()
@@ -83,26 +164,48 @@ async function handleStop() {
   store.stopRecording()
   scoringElapsedSeconds.value = 0
   scoringInterval = setInterval(() => { scoringElapsedSeconds.value += 1 }, 1000)
-  try { await store.scoreRecording(blob) } finally { clearScoringInterval(); disposeMediaStream() }
+  try {
+    await store.scoreRecording(blob)
+  } finally {
+    clearScoringInterval()
+    disposeMediaStream()
+  }
 }
-function handleRetake() { clearIntervals(); disposeMediaStream(); store.retake() }
-onUnmounted(() => { clearIntervals(); disposeMediaStream() })
+
+function handleRetake() {
+  clearIntervals()
+  disposeMediaStream()
+  store.retake()
+}
+
+onUnmounted(() => {
+  clearIntervals()
+  disposeMediaStream()
+})
+
 async function ensureMicrophoneStream() {
   if (mediaStream) return
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('getUserMedia is not available')
   mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true })
 }
+
 function startMediaRecorder() {
   if (!mediaStream) return
   audioChunks = []
   mediaRecorder = new MediaRecorder(mediaStream)
-  mediaRecorder.addEventListener('dataavailable', (event) => { if (event.data.size > 0) audioChunks.push(event.data) })
+  mediaRecorder.addEventListener('dataavailable', (event) => {
+    if (event.data.size > 0) audioChunks.push(event.data)
+  })
   mediaRecorder.start()
 }
+
 function stopMediaRecorder() {
   return new Promise<Blob>((resolve) => {
     const recorder = mediaRecorder
-    if (!recorder) { resolve(new Blob()); return }
+    if (!recorder) {
+      resolve(new Blob())
+      return
+    }
     recorder.addEventListener('stop', () => {
       const blob = new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' })
       mediaRecorder = null
@@ -112,17 +215,27 @@ function stopMediaRecorder() {
     recorder.stop()
   })
 }
-function disposeMediaStream() { mediaStream?.getTracks().forEach((track) => track.stop()); mediaStream = null }
+
+function disposeMediaStream() {
+  mediaStream?.getTracks().forEach((track) => track.stop())
+  mediaStream = null
+}
 </script>
 
 <style scoped>
-.speaking-page { display: flex; flex-direction: column; gap: 1rem; }
-.speaking-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; background: radial-gradient(circle at top right, rgba(91, 240, 180, 0.16), transparent 28%), var(--color-surface); }
-.hero-label { display: inline-block; margin-bottom: 0.25rem; color: var(--color-speaking); font-size: 0.75rem; font-weight: 600; }
-.speaking-hero h1 { font-size: 1.375rem; }
-.speaking-hero p { color: var(--color-text-secondary); }
-.speaking-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr); gap: 1rem; align-items: start; }
-.speaking-main, .speaking-side { display: flex; flex-direction: column; gap: 1rem; }
-@media (max-width: 1024px) { .speaking-layout { grid-template-columns: 1fr; } }
-@media (max-width: 768px) { .speaking-hero { align-items: flex-start; flex-direction: column; } }
+.practice-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.helper-card h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.helper-card p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
 </style>

@@ -1,25 +1,28 @@
 <template>
   <aside class="sidebar-desktop">
     <div class="sidebar">
-      <!-- Logo -->
       <div class="sidebar-brand">
-        <span class="sidebar-logo">⚡</span>
-        <span class="sidebar-title">BandBoost</span>
+        <div class="brand-mark">B</div>
+        <div>
+          <span class="sidebar-title">BandBoost</span>
+          <span class="sidebar-subtitle">IELTS 学习工作台</span>
+        </div>
       </div>
 
-      <!-- 目标分数 -->
       <div class="sidebar-band">
-        <div class="band-label">目标分数</div>
+        <div class="band-top">
+          <span class="band-label">当前分数</span>
+          <span class="status-pill primary">目标 {{ targetScore }}</span>
+        </div>
         <div class="band-value">{{ predictedBand }}</div>
-        <div class="band-target">目标 {{ targetScore }} · 距考试 {{ daysLeft }} 天</div>
+        <div class="band-target">距考试 {{ daysLeft }} 天 · 目标区间 6.5+</div>
       </div>
 
-      <!-- 导航菜单 -->
       <nav class="sidebar-nav">
         <div class="nav-section">
-          <div class="nav-section-title">主菜单</div>
+          <div class="nav-section-title">工作区</div>
           <RouterLink v-for="item in mainNav" :key="item.to" :to="item.to" class="nav-item" active-class="nav-item-active">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <AppIcon class="nav-icon" :name="item.icon" />
             <span class="nav-label">{{ item.label }}</span>
           </RouterLink>
         </div>
@@ -27,7 +30,7 @@
         <div class="nav-section">
           <div class="nav-section-title">训练</div>
           <RouterLink v-for="item in trainingNav" :key="item.to" :to="item.to" class="nav-item" active-class="nav-item-active">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <AppIcon class="nav-icon" :name="item.icon" />
             <span class="nav-label">{{ item.label }}</span>
             <span class="nav-dot" :class="`dot-${item.skill}`"></span>
           </RouterLink>
@@ -36,21 +39,20 @@
         <div class="nav-section">
           <div class="nav-section-title">复盘</div>
           <RouterLink v-for="item in reviewNav" :key="item.to" :to="item.to" class="nav-item" active-class="nav-item-active">
-            <span class="nav-icon">{{ item.icon }}</span>
+            <AppIcon class="nav-icon" :name="item.icon" />
             <span class="nav-label">{{ item.label }}</span>
           </RouterLink>
         </div>
       </nav>
 
-      <!-- 底部: Streak & 用户 -->
       <div class="sidebar-footer">
         <div class="streak-display">
-          <span class="streak-icon">🔥</span>
-          <span class="streak-text">连续 {{ streak }} 天</span>
+          <AppIcon name="streak" />
+          <span>连续 {{ streak }} 天</span>
         </div>
         <div class="sidebar-user">
-          <span class="user-avatar">👤</span>
-          <span class="user-name">{{ userName }}</span>
+          <AppIcon name="user" />
+          <span>{{ userName }}</span>
         </div>
       </div>
     </div>
@@ -60,6 +62,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const predictedBand = ref('5.5')
 const targetScore = ref(6.5)
@@ -75,199 +78,195 @@ interface NavItem {
 }
 
 const mainNav: NavItem[] = [
-  { to: '/', icon: '📊', label: '首页' },
-  { to: '/diagnostic', icon: '🔬', label: '诊断' },
-  { to: '/plan', icon: '📋', label: '学习计划' },
-  { to: '/library', icon: '🗂️', label: '内容库' },
-  { to: '/mock-tests', icon: '⚔️', label: '模考' },
+  { to: '/', icon: 'home', label: '首页' },
+  { to: '/diagnostic', icon: 'diagnostic', label: '诊断' },
+  { to: '/plan', icon: 'plan', label: '学习计划' },
+  { to: '/library', icon: 'library', label: '内容库' },
+  { to: '/mock-tests', icon: 'exam', label: '模考' },
 ]
 
 const trainingNav: NavItem[] = [
-  { to: '/listening', icon: '🎧', label: '听力', skill: 'L' },
-  { to: '/reading', icon: '📖', label: '阅读', skill: 'R' },
-  { to: '/writing', icon: '✍️', label: '写作', skill: 'W' },
-  { to: '/speaking', icon: '🎤', label: '口语', skill: 'S' },
+  { to: '/listening', icon: 'headphones', label: '听力', skill: 'L' },
+  { to: '/reading', icon: 'book', label: '阅读', skill: 'R' },
+  { to: '/writing', icon: 'pen', label: '写作', skill: 'W' },
+  { to: '/speaking', icon: 'mic', label: '口语', skill: 'S' },
 ]
 
 const reviewNav: NavItem[] = [
-  { to: '/review', icon: '🔍', label: '复盘中心' },
-  { to: '/flashcards', icon: '🃏', label: '闪卡' },
-  { to: '/coach', icon: '👥', label: '陪练面板' },
+  { to: '/review', icon: 'review', label: '复盘中心' },
+  { to: '/flashcards', icon: 'cards', label: '闪卡' },
+  { to: '/coach', icon: 'users', label: '陪练面板' },
 ]
 </script>
 
 <style scoped>
 .sidebar {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  display: flex;
   width: var(--sidebar-width);
   height: 100vh;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
-  display: flex;
   flex-direction: column;
   overflow-y: auto;
-  z-index: 100;
+  border-right: 1px solid var(--border-subtle);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 22%),
+    rgba(11, 14, 21, 0.96);
 }
 
-/* Brand / Logo area */
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--color-border);
+  gap: 0.75rem;
+  padding: 1.15rem 1rem;
 }
 
-.sidebar-logo {
-  font-size: 1.5rem;
+.brand-mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid rgba(124, 140, 255, 0.36);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(124, 140, 255, 0.24), rgba(124, 140, 255, 0.06));
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.sidebar-title,
+.sidebar-subtitle {
+  display: block;
 }
 
 .sidebar-title {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: -0.5px;
-  color: var(--color-text);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-/* Band score display */
+.sidebar-subtitle {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
 .sidebar-band {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--color-border);
-  text-align: center;
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.band-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .band-label {
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 .band-value {
+  margin-top: 0.65rem;
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 2.25rem;
-  line-height: 1.1;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-speaking));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .band-target {
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
-/* Navigation */
 .sidebar-nav {
   flex: 1;
-  padding: 0.75rem 0;
-  overflow-y: auto;
+  padding: 0.25rem 0.6rem 0.75rem;
 }
 
-.nav-section {
-  margin-bottom: 0.5rem;
-}
+.nav-section { margin-bottom: 0.85rem; }
 
 .nav-section-title {
-  padding: 0.625rem 1.25rem 0.25rem;
-  font-size: 0.625rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
+  padding: 0.6rem 0.55rem 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 1.25rem;
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-  border-left: 3px solid transparent;
-  transition: all 0.15s ease;
-  font-family: var(--font-body);
+  gap: 0.7rem;
+  min-height: 2.35rem;
+  padding: 0.48rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .nav-item:hover {
-  color: var(--color-text);
-  background: rgba(99, 102, 241, 0.06);
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-primary);
 }
 
 .nav-item-active {
-  color: var(--color-text);
-  background: rgba(99, 102, 241, 0.1);
-  border-left-color: var(--color-primary);
+  border-color: rgba(124, 140, 255, 0.28);
+  background: rgba(124, 140, 255, 0.12);
+  color: var(--text-primary);
 }
 
 .nav-icon {
-  font-size: 0.875rem;
-  width: 22px;
-  text-align: center;
-  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--text-muted);
 }
 
-.nav-label {
-  flex: 1;
-}
+.nav-item-active .nav-icon { color: var(--primary-hover); }
+.nav-label { flex: 1; }
 
-/* Skill color dots */
 .nav-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  opacity: 0.8;
 }
 
-.dot-L { background: var(--color-listening); }
-.dot-R { background: var(--color-reading); }
-.dot-W { background: var(--color-writing); }
-.dot-S { background: var(--color-speaking); }
+.dot-L { background: var(--listening); }
+.dot-R { background: var(--reading); }
+.dot-W { background: var(--writing); }
+.dot-S { background: var(--speaking); }
 
-/* Footer */
 .sidebar-footer {
-  padding: 0.75rem 1.25rem;
-  border-top: 1px solid var(--color-border);
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.streak-display {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  color: var(--color-amber);
-}
-
-.streak-icon {
-  font-size: 0.875rem;
-}
-
-.streak-text {
-  color: var(--color-text-secondary);
-}
-
+.streak-display,
 .sidebar-user {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4rem;
+  color: var(--text-secondary);
   font-size: 0.75rem;
-  color: var(--color-text-secondary);
 }
 
-.user-avatar {
-  font-size: 1.125rem;
-}
-
-.user-name {
-  color: var(--color-text-muted);
+.streak-display svg,
+.sidebar-user svg {
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
 </style>

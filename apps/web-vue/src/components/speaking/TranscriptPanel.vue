@@ -1,6 +1,6 @@
 <template>
   <div class="card transcript-card" v-if="transcript">
-    <h3 class="font-semibold mb">录音转写</h3>
+    <h2>录音转写</h2>
     <div class="transcript-text">
       <span
         v-for="(segment, i) in highlightedSegments"
@@ -40,7 +40,6 @@ interface Segment {
 
 const highlightedSegments = computed<Segment[]>(() => {
   const text = props.transcript
-  // Simple regex to split on filler words and pauses
   const pattern = new RegExp(
     `(${FILLER_WORDS.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')}|\\.{3}|\\[pause\\])`,
     'gi'
@@ -55,31 +54,35 @@ const highlightedSegments = computed<Segment[]>(() => {
 </script>
 
 <style scoped>
-.mb { margin-bottom: 0.75rem; }
+.transcript-card h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+}
 
 .transcript-text {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.8;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-2);
-  padding: 0.75rem;
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.75rem;
   max-height: 300px;
   overflow-y: auto;
+  margin-bottom: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.8;
   white-space: pre-wrap;
 }
 
 .filler-highlight {
-  background: rgba(245, 158, 11, 0.3);
-  color: var(--color-amber);
   padding: 1px 3px;
-  border-radius: 2px;
+  border-radius: 3px;
+  background: rgba(216, 154, 69, 0.2);
+  color: var(--warning);
 }
 
 .pause-marker {
-  color: var(--color-text-muted);
+  color: var(--text-muted);
   font-style: italic;
 }
 
@@ -95,14 +98,14 @@ const highlightedSegments = computed<Segment[]>(() => {
 }
 
 .ts-value {
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
+  font-weight: 700;
 }
 
 .ts-label {
+  color: var(--text-muted);
   font-size: 0.75rem;
-  color: var(--color-text-muted);
 }
 </style>

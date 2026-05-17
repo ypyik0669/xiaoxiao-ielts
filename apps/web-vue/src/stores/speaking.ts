@@ -3,6 +3,8 @@ import { ref, computed } from 'vue'
 import type { SpeakingAnalysis, SpeakingRubricResult } from '@/types'
 import { scoreSpeakingWithAI } from '@/services/speakingScoring'
 import { speakingCueSets } from '@/services/contentLibrary'
+import { saveSpeakingAttempt } from '@/services/dataService'
+import { useAuthStore } from '@/stores/supabase-auth'
 
 export interface CueCard {
   id: string
@@ -134,6 +136,7 @@ export const useSpeakingStore = defineStore('speaking', () => {
       transcript.value = result.transcript
       rubricResult.value = result
       analysis.value = toSpeakingAnalysis(result, durationSec)
+      await persistSpeakingAttempt(result, durationSec)
       recordingHistory.value.unshift({
         id: Date.now().toString(),
         date: new Date().toISOString().split('T')[0],
@@ -175,6 +178,24 @@ export const useSpeakingStore = defineStore('speaking', () => {
     formattedPrepTime, formattedRecordTime, targetTime,
     switchPart, nextCue, startPrep, tickPrep, startRecording, tickRecording, stopRecording,
     setRecordingBlob, setScoringError, scoreRecording, retake, resetSession,
+  }
+
+  async function persistSpeakingAttempt(result: SpeakingRubricResult, durationSec: number) {
+    const auth = useAuthStore()
+    if (!auth.user) return
+
+    try {
+      await saveSpeakingAttempt({
+        userId: auth.user.id,
+        part: currentPart.value,
+        topic: currentCue.value.topic,
+        prompts: currentCue.value.prompts,
+        durationSec,
+        result,
+      })
+    } catch (error) {
+      console.warn('[speaking-attempt] cloud-save:error', { error })
+    }
   }
 })
 
