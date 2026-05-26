@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 const mocks = vi.hoisted(() => ({
@@ -31,7 +31,12 @@ import { useAuthStore } from './supabase-auth'
 describe('useAuthStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    vi.useRealTimers()
     Object.values(mocks).forEach((mock) => mock.mockReset())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('clears loading when sign in throws before returning a Supabase response', async () => {
@@ -43,6 +48,35 @@ describe('useAuthStore', () => {
     expect(result.error?.message).toBe('network down')
     expect(auth.loading).toBe(false)
     expect(auth.isLoggedIn).toBe(false)
+  })
+
+  it('finishes initialization when Supabase session lookup stalls', async () => {
+    vi.useFakeTimers()
+    mocks.getSession.mockReturnValue(new Promise(() => {}))
+    mocks.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
+    const auth = useAuthStore()
+
+    const initialize = auth.initialize()
+    await vi.advanceTimersByTimeAsync(6000)
+    await initialize
+
+    expect(auth.initialized).toBe(true)
+    expect(auth.isLoggedIn).toBe(false)
+    vi.useRealTimers()
+  })
+
+  it('returns a timeout error when sign in stalls', async () => {
+    vi.useFakeTimers()
+    mocks.signInWithPassword.mockReturnValue(new Promise(() => {}))
+    const auth = useAuthStore()
+
+    const signIn = auth.signIn('test@example.com', 'password')
+    await vi.advanceTimersByTimeAsync(20000)
+    const result = await signIn
+
+    expect(result.error?.message).toBe('Authentication request timed out. Please try again.')
+    expect(auth.loading).toBe(false)
+    vi.useRealTimers()
   })
 
   it('initializes the current session and follows auth state changes globally', async () => {
