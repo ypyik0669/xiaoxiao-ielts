@@ -7,6 +7,8 @@ import { useGamificationStore } from '@/stores/gamification'
 import {
   DAILY_PROGRESS_STORAGE_KEY,
   DEFAULT_PRIVATE_PROFILE,
+  LEGACY_DAILY_PROGRESS_STORAGE_KEY,
+  LEGACY_PRIVATE_PROFILE_STORAGE_KEY,
   PRIVATE_PROFILE_STORAGE_KEY,
   daysBetween,
   generateDailyTasks,
@@ -284,12 +286,14 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
 function loadPrivateProfile(userId: string | null): PrivateStudyProfile {
   const saved = readStorage<PrivateStudyProfile>(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, userId))
+    ?? readStorage<PrivateStudyProfile>(scopedStorageKey(LEGACY_PRIVATE_PROFILE_STORAGE_KEY, userId))
   return normalizeProfile(saved ?? DEFAULT_PRIVATE_PROFILE)
 }
 
 function loadTodayTasks(profile: PrivateStudyProfile, date: string, userId: string | null): Task[] {
   const generated = generateDailyTasks(profile, date)
   const progress = readStorage<DailyTaskProgress>(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId))
+    ?? readStorage<DailyTaskProgress>(scopedStorageKey(LEGACY_DAILY_PROGRESS_STORAGE_KEY, userId))
   return progress ? mergeTaskProgress(generated, progress) : generated
 }
 

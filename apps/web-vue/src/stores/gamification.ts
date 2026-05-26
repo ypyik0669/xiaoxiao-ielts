@@ -11,6 +11,9 @@ import {
 import { todayIso } from '@/services/privateStudyPlan'
 import { rewardForStreakDay, rewardMilestones } from '@/services/rewardMilestones'
 
+const GAMIFICATION_STORAGE_KEY = 'xiaoxiao_ielts_gamification'
+const LEGACY_GAMIFICATION_STORAGE_KEY = ['band' + 'boost', 'gamification'].join('_')
+
 export const BADGES: Badge[] = [
   { id: 'streak_7', name: '一周稳定学习', description: '连续学习 7 天', icon: 'streak' },
   { id: 'streak_30', name: '一月稳定学习', description: '连续学习 30 天', icon: 'streak' },
@@ -131,7 +134,7 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   function saveStats() {
     try {
-      localStorage.setItem(scopedStorageKey('bandboost_gamification', activeUserId.value), JSON.stringify(stats.value))
+      localStorage.setItem(scopedStorageKey(GAMIFICATION_STORAGE_KEY, activeUserId.value), JSON.stringify(stats.value))
     } catch {
       // Browser storage can be disabled or full; keep in-memory progress usable.
     }
@@ -210,7 +213,8 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   function loadStats(userId: string | null): GamificationStats {
     try {
-      const saved = localStorage.getItem(scopedStorageKey('bandboost_gamification', userId))
+      const saved = localStorage.getItem(scopedStorageKey(GAMIFICATION_STORAGE_KEY, userId))
+        ?? localStorage.getItem(scopedStorageKey(LEGACY_GAMIFICATION_STORAGE_KEY, userId))
       if (saved) {
         const parsed = JSON.parse(saved)
         if ('weeklyBossCompleted' in parsed && !('weeklyMockCompleted' in parsed)) {

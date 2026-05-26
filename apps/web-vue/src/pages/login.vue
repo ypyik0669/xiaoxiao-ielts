@@ -2,14 +2,12 @@
   <main class="login-page">
     <section class="login-panel">
       <div class="login-copy">
-        <span class="status-pill primary">Private IELTS Workspace</span>
-        <h1>先登录，再进入学习系统</h1>
-        <p>所有写作、口语、错题、闪卡、签到和红包进度都会绑定到这个账号。</p>
+        <h1>小小雅思</h1>
       </div>
 
       <form class="login-card" @submit.prevent="submit">
         <div>
-          <p class="page-kicker">BandBoost</p>
+          <p class="page-kicker">小小雅思</p>
           <h2>{{ mode === 'signin' ? '登录' : '创建账号' }}</h2>
         </div>
 

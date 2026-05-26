@@ -2,10 +2,10 @@
   <aside class="sidebar-desktop">
     <div class="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-mark">B</div>
+        <div class="brand-mark">小</div>
         <div>
-          <span class="sidebar-title">BandBoost</span>
-          <span class="sidebar-subtitle">IELTS 学习工作台</span>
+          <span class="sidebar-title">小小雅思</span>
+          <span class="sidebar-subtitle">学习工作台</span>
         </div>
       </div>
 

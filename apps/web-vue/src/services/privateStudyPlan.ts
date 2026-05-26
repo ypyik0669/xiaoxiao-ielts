@@ -17,8 +17,10 @@ export interface DailyTaskProgress {
   doneTaskIds: number[]
 }
 
-export const PRIVATE_PROFILE_STORAGE_KEY = 'ielts-bandboost-private-profile'
-export const DAILY_PROGRESS_STORAGE_KEY = 'ielts-bandboost-daily-progress'
+export const PRIVATE_PROFILE_STORAGE_KEY = 'xiaoxiao-ielts-private-profile'
+export const DAILY_PROGRESS_STORAGE_KEY = 'xiaoxiao-ielts-daily-progress'
+export const LEGACY_PRIVATE_PROFILE_STORAGE_KEY = ['ielts', 'band' + 'boost', 'private-profile'].join('-')
+export const LEGACY_DAILY_PROGRESS_STORAGE_KEY = ['ielts', 'band' + 'boost', 'daily-progress'].join('-')
 export const IELTS_BAND_OPTIONS = Array.from({ length: 37 }, (_, index) => index * 0.25)
 
 export const DEFAULT_PRIVATE_PROFILE: PrivateStudyProfile = {

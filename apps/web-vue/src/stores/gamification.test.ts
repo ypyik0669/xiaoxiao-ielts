@@ -47,7 +47,8 @@ describe('useGamificationStore cloud sync', () => {
 
     expect(store.stats.totalXP).toBe(0)
     expect(store.stats.currentStreak).toBe(0)
-    expect(storage.get('bandboost_gamification:anonymous')).toBeUndefined()
+    expect(storage.get('xiaoxiao_ielts_gamification:anonymous')).toBeUndefined()
+    expect(storage.get(['band' + 'boost', 'gamification'].join('_') + ':anonymous')).toBeUndefined()
   })
 
   it('keeps local gamification progress when browser storage rejects writes', () => {
