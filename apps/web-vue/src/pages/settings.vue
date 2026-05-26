@@ -5,7 +5,7 @@
         <p class="page-kicker">私人设置</p>
         <h1 class="page-title">私人备考设置</h1>
         <p class="page-subtitle">
-          按她现在 5.0-5.5、目标 6.5-7.0、7-8 月考试来生成每天任务。
+          {{ profileSummary }}
         </p>
       </div>
     </header>
@@ -111,14 +111,14 @@
         <div class="card actions-card">
           <h2>保存计划</h2>
           <p>保存后首页、学习计划和今日任务会按新目标重新生成。</p>
-          <button class="btn" @click="saveSettings">保存并重新生成任务</button>
-          <button class="btn btn-secondary" @click="resetSettings">恢复默认私人计划</button>
+          <button class="btn" :disabled="settingsBusy" @click="saveSettings">保存并重新生成任务</button>
+          <button class="btn btn-secondary" :disabled="settingsBusy" @click="resetSettings">恢复默认私人计划</button>
           <span v-if="savedMessage" class="saved-msg">{{ savedMessage }}</span>
         </div>
 
         <div class="card ai-health-card">
-          <h2>Gemini 状态</h2>
-          <p>检查 Supabase Edge Function、Gemini API key 和当前模型是否可以正常响应。</p>
+          <h2>Gemini 口语状态</h2>
+          <p>检查 Supabase Edge Function、Gemini API key 和口语/备用评分模型是否可以正常响应。</p>
           <button class="btn btn-secondary" :disabled="healthChecking || !auth.isLoggedIn" @click="runHealthCheck">
             {{ healthChecking ? '检查中...' : '检查 Gemini 连接' }}
           </button>
@@ -131,7 +131,7 @@
 
         <div class="card backup-card">
           <h2>隐私和备份</h2>
-          <p>本机计划、错题和闪卡可以导出成 JSON。写作和口语 AI 评分会发送到 Supabase Edge Function，再由 Gemini 处理。</p>
+          <p>本机计划、错题和闪卡可以导出成 JSON。写作 AI 评分默认由 DeepSeek 处理，口语和备用评分由 Gemini 处理。</p>
           <button class="btn btn-secondary" @click="exportLocalBackup">导出本机备份</button>
         </div>
       </aside>
@@ -140,19 +140,22 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { useFlashcardStore } from '@/stores/flashcard'
+import { useGamificationStore } from '@/stores/gamification'
 import { checkAiHealth, type AiHealthResult } from '@/services/aiHealth'
+import { IELTS_BAND_OPTIONS, formatProfileSummary } from '@/services/privateStudyPlan'
 import type { SkillKey } from '@/types'
 
 const store = useDashboardStore()
 const auth = useAuthStore()
 const flashcards = useFlashcardStore()
+const gamification = useGamificationStore()
 
-const currentBandOptions = [5.0, 5.25, 5.5, 5.75, 6.0]
-const targetBandOptions = [6.5, 6.75, 7.0]
+const currentBandOptions = IELTS_BAND_OPTIONS
+const targetBandOptions = IELTS_BAND_OPTIONS
 const skillOptions: { key: SkillKey; label: string }[] = [
   { key: 'L', label: '听力' },
   { key: 'R', label: '阅读' },
@@ -160,29 +163,47 @@ const skillOptions: { key: SkillKey; label: string }[] = [
   { key: 'S', label: '口语' },
 ]
 
-const form = reactive({ ...store.privateProfile })
+const form = reactive(cloneProfile())
 const savedMessage = ref('')
 const email = ref('')
 const password = ref('')
 const cloudMessage = ref('')
 const cloudBusy = ref(false)
+const settingsBusy = ref(false)
 const healthChecking = ref(false)
 const healthMessage = ref('')
 const aiHealth = ref<AiHealthResult | null>(null)
+const profileSummary = computed(() => formatProfileSummary(store.privateProfile))
 
 onMounted(() => {
   auth.checkSession()
 })
 
-function saveSettings() {
-  store.savePrivateProfile(form)
-  savedMessage.value = '已保存。首页今日任务已按新目标更新。'
+async function saveSettings() {
+  settingsBusy.value = true
+  savedMessage.value = ''
+  try {
+    await store.savePrivateProfile(form)
+    savedMessage.value = '已保存。首页今日任务已按新目标更新。'
+  } catch (error) {
+    savedMessage.value = error instanceof Error ? `云端保存失败：${error.message}` : '云端保存失败。'
+  } finally {
+    settingsBusy.value = false
+  }
 }
 
-function resetSettings() {
-  store.resetPrivateProfile()
-  Object.assign(form, store.privateProfile)
-  savedMessage.value = '已恢复默认私人计划。'
+async function resetSettings() {
+  settingsBusy.value = true
+  savedMessage.value = ''
+  try {
+    await store.resetPrivateProfile()
+    Object.assign(form, cloneProfile())
+    savedMessage.value = '已恢复默认私人计划。'
+  } catch (error) {
+    savedMessage.value = error instanceof Error ? `云端保存失败：${error.message}` : '云端保存失败。'
+  } finally {
+    settingsBusy.value = false
+  }
 }
 
 async function signIn() {
@@ -223,8 +244,9 @@ async function pullCloud() {
     await Promise.all([
       store.syncFromCloud(auth.user.id),
       flashcards.syncFromCloud(auth.user.id),
+      gamification.syncFromCloud(auth.user.id),
     ])
-    Object.assign(form, store.privateProfile)
+    Object.assign(form, cloneProfile())
     cloudMessage.value = '已从 Supabase 恢复计划、进度、错题和闪卡。'
   } catch (error) {
     cloudMessage.value = error instanceof Error ? error.message : '云端恢复失败。'
@@ -261,6 +283,13 @@ function exportLocalBackup() {
   link.download = `bandboost-backup-${new Date().toISOString().slice(0, 10)}.json`
   link.click()
   URL.revokeObjectURL(url)
+}
+
+function cloneProfile() {
+  return {
+    ...store.privateProfile,
+    weakSkills: [...store.privateProfile.weakSkills],
+  }
 }
 </script>
 

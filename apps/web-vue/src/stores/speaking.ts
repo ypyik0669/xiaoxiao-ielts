@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { SpeakingAnalysis, SpeakingRubricResult } from '@/types'
+import { XP_RULES } from '@/types'
 import { scoreSpeakingWithAI } from '@/services/speakingScoring'
 import { speakingCueSets } from '@/services/contentLibrary'
-import { saveSpeakingAttempt } from '@/services/dataService'
+import { logStudySession, saveSpeakingAttempt } from '@/services/dataService'
 import { useAuthStore } from '@/stores/supabase-auth'
+import { todayIso } from '@/services/privateStudyPlan'
 
 export interface CueCard {
   id: string
@@ -137,9 +139,10 @@ export const useSpeakingStore = defineStore('speaking', () => {
       rubricResult.value = result
       analysis.value = toSpeakingAnalysis(result, durationSec)
       await persistSpeakingAttempt(result, durationSec)
+      await recordStudySession(durationSec)
       recordingHistory.value.unshift({
-        id: Date.now().toString(),
-        date: new Date().toISOString().split('T')[0],
+        id: crypto.randomUUID(),
+        date: todayIso(),
         part: currentPart.value,
         topic: currentCue.value.topic,
         durationSec,
@@ -195,6 +198,18 @@ export const useSpeakingStore = defineStore('speaking', () => {
       })
     } catch (error) {
       console.warn('[speaking-attempt] cloud-save:error', { error })
+    }
+  }
+
+  async function recordStudySession(durationSec: number) {
+    const auth = useAuthStore()
+    if (!auth.user) return
+    try {
+      await logStudySession(auth.user.id, 'S', Math.max(1, Math.ceil(durationSec / 60)), XP_RULES.complete_recording, {
+        requestId: `speaking-${crypto.randomUUID()}`,
+      })
+    } catch (error) {
+      console.warn('[speaking-session] cloud-save:error', { error })
     }
   }
 })

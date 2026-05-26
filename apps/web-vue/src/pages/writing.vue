@@ -202,7 +202,7 @@ onUnmounted(() => {
 <style scoped>
 .writing-page {
   display: grid;
-  grid-template-columns: minmax(640px, 1.7fr) minmax(340px, 0.72fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.72fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -303,7 +303,7 @@ onUnmounted(() => {
   font-size: 0.875rem;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1240px) {
   .writing-page {
     grid-template-columns: 1fr;
   }

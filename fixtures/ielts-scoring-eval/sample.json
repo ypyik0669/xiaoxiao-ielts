@@ -1,0 +1,62 @@
+[
+  {
+    "id": "writing-task2-underlength-smoke",
+    "kind": "writing",
+    "taskType": "task2",
+    "prompt": "Some people think technology improves education. Discuss both views and give your own opinion.",
+    "response": "Some people think technology improves education. This is true because computers help students learn. However, there are also problems because students can be distracted. In my opinion, technology is useful when teachers guide students carefully.",
+    "criterionScores": {
+      "TR": 7,
+      "CC": 7,
+      "LR": 7,
+      "GRA": 7
+    },
+    "modelRequestedScore": 7,
+    "evidenceCount": 3,
+    "examinerBand": 5
+  },
+  {
+    "id": "writing-task2-rateable-smoke",
+    "kind": "writing",
+    "taskType": "task2",
+    "prompt": "Some people think schools should focus on practical skills. To what extent do you agree or disagree?",
+    "response": "Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement. Education policy classroom teacher student evidence outcome practical skill employment curriculum assessment community development reasoning example conclusion improvement.",
+    "criterionScores": {
+      "TR": 6,
+      "CC": 6,
+      "LR": 6,
+      "GRA": 6
+    },
+    "modelRequestedScore": 6,
+    "evidenceCount": 4,
+    "examinerBand": 6
+  },
+  {
+    "id": "speaking-very-short-smoke",
+    "kind": "speaking",
+    "durationSec": 12,
+    "criterionScores": {
+      "FC": 7,
+      "LR": 7,
+      "GRA": 7,
+      "P": 7
+    },
+    "modelRequestedScore": 7,
+    "evidenceCount": 3,
+    "examinerBand": 4.5
+  },
+  {
+    "id": "speaking-rateable-smoke",
+    "kind": "speaking",
+    "durationSec": 118,
+    "criterionScores": {
+      "FC": 6.5,
+      "LR": 6,
+      "GRA": 6,
+      "P": 6.5
+    },
+    "modelRequestedScore": 6.5,
+    "evidenceCount": 4,
+    "examinerBand": 6.5
+  }
+]

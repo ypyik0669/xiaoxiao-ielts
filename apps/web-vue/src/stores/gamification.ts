@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Badge } from '@/types'
 import { XP_RULES } from '@/types'
+import { fetchLearningStats, type CloudLearningStats } from '@/services/dataService'
+import { todayIso } from '@/services/privateStudyPlan'
 
 export const BADGES: Badge[] = [
   { id: 'streak_7', name: '一周稳定学习', description: '连续学习 7 天', icon: 'streak' },
@@ -32,7 +34,9 @@ interface GamificationStats {
 }
 
 export const useGamificationStore = defineStore('gamification', () => {
-  const stats = ref<GamificationStats>(loadStats())
+  const activeUserId = ref<string | null>(null)
+  const stats = ref<GamificationStats>(loadStats(activeUserId.value))
+  const syncError = ref<string | null>(null)
 
   const earnedBadges = computed(() =>
     BADGES.filter(b => stats.value.earnedBadgeIds.includes(b.id))
@@ -72,9 +76,9 @@ export const useGamificationStore = defineStore('gamification', () => {
     if (action === 'weekly_mock_test') stats.value.mockTestCount++
 
     // Update streak
-    const today = new Date().toISOString().split('T')[0]
+    const today = todayIso()
     if (stats.value.lastStudyDate !== today) {
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+      const yesterday = shiftIsoDate(today, -1)
       if (stats.value.lastStudyDate === yesterday) {
         stats.value.currentStreak++
       } else {
@@ -121,41 +125,107 @@ export const useGamificationStore = defineStore('gamification', () => {
   }
 
   function saveStats() {
-    localStorage.setItem('bandboost_gamification', JSON.stringify(stats.value))
+    try {
+      localStorage.setItem(scopedStorageKey('bandboost_gamification', activeUserId.value), JSON.stringify(stats.value))
+    } catch {
+      // Browser storage can be disabled or full; keep in-memory progress usable.
+    }
   }
 
-  function loadStats(): GamificationStats {
+  async function syncFromCloud(userId: string) {
+    activeUserId.value = userId
+    syncError.value = null
     try {
-      const saved = localStorage.getItem('bandboost_gamification')
+      const cloudStats = await fetchLearningStats(userId, todayIso())
+      if (activeUserId.value !== userId) return
+      stats.value = mergeCloudStats(cloudStats)
+      checkBadges()
+      saveStats()
+    } catch (error) {
+      if (activeUserId.value !== userId) return
+      syncError.value = error instanceof Error ? error.message : 'Learning stats cloud sync failed.'
+      throw error
+    }
+  }
+
+  function connectCloudUser(userId: string | null) {
+    activeUserId.value = userId
+    stats.value = loadStats(userId)
+  }
+
+  function loadStats(userId: string | null): GamificationStats {
+    try {
+      const saved = localStorage.getItem(scopedStorageKey('bandboost_gamification', userId))
       if (saved) {
         const parsed = JSON.parse(saved)
         if ('weeklyBossCompleted' in parsed && !('weeklyMockCompleted' in parsed)) {
           parsed.weeklyMockCompleted = parsed.weeklyBossCompleted
         }
-        return parsed
+        return normalizeStats(parsed)
       }
     } catch {}
+    return emptyStats()
+  }
+
+  function emptyStats(): GamificationStats {
     return {
-      totalXP: 320,
-      currentStreak: 7,
-      bestStreak: 12,
-      draft2Count: 4,
-      retakeCount: 3,
-      flashcardReviewCount: 45,
-      errorLogCount: 8,
-      mockTestCount: 1,
-      earnedBadgeIds: ['streak_7'],
-      lastStudyDate: new Date().toISOString().split('T')[0],
-      recoveryCards: 1,
+      totalXP: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      draft2Count: 0,
+      retakeCount: 0,
+      flashcardReviewCount: 0,
+      errorLogCount: 0,
+      mockTestCount: 0,
+      earnedBadgeIds: [],
+      lastStudyDate: todayIso(),
+      recoveryCards: 0,
       weeklyMockCompleted: false,
     }
   }
 
+  function normalizeStats(raw: Partial<GamificationStats>): GamificationStats {
+    const normalized = { ...emptyStats(), ...raw }
+    if (isLegacySeedStats(normalized)) return emptyStats()
+    return normalized
+  }
+
+  function mergeCloudStats(cloudStats: CloudLearningStats): GamificationStats {
+    return {
+      ...emptyStats(),
+      ...cloudStats,
+      earnedBadgeIds: [],
+    }
+  }
+
+  function isLegacySeedStats(value: GamificationStats) {
+    return value.totalXP === 320
+      && value.currentStreak === 7
+      && value.bestStreak === 12
+      && value.draft2Count === 4
+      && value.retakeCount === 3
+      && value.flashcardReviewCount === 45
+      && value.errorLogCount === 8
+      && value.mockTestCount === 1
+      && value.earnedBadgeIds.length === 1
+      && value.earnedBadgeIds[0] === 'streak_7'
+  }
+
   return {
-    stats, earnedBadges, unearnedBadges, badgeProgress, level, xpToNextLevel,
-    awardXP, logActivity, checkBadges,
+    stats, syncError, earnedBadges, unearnedBadges, badgeProgress, level, xpToNextLevel,
+    awardXP, logActivity, checkBadges, connectCloudUser, syncFromCloud,
   }
 })
+
+function scopedStorageKey(key: string, userId: string | null) {
+  return `${key}:${userId ?? 'anonymous'}`
+}
+
+function shiftIsoDate(value: string, days: number) {
+  const date = new Date(`${value}T00:00:00`)
+  date.setDate(date.getDate() + days)
+  return todayIso(date)
+}
 
 function getStatForBadge(badgeId: string): number {
   const store = useGamificationStore()

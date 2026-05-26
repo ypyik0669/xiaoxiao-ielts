@@ -1,15 +1,20 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/lib/supabase'
-import type { User } from '@supabase/supabase-js'
+import type { Session, User } from '@supabase/supabase-js'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const isLoggedIn = ref(false)
   const loading = ref(false)
+  let initialized = false
 
   function configurationError() {
     return new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.')
+  }
+
+  function toError(error: unknown) {
+    return error instanceof Error ? error : new Error('Authentication failed.')
   }
 
   async function checkSession() {
@@ -28,22 +33,48 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn.value = !!data.user
   }
 
+  async function initialize() {
+    if (!supabase) {
+      setAuthData({ user: null })
+      return
+    }
+
+    if (!initialized) {
+      supabase.auth.onAuthStateChange((_event, session: Session | null) => {
+        setAuthData({ user: session?.user ?? null })
+      })
+      initialized = true
+    }
+
+    await checkSession()
+  }
+
   async function signUp(email: string, password: string) {
     if (!supabase) return { data: null, error: configurationError() }
     loading.value = true
-    const { data, error } = await supabase.auth.signUp({ email, password })
-    if (data.user) setAuthData({ user: data.user })
-    loading.value = false
-    return { data, error }
+    try {
+      const { data, error } = await supabase.auth.signUp({ email, password })
+      if (data.user) setAuthData({ user: data.user })
+      return { data, error }
+    } catch (error) {
+      return { data: null, error: toError(error) }
+    } finally {
+      loading.value = false
+    }
   }
 
   async function signIn(email: string, password: string) {
     if (!supabase) return { data: null, error: configurationError() }
     loading.value = true
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (data.user) setAuthData({ user: data.user })
-    loading.value = false
-    return { data, error }
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (data.user) setAuthData({ user: data.user })
+      return { data, error }
+    } catch (error) {
+      return { data: null, error: toError(error) }
+    } finally {
+      loading.value = false
+    }
   }
 
   async function signOut() {
@@ -57,5 +88,5 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn.value = false
   }
 
-  return { user, isLoggedIn, loading, checkSession, signUp, signIn, signOut }
+  return { user, isLoggedIn, loading, initialize, checkSession, signUp, signIn, signOut }
 })

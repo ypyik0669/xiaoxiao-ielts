@@ -1,12 +1,17 @@
 import type { Flashcard } from '@/types'
 
-function todayStr(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+function dateStr(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date)
+  next.setDate(next.getDate() + days)
+  return next
 }
 
 // 评分: 0=完全忘记, 1=模糊记得, 2=清楚记得
-export function updateCard(card: Flashcard, rating: 0 | 1 | 2): Flashcard {
+export function updateCard(card: Flashcard, rating: 0 | 1 | 2, reviewDate = new Date()): Flashcard {
   let newInterval: number
   let newEaseFactor = card.easeFactor
 
@@ -23,20 +28,19 @@ export function updateCard(card: Flashcard, rating: 0 | 1 | 2): Flashcard {
     newEaseFactor = card.easeFactor + 0.1
   }
 
-  const next = new Date()
-  next.setDate(next.getDate() + newInterval)
+  const next = addDays(reviewDate, newInterval)
 
   return {
     ...card,
     intervalDays: newInterval,
     easeFactor: newEaseFactor,
-    nextReview: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`,
+    nextReview: dateStr(next),
     reviewCount: card.reviewCount + 1,
   }
 }
 
-export function getDueCards(cards: Flashcard[]): Flashcard[] {
-  const today = todayStr()
+export function getDueCards(cards: Flashcard[], reviewDate = new Date()): Flashcard[] {
+  const today = dateStr(reviewDate)
   return cards.filter(c => c.nextReview <= today)
 }
 

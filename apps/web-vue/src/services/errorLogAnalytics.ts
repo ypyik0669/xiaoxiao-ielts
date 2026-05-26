@@ -15,9 +15,15 @@ export function getVisibleErrors(logs: ErrorLog[], filter: string) {
   return skill ? unresolved.filter((log) => log.skill === skill) : unresolved
 }
 
-export function getTopErrorTags(logs: ErrorLog[]) {
+export interface TopErrorTagsOptions {
+  includeResolved?: boolean
+}
+
+export function getTopErrorTags(logs: ErrorLog[], options: TopErrorTagsOptions = {}) {
   const counts = new Map<string, number>()
-  logs.forEach((log) => {
+  const scopedLogs = options.includeResolved ? logs : logs.filter((log) => !log.resolved)
+
+  scopedLogs.forEach((log) => {
     counts.set(log.tag, (counts.get(log.tag) || 0) + 1)
   })
 

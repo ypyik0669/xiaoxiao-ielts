@@ -3,37 +3,35 @@
     <header class="page-header">
       <div>
         <p class="page-kicker">陪练面板</p>
-        <h1 class="page-title">她今天最值得关注的是写作二稿。</h1>
-        <p class="page-subtitle">
-          已完成 4/5 项任务。接下来最有价值的是把刚写完的一稿立刻重写一遍。
-        </p>
+        <h1 class="page-title">{{ coachHeadline }}</h1>
+        <p class="page-subtitle">{{ coachSubtitle }}</p>
       </div>
       <div class="hero-stat">
         <span>连续学习</span>
-        <strong>7 天</strong>
+        <strong>{{ streakDays }} 天</strong>
       </div>
     </header>
 
     <section class="hero-panel coach-hero">
       <div>
         <h2>今天的陪练重点</h2>
-        <p>给她一个明确、温和、可执行的下一步：重写 Task 2 二稿，并只改结构衔接和论证展开。</p>
+        <p>{{ coachFocus }}</p>
       </div>
-      <button class="btn">查看今日任务</button>
+      <button class="btn" @click="router.push('/')">查看今日任务</button>
     </section>
 
     <div class="coach-grid">
       <div class="card overview-card">
         <h2 class="section-title">今日学习情况</h2>
         <div class="overview-stats">
-          <div class="ov-stat"><span class="ov-value">4/5</span><span class="ov-label">完成任务</span></div>
-          <div class="ov-stat"><span class="ov-value">120</span><span class="ov-label">今日积分</span></div>
-          <div class="ov-stat"><span class="ov-value">7</span><span class="ov-label">连续天数</span></div>
-          <div class="ov-stat"><span class="ov-value">写作</span><span class="ov-label">当前弱项</span></div>
+          <div class="ov-stat"><span class="ov-value">{{ taskProgressText }}</span><span class="ov-label">完成任务</span></div>
+          <div class="ov-stat"><span class="ov-value">{{ totalXP }}</span><span class="ov-label">当前积分</span></div>
+          <div class="ov-stat"><span class="ov-value">{{ streakDays }}</span><span class="ov-label">连续天数</span></div>
+          <div class="ov-stat"><span class="ov-value">{{ weakestSkillLabel }}</span><span class="ov-label">当前弱项</span></div>
         </div>
         <div class="coach-insight">
           <p>建议留言</p>
-          <blockquote>“你的 Task 2 结构比上周清楚很多。今天只专注把 body 段的解释写完整。”</blockquote>
+          <blockquote>"{{ coachInsight }}"</blockquote>
         </div>
       </div>
 
@@ -83,33 +81,102 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useGamificationStore } from '@/stores/gamification'
+import { SKILL_LABELS, type SkillKey } from '@/types'
 
+const router = useRouter()
+const dashboard = useDashboardStore()
+const gamification = useGamificationStore()
 const coachMsg = ref('')
 const sentNotes = ref<{ id: number; text: string }[]>([])
 
-const todayTasks = [
-  { id: 1, skill: 'L', name: '听力 Section 3 计时练习', time: '35min', done: true },
-  { id: 2, skill: 'W', name: '写作 Task 2 一稿', time: '40min', done: true },
-  { id: 3, skill: 'W', name: '写作二稿重写', time: '20min', done: false },
-  { id: 4, skill: 'S', name: '口语 Part 2 重录', time: '12min', done: false },
-]
+const todayTasks = computed(() =>
+  dashboard.tasks.map((task) => ({
+    id: task.id,
+    skill: task.skill,
+    name: task.title,
+    time: task.duration,
+    done: task.done,
+  })),
+)
 
-const weekTrend = [
-  { label: '一', percent: 85 },
-  { label: '二', percent: 70 },
-  { label: '三', percent: 90 },
-  { label: '四', percent: 60 },
-  { label: '五', percent: 95 },
-  { label: '六', percent: 75 },
-  { label: '日', percent: 0 },
-]
+const taskProgressText = computed(() => `${dashboard.completedCount}/${dashboard.totalCount}`)
+const totalXP = computed(() => gamification.stats.totalXP)
+const streakDays = computed(() => gamification.stats.currentStreak)
 
-const badges = [
-  { name: '7 天连续学习', progress: '6/7 天' },
-  { name: '完成 5 篇二稿', progress: '4/5 篇' },
-  { name: '口语重录 5 次', progress: '3/5 次' },
-]
+const nextTask = computed(() => dashboard.tasks.find((task) => !task.done) ?? null)
+const coachHeadline = computed(() =>
+  nextTask.value
+    ? `${dashboard.privateProfile.learnerName}今天最值得关注的是${nextTask.value.title}。`
+    : `${dashboard.privateProfile.learnerName}今天的任务已经完成。`,
+)
+const coachSubtitle = computed(() =>
+  `已完成 ${taskProgressText.value} 项任务。接下来最有价值的是${nextTask.value?.title ?? '轻量复盘和准备明天第一项任务'}。`,
+)
+const coachFocus = computed(() => dashboard.nextAction.description)
+const coachInsight = computed(() =>
+  dashboard.coachNotes[0]?.note || dashboard.nextAction.description,
+)
+
+const weakestSkill = computed<SkillKey>(() => {
+  const unresolvedErrorCounts = dashboard.recentErrors
+    .filter((error) => !error.resolved)
+    .reduce<Partial<Record<SkillKey, number>>>((counts, error) => {
+      counts[error.skill] = (counts[error.skill] ?? 0) + 1
+      return counts
+    }, {})
+
+  const errorWeakest = (Object.entries(unresolvedErrorCounts) as [SkillKey, number][])
+    .sort(([, a], [, b]) => b - a)[0]?.[0]
+  if (errorWeakest) return errorWeakest
+
+  return dashboard.privateProfile.weakSkills[0] ?? lowestPredictedSkill(dashboard.predictedScores)
+})
+
+const weakestSkillLabel = computed(() => SKILL_LABELS[weakestSkill.value])
+
+const weekTrend = computed(() => {
+  const weekStart = startOfWeek(new Date(`${dashboard.today}T00:00:00`))
+  const levelProgress = gamification.stats.totalXP % 100
+  const todayIndex = new Date(`${dashboard.today}T00:00:00`).getDay() || 7
+  const todayPercent = Math.round(dashboard.completionRate * 100)
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(weekStart)
+    date.setDate(weekStart.getDate() + index)
+    const label = date.toLocaleDateString('zh-CN', { weekday: 'short' }).replace('周', '')
+    const isToday = index + 1 === todayIndex
+    const isPast = index + 1 < todayIndex
+
+    return {
+      label,
+      percent: isToday ? todayPercent : isPast ? levelProgress : 0,
+    }
+  })
+})
+
+const badges = computed(() =>
+  gamification.badgeProgress.slice(0, 3).map((badge) => ({
+    name: badge.name,
+    progress: `${badge.current}/${badge.target}`,
+  })),
+)
+
+function lowestPredictedSkill(scores: Record<SkillKey | 'overall', number>): SkillKey {
+  return (Object.entries(scores) as [SkillKey | 'overall', number][])
+    .filter(([key]) => key !== 'overall')
+    .sort(([, a], [, b]) => a - b)[0]?.[0] as SkillKey
+}
+
+function startOfWeek(date: Date): Date {
+  const day = date.getDay() || 7
+  const weekStart = new Date(date)
+  weekStart.setDate(date.getDate() - day + 1)
+  return weekStart
+}
 
 function sendNote() {
   if (!coachMsg.value.trim()) return
@@ -247,8 +314,10 @@ function sendNote() {
 }
 
 .dot-L { background: var(--listening); }
+.dot-R { background: var(--reading); }
 .dot-W { background: var(--writing); }
 .dot-S { background: var(--speaking); }
+.dot-vocab { background: var(--primary); }
 
 .tb-name { flex: 1; }
 .tb-time { color: var(--text-muted); font-size: 0.75rem; }

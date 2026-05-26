@@ -32,20 +32,24 @@ supabase db push
 
 This machine does not currently have the Supabase CLI on PATH.
 
-## Deploy AI writing scoring
+## Deploy AI scoring
 
-The frontend calls the Supabase Edge Function `score-writing`. The function uses:
+The frontend calls Supabase Edge Functions for AI scoring. The functions use:
 
-- Primary model: `gemini-3.1-pro-preview`
-- Fallback model: disabled while Gemini 3.1 Pro is being validated
+- Writing primary model: `deepseek-v4-pro`
+- Writing fallback model: `gemini-3.5-flash`
+- Speaking model: `gemini-3.5-flash`
+- Gemini health-check model: `gemini-3.5-flash`
 
 The function rejects anonymous requests, so the learner must log in from Settings before AI scoring runs.
 
 Set secrets and deploy after `supabase login` and `supabase link`:
 
 ```sh
-supabase secrets set AI_PRIMARY_PROVIDER=gemini
-supabase secrets set GEMINI_MODEL=gemini-3.1-pro-preview
+supabase secrets set GEMINI_MODEL=gemini-3.5-flash
+supabase secrets set WRITING_GEMINI_FALLBACK_MODEL=gemini-3.5-flash
+supabase secrets set SPEAKING_GEMINI_MODEL=gemini-3.5-flash
+supabase secrets set GEMINI_HEALTH_MODEL=gemini-3.5-flash
 supabase secrets set DEEPSEEK_MODEL=deepseek-v4-pro
 supabase secrets set AI_DAILY_LIMIT_PER_SKILL=30
 supabase secrets set AI_COOLDOWN_SECONDS=45

@@ -15,7 +15,7 @@
           <span class="status-pill primary">目标 {{ targetScore }}</span>
         </div>
         <div class="band-value">{{ predictedBand }}</div>
-        <div class="band-target">距考试 {{ daysLeft }} 天 · 目标区间 6.5+</div>
+        <div class="band-target">距考试 {{ daysLeft }} 天 · 目标区间 {{ targetScore }}+</div>
       </div>
 
       <nav class="sidebar-nav">
@@ -60,15 +60,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { useDashboardStore } from '@/stores/dashboard'
+import { useGamificationStore } from '@/stores/gamification'
 
-const predictedBand = ref('5.5')
-const targetScore = ref(6.5)
-const daysLeft = ref(79)
-const streak = ref(7)
-const userName = ref('学习者')
+const dashboard = useDashboardStore()
+const gamification = useGamificationStore()
+
+const predictedBand = computed(() => dashboard.predictedScores.overall.toFixed(1))
+const targetScore = computed(() => dashboard.targetScore.toFixed(1))
+const daysLeft = computed(() => dashboard.daysUntilExam)
+const streak = computed(() => gamification.stats.currentStreak)
+const userName = computed(() => dashboard.privateProfile.learnerName || '学习者')
 
 interface NavItem {
   to: string

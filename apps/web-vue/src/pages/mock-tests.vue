@@ -38,7 +38,7 @@
     <section class="mock-content-grid">
       <div class="card">
         <h3 class="section-title">历史模考成绩</h3>
-        <div class="results-table">
+        <div v-if="results.length" class="results-table">
           <div class="rt-header">
             <span>日期</span><span>听力</span><span>阅读</span><span>写作</span><span>口语</span><span>总分</span>
           </div>
@@ -51,6 +51,7 @@
             <span class="rt-overall">{{ r.scores.overall.toFixed(1) }}</span>
           </div>
         </div>
+        <p v-else class="empty-state">还没有已保存的模考成绩。完成一次模考后，手动录入真实分数再保存。</p>
       </div>
 
       <aside class="right-rail">
@@ -68,7 +69,23 @@
               <span class="ms-time">{{ sec.time }}</span>
             </div>
           </div>
-          <button class="btn" @click="completeMock">完成模考 · 查看成绩</button>
+          <button v-if="!allSectionsComplete" class="btn btn-secondary" @click="advanceSection">完成当前分项</button>
+          <form v-else class="score-form" @submit.prevent="saveCompletedMock">
+            <div class="score-grid">
+              <label v-for="skill in scoreSkills" :key="skill.key">
+                <span>{{ skill.label }}</span>
+                <input v-model="scoreDraft[skill.key]" type="number" min="0" max="9" step="0.5" required />
+              </label>
+            </div>
+            <label class="weakness-input">
+              <span>主要弱项</span>
+              <textarea v-model="weaknessDraft" rows="3" placeholder="每行一条，例如：写作 Task 2 论证展开"></textarea>
+            </label>
+            <button class="btn" :disabled="!canSaveResult || isSavingResult" type="submit">
+              {{ isSavingResult ? '保存中...' : '保存真实成绩' }}
+            </button>
+            <p v-if="saveError" class="error-text">{{ saveError }}</p>
+          </form>
         </div>
 
         <div v-if="showReport" class="card report-card">
@@ -88,19 +105,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import type { SkillScores } from '@/types'
-
-interface MockResult {
-  id: number
-  date: string
-  scores: SkillScores
-  weaknesses: string[]
-}
+import { computed, reactive, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/supabase-auth'
+import { useGamificationStore } from '@/stores/gamification'
+import {
+  fetchMockResults,
+  saveMockResult,
+  type MockTestResult,
+} from '@/services/dataService'
+import { todayIso } from '@/services/privateStudyPlan'
+import type { SkillKey } from '@/types'
+import { XP_RULES } from '@/types'
 
 const isStarted = ref(false)
 const currentSection = ref(0)
 const showReport = ref(false)
+const auth = useAuthStore()
+const gamification = useGamificationStore()
 const modules = [
   { index: '01', name: '听力', time: '30 分钟', desc: '4 个 Section · 40 道题 · 单次播放' },
   { index: '02', name: '阅读', time: '60 分钟', desc: '3 篇 Passage · 40 道题 · 无额外誊写时间' },
@@ -108,33 +129,107 @@ const modules = [
   { index: '04', name: '口语', time: '11-14 分钟', desc: 'Part 1 / 2 / 3 · 真实答题节奏' },
 ]
 const sections = modules.map(({ name, time }) => ({ name, time }))
-const results = ref<MockResult[]>([
-  { id: 1, date: '2026-05-07', scores: { L: 6.0, R: 5.5, W: 5.0, S: 5.5, overall: 5.5 }, weaknesses: ['写作 Task 2 论证展开', '阅读 Not Given 判断'] },
-  { id: 2, date: '2026-04-30', scores: { L: 5.5, R: 5.0, W: 5.0, S: 5.0, overall: 5.0 }, weaknesses: ['听力 Section 4 数字', '口语 Part 2 时长不足'] },
-])
+const results = ref<MockTestResult[]>([])
+const isSavingResult = ref(false)
+const saveError = ref('')
+const scoreSkills: { key: SkillKey; label: string }[] = [
+  { key: 'L', label: '听力' },
+  { key: 'R', label: '阅读' },
+  { key: 'W', label: '写作' },
+  { key: 'S', label: '口语' },
+]
+const scoreDraft = reactive<Record<SkillKey, string>>({ L: '', R: '', W: '', S: '' })
+const weaknessDraft = ref('')
 const latestResult = computed(() => results.value[0] || null)
 const weaknesses = computed(() => latestResult.value ? latestResult.value.weaknesses.join(' · ') : '')
+const allSectionsComplete = computed(() => currentSection.value >= sections.length)
+const canSaveResult = computed(() =>
+  scoreSkills.every(({ key }) => isValidBand(scoreDraft[key]))
+)
+
+watch(
+  () => auth.user?.id ?? null,
+  async userId => {
+    if (!userId) {
+      results.value = []
+      return
+    }
+    try {
+      results.value = await fetchMockResults(userId)
+    } catch (error) {
+      saveError.value = error instanceof Error ? error.message : '读取模考成绩失败。'
+    }
+  },
+  { immediate: true },
+)
+
 function startMock() { isStarted.value = true; currentSection.value = 0; showReport.value = false }
-function completeMock() {
-  isStarted.value = false
-  const previousScores = latestResult.value?.scores
-  const newResult: MockResult = {
-    id: Date.now(),
-    date: new Date().toISOString().split('T')[0],
-    scores: {
-      L: nextBandScore(previousScores?.L ?? 6.0, 0.5),
-      R: nextBandScore(previousScores?.R ?? 5.5, 0.5),
-      W: nextBandScore(previousScores?.W ?? 5.5, 0.5),
-      S: nextBandScore(previousScores?.S ?? 5.5, 0.5),
-      overall: 0,
-    },
-    weaknesses: ['写作 Task 2 论证展开', '阅读 Not Given 判断失误'],
-  }
-  newResult.scores.overall = Math.round((newResult.scores.L + newResult.scores.R + newResult.scores.W + newResult.scores.S) / 4 * 2) / 2
-  results.value.unshift(newResult)
-  showReport.value = true
+function advanceSection() {
+  currentSection.value = Math.min(currentSection.value + 1, sections.length)
 }
-function nextBandScore(score: number, delta: number): number { return Math.min(9, Math.round((score + delta) * 2) / 2) }
+
+async function saveCompletedMock() {
+  if (!allSectionsComplete.value) return
+  if (!canSaveResult.value) return
+
+  isSavingResult.value = true
+  saveError.value = ''
+  const scores = {
+    L: Number(scoreDraft.L),
+    R: Number(scoreDraft.R),
+    W: Number(scoreDraft.W),
+    S: Number(scoreDraft.S),
+    overall: 0,
+  }
+  scores.overall = Math.round(((scores.L + scores.R + scores.W + scores.S) / 4) * 2) / 2
+  const result = {
+    date: todayIso(),
+    scores,
+    weaknesses: parseWeaknesses(weaknessDraft.value),
+  }
+
+  try {
+    if (auth.user) {
+      const id = await saveMockResult(result, auth.user.id, {
+        durationMin: 164,
+        xpEarned: XP_RULES.weekly_mock_test,
+        requestId: `mock-${crypto.randomUUID()}`,
+      })
+      results.value.unshift({ ...result, id })
+      await gamification.syncFromCloud(auth.user.id)
+    } else {
+      results.value.unshift({ ...result, id: String(Date.now()) })
+      gamification.logActivity('weekly_mock_test')
+    }
+    resetScoreDraft()
+    showReport.value = true
+    isStarted.value = false
+  } catch (error) {
+    saveError.value = error instanceof Error ? error.message : '保存模考成绩失败。'
+  } finally {
+    isSavingResult.value = false
+  }
+}
+
+function parseWeaknesses(value: string): string[] {
+  return value
+    .split(/[\n,，、]+/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+function resetScoreDraft() {
+  scoreDraft.L = ''
+  scoreDraft.R = ''
+  scoreDraft.W = ''
+  scoreDraft.S = ''
+  weaknessDraft.value = ''
+}
+
+function isValidBand(value: string) {
+  const number = Number(value)
+  return Number.isFinite(number) && number >= 0 && number <= 9 && number * 2 === Math.round(number * 2)
+}
 </script>
 
 <style scoped>
@@ -198,12 +293,34 @@ function nextBandScore(score: number, delta: number): number { return Math.min(9
 .rt-overall { color: var(--primary-hover); font-family: var(--font-mono); font-weight: 700; }
 .start-card, .mock-running, .report-card { display: flex; flex-direction: column; gap: 0.85rem; }
 .start-card p { color: var(--text-secondary); font-size: 0.875rem; }
+.empty-state { margin-top: 1rem; color: var(--text-secondary); font-size: 0.875rem; }
 .mock-sections { display: flex; flex-direction: column; gap: 0.5rem; }
 .mock-section-item { display: grid; grid-template-columns: 48px 1fr auto; gap: 0.75rem; align-items: center; padding: 0.65rem; border: 1px solid var(--border-subtle); border-radius: var(--radius); color: var(--text-muted); }
 .mock-section-item.active { border-color: rgba(124, 140, 255, 0.35); color: var(--text-primary); background: rgba(124, 140, 255, 0.08); }
 .mock-section-item.done { color: var(--success); }
 .ms-status, .ms-time { font-size: 0.75rem; }
 .ms-name { font-weight: 650; }
+.mock-running .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.score-form { display: grid; gap: 0.75rem; }
+.score-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.score-grid label,
+.weakness-input { display: grid; gap: 0.35rem; color: var(--text-muted); font-size: 0.75rem; }
+.score-grid input,
+.weakness-input textarea {
+  width: 100%;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+.score-grid input:focus,
+.weakness-input textarea:focus {
+  outline: none;
+  border-color: rgba(124, 140, 255, 0.42);
+  box-shadow: var(--focus-ring);
+}
+.error-text { color: var(--danger); font-size: 0.8125rem; }
 .report-overall { display: flex; align-items: baseline; gap: 0.5rem; }
 .ro-score { color: var(--text-primary); font-family: var(--font-display); font-size: 3rem; line-height: 1; }
 .ro-label { color: var(--text-muted); font-size: 0.8125rem; }
@@ -211,5 +328,5 @@ function nextBandScore(score: number, delta: number): number { return Math.min(9
 .report-weaknesses span { color: var(--warning); font-size: 0.8125rem; font-weight: 700; }
 .report-weaknesses p { margin-top: 0.25rem; color: var(--text-secondary); font-size: 0.875rem; }
 @media (max-width: 1180px) { .mock-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mock-content-grid, .mock-hero { grid-template-columns: 1fr; } }
-@media (max-width: 768px) { .mock-info-grid { grid-template-columns: 1fr; } .rt-header, .rt-row { grid-template-columns: 1.5fr repeat(5, 0.7fr); font-size: 0.75rem; } }
+@media (max-width: 768px) { .mock-info-grid, .score-grid { grid-template-columns: 1fr; } .rt-header, .rt-row { grid-template-columns: 1.5fr repeat(5, 0.7fr); font-size: 0.75rem; } }
 </style>

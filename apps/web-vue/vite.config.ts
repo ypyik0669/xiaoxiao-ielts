@@ -12,5 +12,8 @@ export default defineConfig({
   server: {
     port: 5175,
     open: false
+  },
+  test: {
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**']
   }
 });

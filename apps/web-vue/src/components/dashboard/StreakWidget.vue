@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 const props = defineProps<{
   days: number
+  recoveryCards: number
 }>()
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
@@ -47,8 +48,11 @@ const isActive = (index: number): boolean => {
       </div>
     </div>
 
-    <p class="streak-hint text-xs text-muted">
-      还有 1 个恢复卡可用
+    <p v-if="recoveryCards > 0" class="streak-hint text-xs text-muted">
+      还有 {{ recoveryCards }} 个恢复卡可用
+    </p>
+    <p v-else class="streak-hint text-xs text-muted">
+      今天完成学习记录后会更新连续天数
     </p>
   </div>
 </template>

@@ -65,6 +65,9 @@ function barColor(skill: Task['skill']): string {
         <button
           class="task-toggle"
           :class="{ 'toggle-checked': task.done }"
+          type="button"
+          :aria-label="task.done ? `标记${task.title}为未完成` : `标记${task.title}为完成`"
+          :aria-pressed="task.done"
           @click="handleToggle(task.id)"
         >
           <svg

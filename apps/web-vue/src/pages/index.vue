@@ -44,15 +44,18 @@
       </main>
 
       <aside class="dash-side right-rail">
-        <StreakWidget :days="store.streak" />
+        <StreakWidget
+          :days="gamification.stats.currentStreak"
+          :recovery-cards="gamification.stats.recoveryCards"
+        />
         <div class="card quiet-progress">
           <div class="xp-header">
-            <span class="font-semibold">本周学习量</span>
+            <span class="font-semibold">累计学习量</span>
             <span class="status-pill">Lv.{{ gamification.level }}</span>
           </div>
           <strong>{{ gamification.stats.totalXP }} XP</strong>
           <div class="progress-bar">
-            <div class="progress-fill" :style="{ width: ((gamification.stats.totalXP % 100) / 100 * 100) + '%' }"></div>
+            <div class="progress-fill" :style="{ width: xpProgressPercent + '%' }"></div>
           </div>
           <p>安静记录学习连续性，不用把它当成游戏目标。</p>
         </div>
@@ -86,11 +89,12 @@ const gamification = useGamificationStore()
 
 const nextTask = computed(() => store.tasks.find(task => !task.done) ?? null)
 const cleanNextTitle = computed(() => store.nextAction.title.replace(/^下一步：/, ''))
+const xpProgressPercent = computed(() => (gamification.stats.totalXP % 100) / 100 * 100)
 const summaryItems = computed(() => [
   { label: '当前分数', value: store.predictedScores.overall.toFixed(1), detail: '当前预测' },
   { label: '目标分数', value: store.targetScore.toFixed(1), detail: '目标分数' },
   { label: '剩余天数', value: `${store.daysUntilExam}`, detail: '距考试' },
-  { label: '连续学习', value: `${store.streak} 天`, detail: '连续学习' },
+  { label: '连续学习', value: `${gamification.stats.currentStreak} 天`, detail: '连续学习' },
 ])
 </script>
 

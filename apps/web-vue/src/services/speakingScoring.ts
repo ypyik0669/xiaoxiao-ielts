@@ -3,6 +3,8 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { blobToBase64, convertBlobToWav } from '@/services/audioEncoding'
 import type { SpeakingRubricResult } from '@/types'
 
+const INCOMPLETE_RESULT_MESSAGE = 'AI 口语评分返回结果不完整。'
+
 interface SpeakingScoreInput {
   blob: Blob
   durationSec: number
@@ -55,14 +57,19 @@ export async function scoreSpeakingWithAI(input: SpeakingScoreInput): Promise<Sp
     throw new Error(message)
   }
 
+  if (!isSpeakingRubricResult(data)) {
+    console.warn('[speaking-ai] request:error', { requestId, message: INCOMPLETE_RESULT_MESSAGE })
+    throw new Error(INCOMPLETE_RESULT_MESSAGE)
+  }
+
   console.info('[speaking-ai] request:success', {
     requestId,
-    provider: (data as SpeakingRubricResult).provider,
-    model: (data as SpeakingRubricResult).model,
+    provider: data.provider,
+    model: data.model,
   })
 
   return {
-    ...(data as SpeakingRubricResult),
+    ...data,
     source: 'ai',
   }
 }
@@ -80,4 +87,44 @@ async function readFunctionError(error: unknown) {
   }
 
   return error instanceof Error ? error.message : 'AI 口语评分失败。'
+}
+
+function isSpeakingRubricResult(data: unknown): data is SpeakingRubricResult {
+  if (!isRecord(data)) return false
+
+  return (
+    isRubricDimension(data.FC) &&
+    isRubricDimension(data.LR) &&
+    isRubricDimension(data.GRA) &&
+    isRubricDimension(data.P) &&
+    isNumber(data.predictedScore) &&
+    typeof data.topPriority === 'string' &&
+    typeof data.transcript === 'string' &&
+    Array.isArray(data.fillerWords) &&
+    data.fillerWords.every(isFillerWord) &&
+    isNumber(data.pauseCount) &&
+    isNumber(data.repeatRatio)
+  )
+}
+
+function isRubricDimension(data: unknown) {
+  return (
+    isRecord(data) &&
+    isNumber(data.score) &&
+    Array.isArray(data.tags) &&
+    data.tags.every((tag) => typeof tag === 'string') &&
+    typeof data.suggestion === 'string'
+  )
+}
+
+function isFillerWord(data: unknown) {
+  return isRecord(data) && typeof data.word === 'string' && isNumber(data.count)
+}
+
+function isRecord(data: unknown): data is Record<string, unknown> {
+  return typeof data === 'object' && data !== null
+}
+
+function isNumber(data: unknown) {
+  return typeof data === 'number' && Number.isFinite(data)
 }

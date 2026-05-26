@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { WritingPrompt } from '@/stores/writing'
 
 const props = defineProps<{
@@ -31,6 +31,13 @@ const typeLabel = computed(() =>
 )
 
 const checks = ref(props.prompt.checkpoints.map(() => false))
+
+watch(
+  () => props.prompt.id,
+  () => {
+    checks.value = props.prompt.checkpoints.map(() => false)
+  }
+)
 </script>
 
 <style scoped>

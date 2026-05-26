@@ -5,7 +5,17 @@
       <span>{{ currentIdx + 1 }} / {{ total }} · {{ progress }}%</span>
     </div>
 
-    <div class="flashcard" :class="{ flipped: isFlipped }" @click="!isFlipped ? $emit('flip') : null">
+    <div
+      class="flashcard"
+      :class="{ flipped: isFlipped }"
+      role="button"
+      :tabindex="isFlipped ? -1 : 0"
+      :aria-label="isFlipped ? '答案已显示' : '翻开闪卡查看答案'"
+      :aria-disabled="isFlipped"
+      @click="handleFlipRequest"
+      @keydown.enter.prevent="handleFlipRequest"
+      @keydown.space.prevent="handleFlipRequest"
+    >
       <div class="card-inner">
         <div class="card-face card-front">
           <div class="card-skill-tags">
@@ -66,7 +76,7 @@ const props = defineProps<{
   sessionComplete: boolean
 }>()
 
-defineEmits<{ flip: []; rate: [rating: 0 | 1 | 2]; reset: [] }>()
+const emit = defineEmits<{ flip: []; rate: [rating: 0 | 1 | 2]; reset: [] }>()
 
 const modeLabel = computed(() => {
   if (!props.card) return ''
@@ -81,6 +91,11 @@ const clozeText = computed(() => {
 
 function skillLabel(k: string): string {
   return SKILL_LABELS[k as SkillKey] ?? k
+}
+
+function handleFlipRequest() {
+  if (props.isFlipped) return
+  emit('flip')
 }
 </script>
 
@@ -114,6 +129,14 @@ function skillLabel(k: string): string {
 
 .flashcard.flipped {
   cursor: default;
+}
+
+.flashcard:focus-visible {
+  outline: none;
+}
+
+.flashcard:focus-visible .card-face {
+  box-shadow: var(--focus-ring);
 }
 
 .card-inner {

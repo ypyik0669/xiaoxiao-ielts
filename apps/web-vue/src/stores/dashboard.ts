@@ -27,30 +27,20 @@ const ERROR_LOGS_STORAGE_KEY = 'ielts.private.errorLogs'
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const today = ref(todayIso())
-  const privateProfile = ref<PrivateStudyProfile>(loadPrivateProfile())
-  const tasks = ref<Task[]>(loadTodayTasks(privateProfile.value, today.value))
+  const cloudUserId = ref<string | null>(null)
+  const privateProfile = ref<PrivateStudyProfile>(loadPrivateProfile(cloudUserId.value))
+  const tasks = ref<Task[]>(loadTodayTasks(privateProfile.value, today.value, cloudUserId.value))
+  const syncError = ref<string | null>(null)
 
   const predictedScores = computed<SkillScores>(() =>
     bandToSkillScores(privateProfile.value.currentBand)
   )
 
-  const streak = ref(7)
-  const weeklyXP = ref(320)
-  const maxWeeklyXP = ref(500)
   const targetScore = computed(() => privateProfile.value.targetBand)
   const targetDate = computed(() => privateProfile.value.examDate)
   const currentWeek = computed(() => getCurrentPlanWeek(today.value, targetDate.value))
 
-  const recentErrors = ref<ErrorLog[]>(loadRecentErrors())
-
-  const coachNotes = ref<CoachNote[]>([
-    {
-      id: 'c1',
-      coachName: '私人陪练计划',
-      note: '今天先完成听力和阅读的计时任务，晚上只做轻量复盘，保证能持续。',
-      createdAt: today.value,
-    },
-  ])
+  const recentErrors = ref<ErrorLog[]>(loadRecentErrors(cloudUserId.value))
 
   const completedCount = computed(() => tasks.value.filter(t => t.done).length)
   const totalCount = computed(() => tasks.value.length)
@@ -88,6 +78,15 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   })
 
+  const coachNotes = computed<CoachNote[]>(() => [
+    {
+      id: `coach-${today.value}`,
+      coachName: '私人陪练计划',
+      note: nextAction.value.description,
+      createdAt: today.value,
+    },
+  ])
+
   function toggleTask(id: number) {
     const task = tasks.value.find(t => t.id === id)
     if (!task) return
@@ -95,36 +94,47 @@ export const useDashboardStore = defineStore('dashboard', () => {
     saveDailyProgress()
   }
 
-  function savePrivateProfile(profile: Partial<PrivateStudyProfile>) {
+  async function savePrivateProfile(profile: Partial<PrivateStudyProfile>) {
     privateProfile.value = normalizeProfile(profile)
-    writeStorage(PRIVATE_PROFILE_STORAGE_KEY, privateProfile.value)
+    writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, cloudUserId.value), privateProfile.value)
     refreshTodayTasks()
+    if (!cloudUserId.value) return
+    try {
+      await savePrivateProfileToCloud(privateProfile.value, cloudUserId.value)
+    } catch (error) {
+      recordSyncError(error)
+      throw error
+    }
   }
 
-  function resetPrivateProfile() {
-    savePrivateProfile(DEFAULT_PRIVATE_PROFILE)
+  async function resetPrivateProfile() {
+    await savePrivateProfile(DEFAULT_PRIVATE_PROFILE)
   }
 
   function refreshTodayTasks() {
     today.value = todayIso()
-    tasks.value = loadTodayTasks(privateProfile.value, today.value)
+    tasks.value = loadTodayTasks(privateProfile.value, today.value, cloudUserId.value)
   }
 
   function addRecentError(error: ErrorLog) {
     const existingIndex = recentErrors.value.findIndex(e => e.id === error.id)
     if (existingIndex >= 0) {
       recentErrors.value[existingIndex] = error
+      saveRecentErrors(recentErrors.value, cloudUserId.value)
+      saveErrorToActiveCloud(error)
       return
     }
     recentErrors.value.unshift(error)
-    saveRecentErrors(recentErrors.value)
+    saveRecentErrors(recentErrors.value, cloudUserId.value)
+    saveErrorToActiveCloud(error)
   }
 
   function resolveRecentError(id: string) {
     const existing = recentErrors.value.find(error => error.id === id)
     if (!existing) return null
     existing.resolved = true
-    saveRecentErrors(recentErrors.value)
+    saveRecentErrors(recentErrors.value, cloudUserId.value)
+    saveErrorToActiveCloud(existing)
     return existing
   }
 
@@ -133,28 +143,39 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 
   async function syncFromCloud(userId: string) {
-    const [cloudProfile, cloudProgress, cloudErrors] = await Promise.all([
-      fetchPrivateProfile(userId),
-      fetchDailyProgress(userId, today.value),
-      fetchErrorLogs(userId),
-    ])
+    cloudUserId.value = userId
+    syncError.value = null
+    try {
+      const [cloudProfile, cloudProgress, cloudErrors] = await Promise.all([
+        fetchPrivateProfile(userId),
+        fetchDailyProgress(userId, today.value),
+        fetchErrorLogs(userId),
+      ])
 
-    if (cloudProfile) {
-      privateProfile.value = normalizeProfile(cloudProfile)
-      writeStorage(PRIVATE_PROFILE_STORAGE_KEY, privateProfile.value)
+      if (cloudUserId.value !== userId) return
+
+      if (cloudProfile) {
+        privateProfile.value = normalizeProfile(cloudProfile)
+        writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, userId), privateProfile.value)
+      }
+
+      const generated = generateDailyTasks(privateProfile.value, today.value)
+      tasks.value = cloudProgress ? mergeTaskProgress(generated, cloudProgress) : generated
+      if (cloudProgress) {
+        writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId), cloudProgress)
+      }
+
+      recentErrors.value = cloudErrors
+      saveRecentErrors(recentErrors.value, userId)
+    } catch (error) {
+      if (cloudUserId.value !== userId) return
+      recordSyncError(error)
+      throw error
     }
-
-    const generated = generateDailyTasks(privateProfile.value, today.value)
-    tasks.value = cloudProgress ? mergeTaskProgress(generated, cloudProgress) : generated
-    if (cloudProgress) {
-      writeStorage(DAILY_PROGRESS_STORAGE_KEY, cloudProgress)
-    }
-
-    recentErrors.value = cloudErrors
-    saveRecentErrors(recentErrors.value)
   }
 
   async function pushToCloud(userId: string) {
+    cloudUserId.value = userId
     await Promise.all([
       savePrivateProfileToCloud(privateProfile.value, userId),
       saveDailyProgressToCloud({
@@ -166,20 +187,43 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 
   function saveDailyProgress() {
-    writeStorage(DAILY_PROGRESS_STORAGE_KEY, {
+    const progress = {
       date: today.value,
       doneTaskIds: tasks.value.filter(task => task.done).map(task => task.id),
-    } satisfies DailyTaskProgress)
+    } satisfies DailyTaskProgress
+    writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, cloudUserId.value), progress)
+    saveDailyProgressToActiveCloud(progress)
+  }
+
+  function connectCloudUser(userId: string | null) {
+    cloudUserId.value = userId
+    syncError.value = null
+    privateProfile.value = loadPrivateProfile(userId)
+    today.value = todayIso()
+    tasks.value = loadTodayTasks(privateProfile.value, today.value, userId)
+    recentErrors.value = loadRecentErrors(userId)
+  }
+
+  function saveDailyProgressToActiveCloud(progress: DailyTaskProgress) {
+    if (!cloudUserId.value) return
+    saveDailyProgressToCloud(progress, cloudUserId.value).catch(recordSyncError)
+  }
+
+  function saveErrorToActiveCloud(error: ErrorLog) {
+    if (!cloudUserId.value) return
+    saveErrorLogToCloud(error, cloudUserId.value).catch(recordSyncError)
+  }
+
+  function recordSyncError(error: unknown) {
+    syncError.value = error instanceof Error ? error.message : 'Dashboard cloud sync failed.'
   }
 
   return {
     today,
     privateProfile,
     tasks,
+    syncError,
     predictedScores,
-    streak,
-    weeklyXP,
-    maxWeeklyXP,
     targetScore,
     targetDate,
     currentWeek,
@@ -194,6 +238,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     savePrivateProfile,
     resetPrivateProfile,
     refreshTodayTasks,
+    connectCloudUser,
     syncFromCloud,
     pushToCloud,
     addRecentError,
@@ -202,23 +247,23 @@ export const useDashboardStore = defineStore('dashboard', () => {
   }
 })
 
-function loadPrivateProfile(): PrivateStudyProfile {
-  const saved = readStorage<PrivateStudyProfile>(PRIVATE_PROFILE_STORAGE_KEY)
+function loadPrivateProfile(userId: string | null): PrivateStudyProfile {
+  const saved = readStorage<PrivateStudyProfile>(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, userId))
   return normalizeProfile(saved ?? DEFAULT_PRIVATE_PROFILE)
 }
 
-function loadTodayTasks(profile: PrivateStudyProfile, date: string): Task[] {
+function loadTodayTasks(profile: PrivateStudyProfile, date: string, userId: string | null): Task[] {
   const generated = generateDailyTasks(profile, date)
-  const progress = readStorage<DailyTaskProgress>(DAILY_PROGRESS_STORAGE_KEY)
+  const progress = readStorage<DailyTaskProgress>(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId))
   return progress ? mergeTaskProgress(generated, progress) : generated
 }
 
-function loadRecentErrors(): ErrorLog[] {
-  return readStorage<ErrorLog[]>(ERROR_LOGS_STORAGE_KEY) ?? []
+function loadRecentErrors(userId: string | null): ErrorLog[] {
+  return readStorage<ErrorLog[]>(scopedStorageKey(ERROR_LOGS_STORAGE_KEY, userId)) ?? []
 }
 
-function saveRecentErrors(errors: ErrorLog[]) {
-  writeStorage(ERROR_LOGS_STORAGE_KEY, errors)
+function saveRecentErrors(errors: ErrorLog[], userId: string | null) {
+  writeStorage(scopedStorageKey(ERROR_LOGS_STORAGE_KEY, userId), errors)
 }
 
 function bandToSkillScores(currentBand: number): SkillScores {
@@ -247,5 +292,13 @@ function readStorage<T>(key: string): T | null {
 
 function writeStorage(key: string, value: unknown) {
   if (typeof window === 'undefined') return
-  window.localStorage.setItem(key, JSON.stringify(value))
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Keep the in-memory study state usable when browser storage is unavailable.
+  }
+}
+
+function scopedStorageKey(key: string, userId: string | null) {
+  return `${key}:${userId ?? 'anonymous'}`
 }

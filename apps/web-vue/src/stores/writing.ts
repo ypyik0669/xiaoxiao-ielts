@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { RubricResult } from '@/types'
+import { XP_RULES } from '@/types'
 import { scoreWritingWithAI } from '@/services/scoring'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useAuthStore } from '@/stores/supabase-auth'
-import { saveErrorLog as saveErrorLogToCloud, saveWritingAttempt } from '@/services/dataService'
+import { logStudySession, saveErrorLog as saveErrorLogToCloud, saveWritingAttempt } from '@/services/dataService'
 import { writingPrompts } from '@/services/contentLibrary'
+import { todayIso } from '@/services/privateStudyPlan'
 
 export interface WritingPrompt {
   id: string
@@ -106,6 +108,7 @@ export const useWritingStore = defineStore('writing', () => {
         currentPrompt.value.type
       )
       await persistAttempt()
+      await recordStudySession('W', currentPrompt.value.timeLimitMin, XP_RULES.complete_draft1, `writing-draft1-${lastAttemptId.value}`)
       hasScored.value = true
       currentDraft.value = 'draft2'
     } catch (error) {
@@ -121,11 +124,11 @@ export const useWritingStore = defineStore('writing', () => {
     const auth = useAuthStore()
     const tag = rubricResult.value.topPriority.split('—')[0]?.trim() || '写作待改进'
     const error = {
-      id: `writing-${Date.now()}`,
+      id: crypto.randomUUID(),
       skill: 'W',
       tag,
       description: rubricResult.value.topPriority,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: todayIso(),
       resolved: false,
     } satisfies import('@/types').ErrorLog
 
@@ -135,6 +138,7 @@ export const useWritingStore = defineStore('writing', () => {
       try {
         await persistAttempt()
         await saveErrorLogToCloud(error, auth.user.id)
+        await recordStudySession('W', 5, XP_RULES.complete_error_log, `writing-error-${error.id}`)
       } catch (error) {
         console.warn('[writing-error-log] cloud-save:error', { error })
       }
@@ -182,6 +186,18 @@ export const useWritingStore = defineStore('writing', () => {
       })
     } catch (error) {
       console.warn('[writing-attempt] cloud-save:error', { error })
+    }
+  }
+
+  async function recordStudySession(skill: string, durationMin: number, xp: number, requestId: string) {
+    const auth = useAuthStore()
+    if (!auth.user) return
+    try {
+      await logStudySession(auth.user.id, skill, durationMin, xp, {
+        requestId,
+      })
+    } catch (error) {
+      console.warn('[writing-session] cloud-save:error', { error })
     }
   }
 })

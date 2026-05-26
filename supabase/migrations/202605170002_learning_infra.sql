@@ -1,5 +1,5 @@
 create table if not exists public.flashcards (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   front text not null,
   back text not null,
@@ -11,7 +11,8 @@ create table if not exists public.flashcards (
   ease_factor numeric(4, 2) not null default 2.50,
   review_count integer not null default 0 check (review_count >= 0),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
 );
 
 alter table public.writing_attempts

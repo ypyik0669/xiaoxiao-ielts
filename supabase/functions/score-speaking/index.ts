@@ -1,3 +1,11 @@
+import {
+  buildSpeakingExaminerInstructions,
+  calibrateSpeakingScore,
+  type ConfidenceLevel,
+  type LimitingFeature,
+  type ScoreRange,
+} from '../_shared/ieltsExaminer.ts'
+
 type RubricKey = 'FC' | 'LR' | 'GRA' | 'P'
 
 interface SpeakingPayload {
@@ -27,6 +35,11 @@ interface SpeakingRubricResult {
   fillerWords: { word: string; count: number }[]
   pauseCount: number
   repeatRatio: number
+  scoreRange: ScoreRange
+  confidence: ConfidenceLevel
+  limitingFeatures: LimitingFeature[]
+  rubricVersion: string
+  bandRationale?: string
   provider: 'gemini'
   model: string
 }
@@ -75,12 +88,13 @@ Deno.serve(async (request) => {
   try {
     const user = await requireSignedInUser(request)
     const payload = await readPayload(request)
-    await assertAiQuota(request, user.id, 'S')
+    const model = speakingGeminiModel()
+    await assertAiQuota(user.id, payload.requestId, 'S', 'gemini', model)
     const startedAt = Date.now()
 
     try {
       const result = await scoreWithGemini(payload)
-      await logAiRequest(request, {
+      await logAiRequest({
         userId: user.id,
         requestId: payload.requestId,
         skill: 'S',
@@ -91,12 +105,12 @@ Deno.serve(async (request) => {
       })
       return json(result)
     } catch (error) {
-      await logAiRequest(request, {
+      await logAiRequest({
         userId: user.id,
         requestId: payload.requestId,
         skill: 'S',
         provider: 'gemini',
-        model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
+        model: speakingGeminiModel(),
         status: 'error',
         latencyMs: Date.now() - startedAt,
         errorMessage: publicProviderMessage(error),
@@ -182,7 +196,7 @@ async function readPayload(request: Request): Promise<SpeakingPayload> {
 
 async function scoreWithGemini(payload: SpeakingPayload): Promise<SpeakingRubricResult> {
   const apiKey = Deno.env.get('GEMINI_API_KEY')?.trim()
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview'
+  const model = speakingGeminiModel()
 
   if (!apiKey) {
     throw new PublicError(500, 'Gemini is not configured.')
@@ -238,13 +252,15 @@ async function scoreWithGemini(payload: SpeakingPayload): Promise<SpeakingRubric
   )
 
   return {
-    ...parseResult(text),
+    ...parseResult(text, payload),
     provider: 'gemini',
     model,
   }
 }
 
 function buildPrompt(payload: SpeakingPayload) {
+  const examinerInstructions = buildSpeakingExaminerInstructions()
+
   return `
 你是严格但实用的 IELTS Speaking 考官。请只依据这段真实录音评分，不要臆造。
 按官方四项标准评分：
@@ -252,6 +268,9 @@ function buildPrompt(payload: SpeakingPayload) {
 - LR: Lexical Resource
 - GRA: Grammatical Range and Accuracy
 - P: Pronunciation
+
+官方考官校准规则：
+${examinerInstructions}
 
 要求：
 - 先转写真实语音，再评分。
@@ -261,6 +280,7 @@ function buildPrompt(payload: SpeakingPayload) {
 - 只输出 JSON，不要 markdown，不要额外解释。
 - Score conservatively using public IELTS speaking band-descriptor logic.
 - evidence 至少 2 条，必须对应转写、停顿、重复、语法或发音表现。
+- Include limitingFeatures, scoreRange, confidence, and bandRationale. If the answer is too short, mostly silent, memorised, off-prompt, or hard to understand from audio, cap the score conservatively.
 - nextDrills 给 3-5 个下一次练习动作，必须具体到可执行训练。
 
 考试信息：
@@ -277,6 +297,10 @@ function buildPrompt(payload: SpeakingPayload) {
   "GRA": {"score": 5.5, "tags": ["简单句稳定", "复杂句错误"], "suggestion": "优先修正主谓一致和从句结构。"},
   "P": {"score": 5.5, "tags": ["整体可理解", "重音语调单一"], "suggestion": "练习关键词重读和句末降调。"},
   "predictedScore": 5.5,
+  "scoreRange": {"low": 5.0, "high": 6.0},
+  "confidence": "medium",
+  "limitingFeatures": [{"code": "SHORT_RESPONSE", "label": "Short speaking response", "severity": "major", "maxBand": 5.5, "evidence": "Only 28 seconds of speech were submitted."}],
+  "bandRationale": "FC 和 P 限制总分，按四项表现保守预测 5.5。",
   "topPriority": "最优先减少找词停顿，让答案更连续。",
   "fillerWords": [{"word": "um", "count": 2}],
   "pauseCount": 4,
@@ -291,7 +315,7 @@ function buildPrompt(payload: SpeakingPayload) {
 `.trim()
 }
 
-function parseResult(text: unknown) {
+function parseResult(text: unknown, payload: SpeakingPayload) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Empty AI response.')
   const parsed = JSON.parse(extractJson(text))
   if (!isRecord(parsed)) throw new Error('AI response is not an object.')
@@ -303,9 +327,26 @@ function parseResult(text: unknown) {
   const LR = normalizeDimension(parsed.LR, 'LR')
   const GRA = normalizeDimension(parsed.GRA, 'GRA')
   const P = normalizeDimension(parsed.P, 'P')
-  const predictedScore = Number.isFinite(Number(parsed.predictedScore))
+  const requestedScore = Number.isFinite(Number(parsed.predictedScore))
     ? roundBand(Number(parsed.predictedScore))
     : roundBand((FC.score + LR.score + GRA.score + P.score) / 4)
+  const evidence = normalizeEvidence(parsed.evidence)
+  const calibration = calibrateSpeakingScore({
+    durationSec: payload.durationSec,
+    criterionScores: {
+      FC: FC.score,
+      LR: LR.score,
+      GRA: GRA.score,
+      P: P.score,
+    },
+    evidenceCount: evidence.length,
+    requestedScore,
+  })
+  const modelBandRationale = normalizeText(parsed.bandRationale).slice(0, 360)
+  const bandRationale = [
+    modelBandRationale,
+    `Calibration: ${calibration.bandRationale}`,
+  ].filter(Boolean).join(' ').slice(0, 720)
   const fillerWords = Array.isArray(parsed.fillerWords)
     ? parsed.fillerWords
         .filter(isRecord)
@@ -323,13 +364,18 @@ function parseResult(text: unknown) {
     LR,
     GRA,
     P,
-    predictedScore,
+    predictedScore: calibration.predictedScore,
+    scoreRange: calibration.scoreRange,
+    confidence: calibration.confidence,
+    limitingFeatures: calibration.limitingFeatures,
+    rubricVersion: calibration.rubricVersion,
+    bandRationale,
     topPriority: (normalizeText(parsed.topPriority) || '优先提升最影响理解的口语问题。').slice(0, 320),
     fillerWords,
     pauseCount: Math.max(0, Math.round(Number(parsed.pauseCount) || 0)),
     repeatRatio: clampRatio(Number(parsed.repeatRatio)),
     examinerSummary: normalizeText(parsed.examinerSummary).slice(0, 360),
-    evidence: normalizeEvidence(parsed.evidence),
+    evidence,
     nextDrills: normalizeStringArray(parsed.nextDrills).slice(0, 5),
   }
 }
@@ -443,111 +489,114 @@ async function providerHttpError(provider: string, response: Response) {
   return new PublicError(response.status >= 500 ? 502 : response.status, `${provider} HTTP ${response.status}`)
 }
 
-async function assertAiQuota(request: Request, userId: string, skill: 'W' | 'S') {
+async function assertAiQuota(
+  userId: string,
+  requestId: string,
+  skill: 'W' | 'S',
+  provider: string,
+  model: string
+) {
   const dailyLimit = readPositiveInt('AI_DAILY_LIMIT_PER_SKILL', defaultDailyLimit)
   const cooldownSeconds = readPositiveInt('AI_COOLDOWN_SECONDS', defaultCooldownSeconds)
-  const dayStart = new Date()
-  dayStart.setUTCHours(0, 0, 0, 0)
-  const cooldownStart = new Date(Date.now() - cooldownSeconds * 1000)
+  const { dayStart, dayEnd } = utcDayBounds()
+  const cooldownStart = new Date(Date.now() - cooldownSeconds * 1000).toISOString()
+  const response = await supabaseRpc('claim_ai_request', {
+    p_user_id: userId,
+    p_request_id: requestId,
+    p_skill: skill,
+    p_daily_limit: dailyLimit,
+    p_cooldown_start: cooldownStart,
+    p_day_start: dayStart,
+    p_day_end: dayEnd,
+    p_provider: provider,
+    p_model: model,
+  })
 
-  const todayLogs = await readAiLogs(request, userId, skill, dayStart.toISOString(), dailyLimit + 1)
-  if (todayLogs.length >= dailyLimit) {
-    await logAiRequest(request, {
-      userId,
-      requestId: crypto.randomUUID(),
-      skill,
-      provider: 'gemini',
-      model: Deno.env.get('GEMINI_MODEL') || 'gemini-3.1-pro-preview',
-      status: 'rate_limited',
-      errorMessage: `daily limit ${dailyLimit}`,
-    })
-    throw new PublicError(429, `今天 ${skill === 'W' ? '写作' : '口语'} AI 评分次数已达上限 ${dailyLimit} 次，明天再继续。`)
+  if (response.ok) return
+
+  const detail = await readRpcError(response)
+  if (detail.includes('AI_DUPLICATE_REQUEST_ID')) {
+    throw new PublicError(409, '这个请求已经处理过，请刷新结果或重新提交。')
   }
 
-  const recentLogs = await readAiLogs(request, userId, skill, cooldownStart.toISOString(), 1)
-  if (recentLogs.length > 0) {
+  if (detail.includes('AI_DAILY_LIMIT_REACHED')) {
+    throw new PublicError(429, `今天${skillLabel(skill)} AI 评分次数已达上限 ${dailyLimit} 次，明天再继续。`)
+  }
+
+  if (detail.includes('AI_COOLDOWN_ACTIVE')) {
     throw new PublicError(429, `AI 评分请求太频繁，请等待 ${cooldownSeconds} 秒后再试。`)
   }
+
+  console.warn(`[ai-quota] claim failed status=${response.status} detail=${detail}`)
+  throw new PublicError(503, 'AI 评分配额检查暂时不可用，请稍后再试。')
 }
 
-async function readAiLogs(
-  request: Request,
-  userId: string,
-  skill: 'W' | 'S',
-  sinceIso: string,
-  limit: number
-) {
-  const query = [
-    `user_id=eq.${encodeURIComponent(userId)}`,
-    `skill=eq.${skill}`,
-    `created_at=gte.${encodeURIComponent(sinceIso)}`,
-    'select=id,created_at',
-    'order=created_at.desc',
-    `limit=${limit}`,
-  ].join('&')
-  const response = await supabaseRest(request, `/rest/v1/ai_request_logs?${query}`)
-
-  if (!response.ok) {
-    console.warn(`[ai-quota] read failed status=${response.status}`)
-    return []
-  }
-
-  return await response.json()
-}
-
-async function logAiRequest(
-  request: Request,
-  entry: {
-    userId: string
-    requestId: string
-    skill: 'W' | 'S'
-    provider: string
-    model: string
-    status: 'started' | 'success' | 'error' | 'rate_limited'
-    latencyMs?: number
-    errorMessage?: string
-  }
-) {
-  const response = await supabaseRest(request, '/rest/v1/ai_request_logs', {
-    method: 'POST',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({
-      user_id: entry.userId,
-      request_id: entry.requestId,
-      skill: entry.skill,
-      provider: entry.provider,
-      model: entry.model,
-      status: entry.status,
-      latency_ms: entry.latencyMs ?? null,
-      error_message: entry.errorMessage ?? null,
-    }),
+async function logAiRequest(entry: {
+  userId: string
+  requestId: string
+  skill: 'W' | 'S'
+  provider: string
+  model: string
+  status: 'success' | 'error'
+  latencyMs?: number
+  errorMessage?: string
+}) {
+  const response = await supabaseRpc('finish_ai_request', {
+    p_user_id: entry.userId,
+    p_request_id: entry.requestId,
+    p_skill: entry.skill,
+    p_provider: entry.provider,
+    p_model: entry.model,
+    p_status: entry.status,
+    p_latency_ms: entry.latencyMs ?? null,
+    p_error_message: entry.errorMessage ?? null,
   })
 
   if (!response.ok) {
-    console.warn(`[ai-quota] log failed status=${response.status}`)
+    console.warn(`[ai-quota] finish failed status=${response.status} detail=${await readRpcError(response)}`)
   }
 }
 
-async function supabaseRest(request: Request, path: string, init: RequestInit = {}) {
+function supabaseRpc(functionName: string, payload: Record<string, unknown>) {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const authorization = request.headers.get('authorization') || ''
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
-  if (!supabaseUrl || !supabaseAnonKey || !authorization) {
-    return new Response(null, { status: 503 })
+  if (!supabaseUrl || !serviceRoleKey) {
+    return new Response(JSON.stringify({ message: 'Missing Supabase service role configuration.' }), { status: 503 })
   }
 
-  const headers = new Headers(init.headers)
-  headers.set('apikey', supabaseAnonKey)
-  headers.set('authorization', authorization)
-  headers.set('Content-Type', 'application/json')
-
-  return fetch(`${supabaseUrl}${path}`, {
-    ...init,
-    headers,
+  return fetch(`${supabaseUrl}/rest/v1/rpc/${functionName}`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceRoleKey,
+      authorization: `Bearer ${serviceRoleKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
   })
 }
 
+async function readRpcError(response: Response) {
+  try {
+    const payload = await response.clone().json()
+    const parts = [payload?.message, payload?.details, payload?.hint].filter(Boolean)
+    return parts.join(' ')
+  } catch {
+    return await response.text().catch(() => '')
+  }
+}
+
+function utcDayBounds() {
+  const start = new Date()
+  start.setUTCHours(0, 0, 0, 0)
+  const end = new Date(start)
+  end.setUTCDate(end.getUTCDate() + 1)
+  return { dayStart: start.toISOString(), dayEnd: end.toISOString() }
+}
+
+function skillLabel(skill: 'W' | 'S') {
+  return skill === 'W' ? '写作' : '口语'
+}
 function readPositiveInt(name: string, fallback: number) {
   const value = Number(Deno.env.get(name))
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback
@@ -580,6 +629,10 @@ function normalizeText(value: unknown) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function speakingGeminiModel() {
+  return Deno.env.get('SPEAKING_GEMINI_MODEL') || Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash'
 }
 
 function json(body: unknown, status = 200) {

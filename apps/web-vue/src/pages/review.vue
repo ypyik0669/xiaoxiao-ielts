@@ -55,20 +55,18 @@
         </div>
         <div class="card">
           <h3 class="section-title">今日推荐复训</h3>
-          <div class="retrain-list">
-            <button class="retrain-item" @click="$router.push('/writing')">
-              <span class="status-pill warning">High</span>
-              <span>写作：重写主体段二</span>
-            </button>
-            <button class="retrain-item" @click="$router.push('/speaking')">
-              <span class="status-pill warning">High</span>
-              <span>口语：减少 filler 词重录</span>
-            </button>
-            <button class="retrain-item" @click="$router.push('/reading')">
-              <span class="status-pill">Mid</span>
-              <span>阅读：Not Given 题型</span>
+          <div v-if="recommendedRetrains.length" class="retrain-list">
+            <button
+              v-for="item in recommendedRetrains"
+              :key="item.id"
+              class="retrain-item"
+              @click="router.push(item.route)"
+            >
+              <span class="status-pill" :class="{ warning: item.priority === 'High' }">{{ item.priority }}</span>
+              <span>{{ item.label }}</span>
             </button>
           </div>
+          <p v-else class="rail-empty">当前没有待复训项目。</p>
         </div>
       </aside>
     </div>
@@ -77,6 +75,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import type { ErrorLog, SkillKey } from '@/types'
 import { SKILL_LABELS } from '@/types'
 import { useDashboardStore } from '@/stores/dashboard'
@@ -87,16 +86,28 @@ import { getTopErrorTags, getVisibleErrors } from '@/services/errorLogAnalytics'
 const activeFilter = ref('全部')
 const dashboard = useDashboardStore()
 const auth = useAuthStore()
+const router = useRouter()
 const filters = ['全部', '听力', '阅读', '写作', '口语']
 const filteredErrors = computed(() => getVisibleErrors(dashboard.recentErrors, activeFilter.value))
 const topTags = computed(() => getTopErrorTags(dashboard.recentErrors))
+const retrainRoutes: Record<SkillKey, string> = { L: '/listening', R: '/reading', W: '/writing', S: '/speaking' }
+const recommendedRetrains = computed(() => (
+  getVisibleErrors(dashboard.recentErrors, '全部')
+    .filter(error => !error.resolved)
+    .slice(0, 3)
+    .map((error, index) => ({
+      id: error.id,
+      label: `${skillLabel(error.skill)}：${error.tag}`,
+      route: retrainRoutes[error.skill],
+      priority: index < 2 ? 'High' : 'Mid',
+    }))
+))
 function skillLabel(s: SkillKey): string { return SKILL_LABELS[s] }
 function skillPillClass(s: SkillKey): string {
   return ({ L: 'skill-L', R: 'skill-R', W: 'skill-W', S: 'skill-S' } as Record<SkillKey, string>)[s]
 }
 function retrain(err: ErrorLog) {
-  const routes: Record<SkillKey, string> = { L: '/listening', R: '/reading', W: '/writing', S: '/speaking' }
-  window.open(routes[err.skill], '_self')
+  router.push(retrainRoutes[err.skill])
 }
 async function resolve(id: string) {
   const error = dashboard.resolveRecentError(id)
@@ -251,6 +262,12 @@ async function resolve(id: string) {
   border-color: rgba(124, 140, 255, 0.24);
   background: rgba(124, 140, 255, 0.08);
   color: var(--text-primary);
+}
+
+.rail-empty {
+  margin-top: 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 @media (max-width: 1024px) {

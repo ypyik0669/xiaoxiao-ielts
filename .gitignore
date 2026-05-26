@@ -5,3 +5,6 @@ dist/
 .env.*.local
 .DS_Store
 *.log
+.tools/
+apps/web-vue/test-results/
+apps/web-vue/playwright-report/

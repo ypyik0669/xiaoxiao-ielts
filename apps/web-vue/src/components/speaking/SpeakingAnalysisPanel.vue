@@ -13,9 +13,28 @@
       <span class="band-pill">{{ rubric.predictedScore.toFixed(1) }}</span>
     </div>
 
-    <div v-if="rubric.examinerSummary" class="speaking-summary">
+    <div v-if="rubric.examinerSummary || rubric.bandRationale" class="speaking-summary">
       <strong>考官判断</strong>
       <p>{{ rubric.examinerSummary }}</p>
+      <p v-if="rubric.bandRationale">{{ rubric.bandRationale }}</p>
+    </div>
+
+    <div v-if="rubric.scoreRange || rubric.confidence" class="rubric-calibration">
+      <span v-if="rubric.scoreRange">可信区间 {{ rubric.scoreRange.low.toFixed(1) }}-{{ rubric.scoreRange.high.toFixed(1) }}</span>
+      <span v-if="rubric.confidence">置信度 {{ confidenceText[rubric.confidence] }}</span>
+    </div>
+
+    <div v-if="rubric.limitingFeatures?.length" class="limiting-features">
+      <strong>限制项</strong>
+      <div
+        v-for="feature in rubric.limitingFeatures"
+        :key="feature.code"
+        class="limiting-feature"
+        :class="`severity-${feature.severity}`"
+      >
+        <span>{{ feature.label }}</span>
+        <small>最高建议 {{ feature.maxBand.toFixed(1) }} · {{ feature.evidence }}</small>
+      </div>
     </div>
 
     <div class="analysis-grid">
@@ -51,12 +70,12 @@
       <div v-for="dim in rubricDimensions" :key="dim.key" class="rubric-row">
         <div class="rubric-row-head">
           <span>{{ dim.label }}</span>
-          <strong>{{ (rubric as any)[dim.key].score.toFixed(1) }}</strong>
+          <strong>{{ rubric[dim.key].score.toFixed(1) }}</strong>
         </div>
         <div class="rubric-tags">
-          <span v-for="tag in (rubric as any)[dim.key].tags" :key="tag">{{ tag }}</span>
+          <span v-for="tag in rubric[dim.key].tags" :key="tag">{{ tag }}</span>
         </div>
-        <p>{{ (rubric as any)[dim.key].suggestion }}</p>
+        <p>{{ rubric[dim.key].suggestion }}</p>
       </div>
     </div>
 
@@ -95,6 +114,8 @@
 import { computed } from 'vue'
 import type { SpeakingAnalysis, SpeakingRubricResult } from '@/types'
 
+type SpeakingRubricKey = 'FC' | 'LR' | 'GRA' | 'P'
+
 const props = defineProps<{
   analysis: SpeakingAnalysis | null
   rubric: SpeakingRubricResult | null
@@ -106,12 +127,18 @@ const props = defineProps<{
 
 defineEmits<{ retake: [] }>()
 
-const rubricDimensions = [
+const rubricDimensions: { key: SpeakingRubricKey; label: string }[] = [
   { key: 'FC', label: '流利度与连贯性 FC' },
   { key: 'LR', label: '词汇资源 LR' },
   { key: 'GRA', label: '语法范围与准确性 GRA' },
   { key: 'P', label: '发音 P' },
 ]
+
+const confidenceText = {
+  low: '低',
+  medium: '中',
+  high: '高',
+}
 
 const wpmStatus = computed(() => {
   if (!props.analysis) return ''
@@ -181,6 +208,20 @@ function formatTime(sec: number) {
   color: var(--success);
   font-size: 0.8125rem;
   font-weight: 700;
+}
+
+.rubric-calibration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rubric-calibration span {
+  padding: 0.32rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
 }
 
 .analysis-grid {
@@ -301,6 +342,7 @@ function formatTime(sec: number) {
 }
 
 .speaking-summary,
+.limiting-features,
 .speaking-evidence,
 .speaking-drills {
   padding: 0.9rem;
@@ -310,6 +352,7 @@ function formatTime(sec: number) {
 }
 
 .speaking-summary strong,
+.limiting-features strong,
 .speaking-evidence strong,
 .speaking-drills strong {
   color: var(--text-primary);
@@ -322,6 +365,30 @@ function formatTime(sec: number) {
   font-size: 0.875rem;
   line-height: 1.55;
 }
+
+.limiting-feature {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.65rem;
+  padding-left: 0.65rem;
+  border-left: 3px solid var(--border-subtle);
+}
+
+.limiting-feature span {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.limiting-feature small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.severity-warning { border-left-color: var(--primary); }
+.severity-major { border-left-color: var(--warning); }
+.severity-critical { border-left-color: var(--danger); }
 
 .evidence-item {
   display: grid;

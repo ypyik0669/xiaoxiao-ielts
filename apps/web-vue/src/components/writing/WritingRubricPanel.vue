@@ -4,7 +4,7 @@
       <span class="loading-dot"></span>
       <strong>{{ scoringStage }}</strong>
     </div>
-    <p>已等待 {{ elapsedSeconds }} 秒，优先使用 Gemini 评分。</p>
+    <p>已等待 {{ elapsedSeconds }} 秒，正在请求 AI 写作评分。</p>
     <div class="loading-steps">
       <span :class="{ active: elapsedSeconds >= 0 }">读取作文</span>
       <span :class="{ active: elapsedSeconds >= 4 }">核对四项标准</span>
@@ -31,6 +31,24 @@
       <span>预测写作分</span>
     </div>
 
+    <div v-if="rubric.scoreRange || rubric.confidence" class="rubric-calibration">
+      <span v-if="rubric.scoreRange">可信区间 {{ rubric.scoreRange.low.toFixed(1) }}-{{ rubric.scoreRange.high.toFixed(1) }}</span>
+      <span v-if="rubric.confidence">置信度 {{ confidenceText[rubric.confidence] }}</span>
+    </div>
+
+    <div v-if="rubric.limitingFeatures?.length" class="limiting-features">
+      <strong>限制项</strong>
+      <div
+        v-for="feature in rubric.limitingFeatures"
+        :key="feature.code"
+        class="limiting-feature"
+        :class="`severity-${feature.severity}`"
+      >
+        <span>{{ feature.label }}</span>
+        <small>最高建议 {{ feature.maxBand.toFixed(1) }} · {{ feature.evidence }}</small>
+      </div>
+    </div>
+
     <div v-if="rubric.examinerSummary || rubric.bandRationale" class="examiner-note">
       <strong>考官判断</strong>
       <p v-if="rubric.examinerSummary">{{ rubric.examinerSummary }}</p>
@@ -40,20 +58,20 @@
     <div v-for="dim in dimensions" :key="dim.key" class="rubric-dim">
       <div class="dim-header">
         <span>{{ dim.label }}</span>
-        <strong>{{ (rubric as any)[dim.key].score.toFixed(1) }}</strong>
+        <strong>{{ rubric[dim.key].score.toFixed(1) }}</strong>
       </div>
       <div class="dim-bar-track">
         <div
           class="dim-bar-fill"
-          :style="{ width: ((rubric as any)[dim.key].score / 9) * 100 + '%', background: dim.color }"
+          :style="{ width: (rubric[dim.key].score / 9) * 100 + '%', background: dim.color }"
         ></div>
       </div>
       <div class="dim-tags">
-        <span v-for="tag in (rubric as any)[dim.key].tags" :key="tag" class="dim-tag">
+        <span v-for="tag in rubric[dim.key].tags" :key="tag" class="dim-tag">
           {{ tag }}
         </span>
       </div>
-      <p class="dim-suggestion">{{ (rubric as any)[dim.key].suggestion }}</p>
+      <p class="dim-suggestion">{{ rubric[dim.key].suggestion }}</p>
     </div>
 
     <div class="rubric-priority">
@@ -92,6 +110,8 @@
 <script setup lang="ts">
 import type { RubricResult } from '@/types'
 
+type WritingRubricKey = 'TR' | 'CC' | 'LR' | 'GRA'
+
 withDefaults(defineProps<{
   rubric: RubricResult | null
   isScoring?: boolean
@@ -108,7 +128,7 @@ defineEmits<{
 }>()
 
 const dimensions: {
-  key: string
+  key: WritingRubricKey
   label: string
   color: string
 }[] = [
@@ -117,6 +137,12 @@ const dimensions: {
   { key: 'LR', label: '词汇资源 LR', color: 'var(--writing)' },
   { key: 'GRA', label: '语法范围 GRA', color: 'var(--speaking)' },
 ]
+
+const confidenceText = {
+  low: '低',
+  medium: '中',
+  high: '高',
+}
 </script>
 
 <style scoped>
@@ -235,6 +261,20 @@ const dimensions: {
   font-size: 0.875rem;
 }
 
+.rubric-calibration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rubric-calibration span {
+  padding: 0.32rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
 .rubric-dim {
   padding: 0.85rem 0;
   border-bottom: 1px solid var(--border-subtle);
@@ -317,6 +357,7 @@ const dimensions: {
 }
 
 .examiner-note,
+.limiting-features,
 .rubric-evidence,
 .rewrite-plan {
   padding: 0.9rem;
@@ -326,11 +367,36 @@ const dimensions: {
 }
 
 .examiner-note strong,
+.limiting-features strong,
 .rubric-evidence strong,
 .rewrite-plan strong {
   color: var(--text-primary);
   font-size: 0.875rem;
 }
+
+.limiting-feature {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.65rem;
+  padding-left: 0.65rem;
+  border-left: 3px solid var(--border-subtle);
+}
+
+.limiting-feature span {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.limiting-feature small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.severity-warning { border-left-color: var(--primary); }
+.severity-major { border-left-color: var(--warning); }
+.severity-critical { border-left-color: var(--danger); }
 
 .examiner-note p {
   margin-top: 0.45rem;

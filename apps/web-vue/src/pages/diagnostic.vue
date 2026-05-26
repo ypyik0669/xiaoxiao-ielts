@@ -8,12 +8,12 @@
           诊断会覆盖听、读、写、说四项，输出当前能力画像、弱项优先级和接下来十周的训练重点。
         </p>
       </div>
-      <button class="btn" @click="startDiagnostic">开始诊断</button>
+      <button class="btn" @click="startDiagnostic">{{ diagnosticCtaLabel }}</button>
     </header>
 
     <section class="hero-panel diagnostic-hero">
       <div class="hero-copy">
-        <p class="hero-overline">约 35 分钟完成</p>
+        <p class="hero-overline">约 {{ totalDiagnosticMinutes }} 分钟完成</p>
         <h2>一份可以直接指导学习安排的私人诊断。</h2>
         <p>
           不只看总分。系统会把题型错误、写作四维、口语流利度和复盘优先级拆出来，避免每天不知道先练什么。
@@ -21,12 +21,12 @@
       </div>
       <div class="hero-summary">
         <div class="summary-row">
-          <span>目标区间</span>
-          <strong>6.5 - 7.0</strong>
+          <span>当前 → 目标</span>
+          <strong>{{ targetBandRange }}</strong>
         </div>
         <div class="summary-row">
           <span>训练周期</span>
-          <strong>10 周</strong>
+          <strong>{{ remainingPlanWeeks }} 周</strong>
         </div>
         <div class="summary-row">
           <span>完成后获得</span>
@@ -51,6 +51,31 @@
       </article>
     </section>
 
+    <section v-if="diagnosticStarted" class="card diagnostic-runner" aria-live="polite">
+      <div>
+        <span class="status-pill" :class="diagnosticComplete ? 'success' : 'primary'">
+          {{ diagnosticComplete ? '诊断完成' : '诊断进行中' }}
+        </span>
+        <h2 class="section-title">{{ diagnosticRunnerTitle }}</h2>
+        <p class="section-copy">{{ diagnosticRunnerCopy }}</p>
+      </div>
+      <div class="diagnostic-steps">
+        <div
+          v-for="(item, i) in diagnostics"
+          :key="item.skill"
+          class="diagnostic-step"
+          :class="{ active: !diagnosticComplete && currentDiagnostic === i, done: isDiagnosticStepDone(i) }"
+        >
+          <span>{{ i + 1 }}</span>
+          <strong>{{ item.skill }}</strong>
+        </div>
+      </div>
+      <div class="diagnostic-actions">
+        <button v-if="!diagnosticComplete" class="btn" @click="completeCurrentDiagnostic">完成当前项目</button>
+        <button v-else class="btn" @click="router.push('/plan')">查看学习计划</button>
+      </div>
+    </section>
+
     <section class="card result-preview">
       <div>
         <h2 class="section-title">完成后会得到什么</h2>
@@ -69,9 +94,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDashboardStore } from '@/stores/dashboard'
 
 const router = useRouter()
+const store = useDashboardStore()
+const diagnosticStarted = ref(false)
+const currentDiagnostic = ref(0)
+const diagnosticComplete = ref(false)
 
 const diagnostics = [
   { skill: '听力', description: '检查细节捕捉、同义替换识别和笔记节奏。', duration: '8 分钟', output: '题型错因', className: 'listening' },
@@ -80,8 +111,45 @@ const diagnostics = [
   { skill: '口语', description: '记录流利度、词汇、语法和发音上的真实弱点。', duration: '7 分钟', output: 'AI 评分', className: 'speaking' },
 ]
 
+const activeDiagnostic = computed(() => diagnostics[currentDiagnostic.value] ?? diagnostics[diagnostics.length - 1])
+const totalDiagnosticMinutes = computed(() => diagnostics.reduce((sum, item) => sum + parseInt(item.duration, 10), 0))
+const remainingPlanWeeks = computed(() => Math.max(1, 11 - store.currentWeek))
+const targetBandRange = computed(() => `${formatBand(store.privateProfile.currentBand)} → ${formatBand(store.targetScore)}`)
+const diagnosticCtaLabel = computed(() => {
+  if (diagnosticComplete.value) return '查看学习计划'
+  return diagnosticStarted.value ? '继续诊断' : '开始诊断'
+})
+const diagnosticRunnerTitle = computed(() => (
+  diagnosticComplete.value ? '诊断已完成' : `当前项目：${activeDiagnostic.value.skill}`
+))
+const diagnosticRunnerCopy = computed(() => (
+  diagnosticComplete.value
+    ? '四项诊断已完成，可以根据结果进入学习计划。'
+    : `请完成${activeDiagnostic.value.skill}项目，再进入下一项。`
+))
+
 function startDiagnostic() {
-  router.push('/plan')
+  if (diagnosticComplete.value) {
+    router.push('/plan')
+    return
+  }
+  diagnosticStarted.value = true
+}
+
+function completeCurrentDiagnostic() {
+  if (currentDiagnostic.value >= diagnostics.length - 1) {
+    diagnosticComplete.value = true
+    return
+  }
+  currentDiagnostic.value += 1
+}
+
+function isDiagnosticStepDone(index: number): boolean {
+  return diagnosticComplete.value || currentDiagnostic.value > index
+}
+
+function formatBand(value: number): string {
+  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2).replace(/0$/, '')
 }
 </script>
 
@@ -190,6 +258,50 @@ function startDiagnostic() {
   font-size: 0.875rem;
 }
 
+.diagnostic-runner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.diagnostic-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.diagnostic-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.diagnostic-step span {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.diagnostic-step.active {
+  border-color: rgba(124, 140, 255, 0.35);
+  background: rgba(124, 140, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.diagnostic-step.done {
+  color: var(--success);
+}
+
+.diagnostic-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .card-meta {
   margin-top: auto;
 }
@@ -225,10 +337,13 @@ function startDiagnostic() {
 
 @media (max-width: 900px) {
   .diagnostic-hero { grid-template-columns: 1fr; }
+  .diagnostic-runner { grid-template-columns: 1fr; }
+  .diagnostic-actions { justify-content: flex-start; }
 }
 
 @media (max-width: 768px) {
   .diagnostic-grid { grid-template-columns: 1fr; }
+  .diagnostic-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .result-preview {
     align-items: flex-start;
     flex-direction: column;

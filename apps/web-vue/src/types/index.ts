@@ -81,6 +81,21 @@ export interface RubricDimension {
   suggestion: string
 }
 
+export type ConfidenceLevel = 'low' | 'medium' | 'high'
+
+export interface ScoreRange {
+  low: number
+  high: number
+}
+
+export interface LimitingFeature {
+  code: string
+  label: string
+  severity: 'warning' | 'major' | 'critical'
+  maxBand: number
+  evidence: string
+}
+
 // Rubric 结果
 export interface RubricResult {
   TR: RubricDimension
@@ -88,6 +103,10 @@ export interface RubricResult {
   LR: RubricDimension
   GRA: RubricDimension
   predictedScore: number
+  scoreRange?: ScoreRange
+  confidence?: ConfidenceLevel
+  limitingFeatures?: LimitingFeature[]
+  rubricVersion?: string
   topPriority: string
   examinerSummary?: string
   bandRationale?: string
@@ -169,6 +188,11 @@ export interface SpeakingRubricResult {
   fillerWords: { word: string; count: number }[]
   pauseCount: number
   repeatRatio: number
+  scoreRange?: ScoreRange
+  confidence?: ConfidenceLevel
+  limitingFeatures?: LimitingFeature[]
+  rubricVersion?: string
+  bandRationale?: string
   examinerSummary?: string
   evidence?: {
     dimension: 'FC' | 'LR' | 'GRA' | 'P'

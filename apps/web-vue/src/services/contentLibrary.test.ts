@@ -3,6 +3,8 @@ import {
   getLibraryStats,
   getDailyContentBundle,
   librarySourceCollections,
+  pickByDate,
+  pickManyByDate,
   writingPrompts,
   speakingCueSets,
   readingPassages,
@@ -33,6 +35,23 @@ describe('content library', () => {
 
   it('selects the same daily bundle for the same date', () => {
     expect(getDailyContentBundle('2026-05-17')).toEqual(getDailyContentBundle('2026-05-17'))
+  })
+
+  it('returns a complete daily bundle with the expected content families', () => {
+    const bundle = getDailyContentBundle('2026-05-17')
+
+    expect(bundle.listening.id).toMatch(/^l-s-/)
+    expect(bundle.reading.id).toMatch(/^r-p-/)
+    expect(bundle.writingTask2.type).toBe('task2')
+    expect(bundle.writingTask1.type).toBe('task1')
+    expect(bundle.speaking.part).toBe(2)
+    expect(bundle.vocabulary).toHaveLength(20)
+    expect(bundle.vocabulary.every(item => item.id.startsWith('v-'))).toBe(true)
+  })
+
+  it('fails loudly when asked to pick from an empty content pool', () => {
+    expect(() => pickByDate([], '2026-05-17', 11)).toThrow('Cannot pick daily content from an empty pool.')
+    expect(() => pickManyByDate([], '2026-05-17', 20, 67)).toThrow('Cannot pick daily content from an empty pool.')
   })
 
   it('keeps unlicensed external sources as index-only entries', () => {

@@ -5,7 +5,7 @@ describe('AI scoring progress labels', () => {
   it('describes each writing scoring phase', () => {
     expect(getWritingScoringStage(0)).toContain('读取题目')
     expect(getWritingScoringStage(5)).toContain('四项标准')
-    expect(getWritingScoringStage(10)).toContain('Gemini')
+    expect(getWritingScoringStage(10)).toContain('分项评分')
     expect(getWritingScoringStage(18)).toContain('整理')
   })
 

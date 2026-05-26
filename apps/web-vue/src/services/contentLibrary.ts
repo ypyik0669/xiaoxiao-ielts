@@ -94,12 +94,20 @@ export function getDailyContentBundle(date: string) {
 }
 
 export function pickByDate<T>(items: T[], date: string, salt: number): T {
+  assertContentPool(items)
   return items[seed(date, salt) % items.length]
 }
 
 export function pickManyByDate<T>(items: T[], date: string, count: number, salt: number): T[] {
+  assertContentPool(items)
   const start = seed(date, salt) % items.length
   return Array.from({ length: count }, (_, index) => items[(start + index) % items.length])
+}
+
+function assertContentPool<T>(items: T[]): asserts items is [T, ...T[]] {
+  if (items.length === 0) {
+    throw new Error('Cannot pick daily content from an empty pool.')
+  }
 }
 
 function seed(date: string, salt: number) {

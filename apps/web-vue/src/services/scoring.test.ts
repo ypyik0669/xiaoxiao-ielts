@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const requestId = '00000000-0000-4000-8000-000000000456'
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   invoke: vi.fn(),
@@ -19,6 +20,7 @@ describe('scoreWritingWithAI', () => {
   beforeEach(() => {
     mocks.getSession.mockReset()
     mocks.invoke.mockReset()
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue(requestId)
   })
 
   it('requires login instead of returning a heuristic score', async () => {
@@ -31,10 +33,68 @@ describe('scoreWritingWithAI', () => {
 
   it('surfaces AI failures instead of returning a heuristic score', async () => {
     mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } })
-    mocks.invoke.mockResolvedValue({ data: null, error: new Error('Gemini unavailable') })
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error('AI provider unavailable') })
 
     await expect(
       scoreWritingWithAI('word '.repeat(250), 'Prompt', 'task2')
-    ).rejects.toThrow('Gemini unavailable')
+    ).rejects.toThrow('AI provider unavailable')
+  })
+
+  it('rejects empty AI responses before storing rubric state', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } })
+    mocks.invoke.mockResolvedValue({ data: null, error: null })
+
+    await expect(
+      scoreWritingWithAI('word '.repeat(250), 'Prompt', 'task2')
+    ).rejects.toThrow('AI writing scoring returned an incomplete result.')
+  })
+
+  it('rejects malformed AI rubric payloads', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } })
+    mocks.invoke.mockResolvedValue({ data: { predictedScore: 6.5, topPriority: 'Task response' }, error: null })
+
+    await expect(
+      scoreWritingWithAI('word '.repeat(250), 'Prompt', 'task2')
+    ).rejects.toThrow('AI writing scoring returned an incomplete result.')
+  })
+
+  it('returns valid AI rubric payloads with source metadata', async () => {
+    const result = makeRubricResult()
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } })
+    mocks.invoke.mockResolvedValue({ data: result, error: null })
+
+    await expect(
+      scoreWritingWithAI('word '.repeat(250), 'Prompt', 'task2')
+    ).resolves.toEqual({ ...result, source: 'ai' })
+    expect(mocks.invoke).toHaveBeenCalledWith('score-writing', {
+      body: {
+        essay: 'word '.repeat(250),
+        prompt: 'Prompt',
+        taskType: 'task2',
+        requestId,
+      },
+      timeout: 60000,
+    })
   })
 })
+
+function makeRubricResult() {
+  return {
+    TR: makeDimension(),
+    CC: makeDimension(),
+    LR: makeDimension(),
+    GRA: makeDimension(),
+    predictedScore: 6.5,
+    topPriority: 'Task response',
+    provider: 'deepseek' as const,
+    model: 'deepseek-test',
+  }
+}
+
+function makeDimension() {
+  return {
+    score: 6.5,
+    tags: ['clear'],
+    suggestion: 'Add more detail.',
+  }
+}

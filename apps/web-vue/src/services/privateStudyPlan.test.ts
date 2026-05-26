@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PRIVATE_PROFILE,
+  IELTS_BAND_OPTIONS,
+  formatProfileSummary,
   generateDailyTasks,
   getCurrentPlanWeek,
   mergeTaskProgress,
@@ -47,5 +49,22 @@ describe('private study plan', () => {
 
   it('formats dates using local calendar days', () => {
     expect(todayIso(new Date('2026-05-18T12:00:00'))).toBe('2026-05-18')
+  })
+
+  it('formats profile summary from real profile values', () => {
+    expect(formatProfileSummary({
+      ...DEFAULT_PRIVATE_PROFILE,
+      learnerName: '她',
+      currentBand: 5.25,
+      targetBand: 6.75,
+      examDate: '2026-08-01',
+    })).toBe('按她当前 5.25、目标 6.75、2026-08-01 考试来生成每天任务。')
+  })
+
+  it('offers the full IELTS quarter-band range used by the private profile', () => {
+    expect(IELTS_BAND_OPTIONS[0]).toBe(0)
+    expect(IELTS_BAND_OPTIONS).toContain(5.25)
+    expect(IELTS_BAND_OPTIONS).toContain(6.75)
+    expect(IELTS_BAND_OPTIONS.at(-1)).toBe(9)
   })
 })

@@ -14,8 +14,12 @@ describe('error log analytics', () => {
     expect(getVisibleErrors(logs, '全部')).toHaveLength(2)
   })
 
-  it('counts top tags from real logs only', () => {
-    expect(getTopErrorTags(logs)).toEqual([
+  it('counts top tags from unresolved logs by default', () => {
+    expect(getTopErrorTags(logs)).toEqual([{ tag: logs[0].tag, count: 2 }])
+  })
+
+  it('can include resolved logs in top tag counts', () => {
+    expect(getTopErrorTags(logs, { includeResolved: true })).toEqual([
       { tag: '论证展开不足', count: 2 },
       { tag: '停顿过长', count: 1 },
     ])

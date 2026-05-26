@@ -2,6 +2,8 @@ import type { RubricResult } from '@/types'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 
+const INCOMPLETE_RESULT_MESSAGE = 'AI writing scoring returned an incomplete result.'
+
 export async function scoreWritingWithAI(
   essay: string,
   prompt: string,
@@ -25,18 +27,18 @@ export async function scoreWritingWithAI(
         body: { essay, prompt, taskType, requestId },
         timeout: 60000,
       })
-      if (!error && data) {
+      if (!error && isRubricResult(data)) {
         console.info('[writing-ai] request:success', {
           requestId,
-          provider: (data as RubricResult).provider,
-          model: (data as RubricResult).model,
+          provider: data.provider,
+          model: data.model,
         })
         return {
-          ...(data as RubricResult),
+          ...data,
           source: 'ai',
         }
       }
-      const warning = error ? await readFunctionError(error) : 'AI scoring returned no result.'
+      const warning = error ? await readFunctionError(error) : INCOMPLETE_RESULT_MESSAGE
       console.warn('[writing-ai] request:error', { requestId, warning })
       throw new Error(warning)
     } catch (error) {
@@ -65,4 +67,35 @@ async function readFunctionError(error: unknown) {
   }
 
   return error instanceof Error ? error.message : 'AI scoring failed.'
+}
+
+function isRubricResult(data: unknown): data is RubricResult {
+  if (!isRecord(data)) return false
+
+  return (
+    isRubricDimension(data.TR) &&
+    isRubricDimension(data.CC) &&
+    isRubricDimension(data.LR) &&
+    isRubricDimension(data.GRA) &&
+    isNumber(data.predictedScore) &&
+    typeof data.topPriority === 'string'
+  )
+}
+
+function isRubricDimension(data: unknown) {
+  return (
+    isRecord(data) &&
+    isNumber(data.score) &&
+    Array.isArray(data.tags) &&
+    data.tags.every((tag) => typeof tag === 'string') &&
+    typeof data.suggestion === 'string'
+  )
+}
+
+function isRecord(data: unknown): data is Record<string, unknown> {
+  return typeof data === 'object' && data !== null
+}
+
+function isNumber(data: unknown) {
+  return typeof data === 'number' && Number.isFinite(data)
 }

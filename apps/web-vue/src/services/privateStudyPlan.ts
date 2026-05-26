@@ -19,6 +19,7 @@ export interface DailyTaskProgress {
 
 export const PRIVATE_PROFILE_STORAGE_KEY = 'ielts-bandboost-private-profile'
 export const DAILY_PROGRESS_STORAGE_KEY = 'ielts-bandboost-daily-progress'
+export const IELTS_BAND_OPTIONS = Array.from({ length: 37 }, (_, index) => index * 0.25)
 
 export const DEFAULT_PRIVATE_PROFILE: PrivateStudyProfile = {
   learnerName: '她',
@@ -36,6 +37,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export function todayIso(date = new Date()): string {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return localDate.toISOString().split('T')[0]
+}
+
+export function formatProfileSummary(profile: PrivateStudyProfile): string {
+  return `按${profile.learnerName}当前 ${formatBand(profile.currentBand)}、目标 ${formatBand(profile.targetBand)}、${profile.examDate} 考试来生成每天任务。`
 }
 
 export function normalizeProfile(profile: Partial<PrivateStudyProfile>): PrivateStudyProfile {
@@ -148,4 +153,8 @@ function parseDate(value: string): Date {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+function formatBand(value: number): string {
+  return Number.isInteger(value) ? value.toFixed(0) : String(value)
 }

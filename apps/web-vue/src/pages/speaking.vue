@@ -84,6 +84,7 @@ let mediaStream: MediaStream | null = null
 let audioChunks: Blob[] = []
 
 const scoringElapsedSeconds = ref(0)
+const isStoppingRecorder = ref(false)
 const speakingScoringStage = computed(() => getSpeakingScoringStage(scoringElapsedSeconds.value))
 
 function clearPrepInterval() {
@@ -158,7 +159,9 @@ async function handleStartPrep() {
 }
 
 async function handleStop() {
+  if (isStoppingRecorder.value) return
   if (!store.isRecording && !mediaRecorder) return
+  isStoppingRecorder.value = true
   clearRecordInterval()
   const blob = await stopMediaRecorder()
   store.stopRecording()
@@ -169,12 +172,14 @@ async function handleStop() {
   } finally {
     clearScoringInterval()
     disposeMediaStream()
+    isStoppingRecorder.value = false
   }
 }
 
 function handleRetake() {
   clearIntervals()
   disposeMediaStream()
+  isStoppingRecorder.value = false
   store.retake()
 }
 
@@ -212,6 +217,12 @@ function stopMediaRecorder() {
       audioChunks = []
       resolve(blob)
     }, { once: true })
+    if (recorder.state === 'inactive') {
+      mediaRecorder = null
+      audioChunks = []
+      resolve(new Blob())
+      return
+    }
     recorder.stop()
   })
 }
