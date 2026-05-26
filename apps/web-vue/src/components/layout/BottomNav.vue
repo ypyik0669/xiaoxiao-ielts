@@ -22,7 +22,7 @@ const mobileNav = [
   { to: '/library', icon: 'library', label: '题库' },
   { to: '/writing', icon: 'pen', label: '写作' },
   { to: '/speaking', icon: 'mic', label: '口语' },
-  { to: '/review', icon: 'review', label: '复盘' },
+  { to: '/profile', icon: 'user', label: '我的' },
 ]
 </script>
 

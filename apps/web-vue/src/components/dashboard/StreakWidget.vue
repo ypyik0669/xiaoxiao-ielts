@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 const props = defineProps<{
   days: number
   recoveryCards: number
+  repairAvailable?: boolean
 }>()
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
@@ -51,6 +53,9 @@ const isActive = (index: number): boolean => {
     <p v-if="recoveryCards > 0" class="streak-hint text-xs text-muted">
       还有 {{ recoveryCards }} 个恢复卡可用
     </p>
+    <RouterLink v-else-if="repairAvailable" class="repair-link" to="/streak-repair">
+      玩补签小游戏
+    </RouterLink>
     <p v-else class="streak-hint text-xs text-muted">
       今天完成学习记录后会更新连续天数
     </p>
@@ -124,5 +129,17 @@ const isActive = (index: number): boolean => {
 
 .streak-hint {
   text-align: center;
+}
+
+.repair-link {
+  display: flex;
+  justify-content: center;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(77, 186, 140, 0.28);
+  border-radius: var(--radius);
+  color: var(--success);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: rgba(77, 186, 140, 0.08);
 }
 </style>

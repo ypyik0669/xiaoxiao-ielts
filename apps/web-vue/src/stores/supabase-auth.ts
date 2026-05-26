@@ -1,13 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { supabase } from '@/lib/supabase'
+import { setAuthRememberPreference } from '@/services/authRemember'
 import type { Session, User } from '@supabase/supabase-js'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const isLoggedIn = ref(false)
   const loading = ref(false)
-  let initialized = false
+  const initialized = ref(false)
+  let subscriptionInitialized = false
+  let initializePromise: Promise<void> | null = null
 
   function configurationError() {
     return new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.')
@@ -34,25 +37,34 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function initialize() {
+    if (initializePromise) return initializePromise
+    initializePromise = initializeAuth()
+    return initializePromise
+  }
+
+  async function initializeAuth() {
     if (!supabase) {
       setAuthData({ user: null })
+      initialized.value = true
       return
     }
 
-    if (!initialized) {
+    if (!subscriptionInitialized) {
       supabase.auth.onAuthStateChange((_event, session: Session | null) => {
         setAuthData({ user: session?.user ?? null })
       })
-      initialized = true
+      subscriptionInitialized = true
     }
 
     await checkSession()
+    initialized.value = true
   }
 
-  async function signUp(email: string, password: string) {
+  async function signUp(email: string, password: string, options: { rememberMe?: boolean } = {}) {
     if (!supabase) return { data: null, error: configurationError() }
     loading.value = true
     try {
+      setAuthRememberPreference(Boolean(options.rememberMe), email)
       const { data, error } = await supabase.auth.signUp({ email, password })
       if (data.user) setAuthData({ user: data.user })
       return { data, error }
@@ -63,10 +75,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function signIn(email: string, password: string) {
+  async function signIn(email: string, password: string, options: { rememberMe?: boolean } = {}) {
     if (!supabase) return { data: null, error: configurationError() }
     loading.value = true
     try {
+      setAuthRememberPreference(Boolean(options.rememberMe), email)
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (data.user) setAuthData({ user: data.user })
       return { data, error }
@@ -88,5 +101,5 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn.value = false
   }
 
-  return { user, isLoggedIn, loading, initialize, checkSession, signUp, signIn, signOut }
+  return { user, isLoggedIn, loading, initialized, initialize, checkSession, signUp, signIn, signOut }
 })

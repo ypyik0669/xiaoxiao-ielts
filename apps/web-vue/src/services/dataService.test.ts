@@ -12,6 +12,8 @@ vi.mock('@/lib/supabase', () => ({
 import {
   fetchErrorLogs,
   fetchLearningStats,
+  recordRewardClaim,
+  recordStreakRepair,
   fetchMockResults,
   logStudySession,
   saveErrorLog,
@@ -227,6 +229,8 @@ describe('dataService cloud sync', () => {
         mock_test_count: 7,
         last_study_date: '2026-05-25',
         weekly_mock_completed: true,
+        claimed_reward_days: [5, 10],
+        repaired_dates: ['2026-05-24'],
       },
       error: null,
     })
@@ -241,5 +245,45 @@ describe('dataService cloud sync', () => {
     })
     expect(stats.totalXP).toBe(20)
     expect(stats.weeklyMockCompleted).toBe(true)
+    expect(stats.claimedRewardDays).toEqual([5, 10])
+    expect(stats.repairedDates).toEqual(['2026-05-24'])
+  })
+
+  it('records reward claims through an idempotent database RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'claim-1', error: null })
+    mocks.requireSupabase.mockReturnValue({ rpc })
+
+    await recordRewardClaim({
+      milestoneDay: 20,
+      amountYuan: 50,
+      studyDate: '2026-05-26',
+      requestId: 'reward-20',
+    })
+
+    expect(rpc).toHaveBeenCalledWith('record_reward_claim', {
+      p_milestone_day: 20,
+      p_amount_yuan: 50,
+      p_study_date: '2026-05-26',
+      p_request_id: 'reward-20',
+    })
+  })
+
+  it('records streak repair puzzle completions through an idempotent database RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'repair-1', error: null })
+    mocks.requireSupabase.mockReturnValue({ rpc })
+
+    await recordStreakRepair({
+      missedDate: '2026-05-25',
+      repairedAt: '2026-05-26',
+      score: 3,
+      requestId: 'repair-2026-05-25',
+    })
+
+    expect(rpc).toHaveBeenCalledWith('record_streak_repair', {
+      p_missed_date: '2026-05-25',
+      p_repaired_at: '2026-05-26',
+      p_score: 3,
+      p_request_id: 'repair-2026-05-25',
+    })
   })
 })

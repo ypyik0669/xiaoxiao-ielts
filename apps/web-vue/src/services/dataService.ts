@@ -16,6 +16,8 @@ export interface CloudLearningStats {
   lastStudyDate: string
   recoveryCards: number
   weeklyMockCompleted: boolean
+  claimedRewardDays: number[]
+  repairedDates: string[]
 }
 
 export interface MockTestResult {
@@ -33,6 +35,20 @@ interface StudySessionOptions {
 interface MockResultOptions {
   durationMin: number
   xpEarned: number
+  requestId?: string
+}
+
+interface RewardClaimInput {
+  milestoneDay: number
+  amountYuan: number
+  studyDate: string
+  requestId?: string
+}
+
+interface StreakRepairInput {
+  missedDate: string
+  repairedAt: string
+  score: number
   requestId?: string
 }
 
@@ -315,7 +331,37 @@ export async function fetchLearningStats(userId: string, today = todayIso()): Pr
     lastStudyDate: stats.last_study_date ?? '',
     recoveryCards: 0,
     weeklyMockCompleted: Boolean(stats.weekly_mock_completed),
+    claimedRewardDays: Array.isArray(stats.claimed_reward_days)
+      ? stats.claimed_reward_days.map(Number).filter(Number.isFinite)
+      : [],
+    repairedDates: Array.isArray(stats.repaired_dates)
+      ? stats.repaired_dates.filter((item): item is string => typeof item === 'string')
+      : [],
   }
+}
+
+export async function recordRewardClaim(input: RewardClaimInput) {
+  const client = requireSupabase()
+  const { data, error } = await client.rpc('record_reward_claim', {
+    p_milestone_day: input.milestoneDay,
+    p_amount_yuan: input.amountYuan,
+    p_study_date: input.studyDate,
+    p_request_id: input.requestId ?? crypto.randomUUID(),
+  })
+  if (error) throw error
+  return data as string
+}
+
+export async function recordStreakRepair(input: StreakRepairInput) {
+  const client = requireSupabase()
+  const { data, error } = await client.rpc('record_streak_repair', {
+    p_missed_date: input.missedDate,
+    p_repaired_at: input.repairedAt,
+    p_score: input.score,
+    p_request_id: input.requestId ?? crypto.randomUUID(),
+  })
+  if (error) throw error
+  return data as string
 }
 
 // ===== Helper =====
@@ -370,6 +416,8 @@ type DbLearningStats = {
   mock_test_count: number
   last_study_date: string | null
   weekly_mock_completed: boolean
+  claimed_reward_days: number[] | null
+  repaired_dates: string[] | null
 }
 
 function mapFlashcard(row: DbFlashcard): Flashcard {

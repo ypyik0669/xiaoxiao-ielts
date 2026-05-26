@@ -47,6 +47,7 @@
         <StreakWidget
           :days="gamification.stats.currentStreak"
           :recovery-cards="gamification.stats.recoveryCards"
+          :repair-available="repairAvailable"
         />
         <div class="card quiet-progress">
           <div class="xp-header">
@@ -83,6 +84,7 @@ import SkillRadar from '@/components/dashboard/SkillRadar.vue'
 import RecentErrors from '@/components/dashboard/RecentErrors.vue'
 import NextAction from '@/components/dashboard/NextAction.vue'
 import { useGamificationStore } from '@/stores/gamification'
+import { daysBetween, todayIso } from '@/services/privateStudyPlan'
 
 const store = useDashboardStore()
 const gamification = useGamificationStore()
@@ -90,12 +92,24 @@ const gamification = useGamificationStore()
 const nextTask = computed(() => store.tasks.find(task => !task.done) ?? null)
 const cleanNextTitle = computed(() => store.nextAction.title.replace(/^下一步：/, ''))
 const xpProgressPercent = computed(() => (gamification.stats.totalXP % 100) / 100 * 100)
+const yesterday = computed(() => shiftIsoDate(store.today, -1))
+const repairAvailable = computed(() => {
+  const lastStudyDate = gamification.stats.lastStudyDate
+  return Boolean(lastStudyDate)
+    && daysBetween(lastStudyDate, store.today) === 2
+    && !gamification.stats.repairedDates.includes(yesterday.value)
+})
 const summaryItems = computed(() => [
   { label: '当前分数', value: store.predictedScores.overall.toFixed(1), detail: '当前预测' },
   { label: '目标分数', value: store.targetScore.toFixed(1), detail: '目标分数' },
   { label: '剩余天数', value: `${store.daysUntilExam}`, detail: '距考试' },
   { label: '连续学习', value: `${gamification.stats.currentStreak} 天`, detail: '连续学习' },
 ])
+function shiftIsoDate(value: string, days: number) {
+  const date = new Date(`${value}T00:00:00`)
+  date.setDate(date.getDate() + days)
+  return todayIso(date)
+}
 </script>
 
 <style scoped>

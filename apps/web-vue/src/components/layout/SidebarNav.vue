@@ -101,6 +101,8 @@ const reviewNav: NavItem[] = [
   { to: '/review', icon: 'review', label: '复盘中心' },
   { to: '/flashcards', icon: 'cards', label: '闪卡' },
   { to: '/coach', icon: 'users', label: '陪练面板' },
+  { to: '/streak-repair', icon: 'streak', label: '补签小游戏' },
+  { to: '/profile', icon: 'user', label: '个人状态' },
 ]
 </script>
 

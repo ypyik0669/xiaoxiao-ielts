@@ -2,8 +2,14 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Badge } from '@/types'
 import { XP_RULES } from '@/types'
-import { fetchLearningStats, type CloudLearningStats } from '@/services/dataService'
+import {
+  fetchLearningStats,
+  recordRewardClaim,
+  recordStreakRepair,
+  type CloudLearningStats,
+} from '@/services/dataService'
 import { todayIso } from '@/services/privateStudyPlan'
+import { rewardForStreakDay, rewardMilestones } from '@/services/rewardMilestones'
 
 export const BADGES: Badge[] = [
   { id: 'streak_7', name: '一周稳定学习', description: '连续学习 7 天', icon: 'streak' },
@@ -31,6 +37,8 @@ interface GamificationStats {
   lastStudyDate: string
   recoveryCards: number
   weeklyMockCompleted: boolean
+  claimedRewardDays: number[]
+  repairedDates: string[]
 }
 
 export const useGamificationStore = defineStore('gamification', () => {
@@ -48,6 +56,9 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   const level = computed(() => Math.floor(stats.value.totalXP / 100) + 1)
   const xpToNextLevel = computed(() => 100 - (stats.value.totalXP % 100))
+  const cashRewardMilestones = computed(() =>
+    rewardMilestones(stats.value.currentStreak, stats.value.claimedRewardDays)
+  )
 
   // Badge progress
   const badgeProgress = computed(() =>
@@ -82,13 +93,7 @@ export const useGamificationStore = defineStore('gamification', () => {
       if (stats.value.lastStudyDate === yesterday) {
         stats.value.currentStreak++
       } else {
-        // Streak broken — use recovery card if available
-        if (stats.value.recoveryCards > 0) {
-          stats.value.recoveryCards--
-          stats.value.currentStreak++
-        } else {
-          stats.value.currentStreak = 1
-        }
+        stats.value.currentStreak = 1
       }
       stats.value.lastStudyDate = today
       if (stats.value.currentStreak > stats.value.bestStreak) {
@@ -153,6 +158,56 @@ export const useGamificationStore = defineStore('gamification', () => {
     stats.value = loadStats(userId)
   }
 
+  async function claimReward(day: number, completedAllTasksToday: boolean) {
+    const reward = rewardForStreakDay(day)
+    if (!reward || stats.value.currentStreak < day || stats.value.claimedRewardDays.includes(day)) {
+      return null
+    }
+    if (!completedAllTasksToday) {
+      throw new Error('Complete today tasks before claiming this reward.')
+    }
+
+    const userId = activeUserId.value
+    if (userId) {
+      await recordRewardClaim({
+        milestoneDay: reward.day,
+        amountYuan: reward.amountYuan,
+        studyDate: todayIso(),
+        requestId: `reward-${userId}-${reward.day}`,
+      })
+    }
+
+    stats.value.claimedRewardDays.push(day)
+    stats.value.claimedRewardDays.sort((a, b) => a - b)
+    saveStats()
+    return reward
+  }
+
+  async function repairMissedDate(missedDate: string, repairedAt: string, score: number) {
+    if (stats.value.repairedDates.includes(missedDate)) return null
+
+    const userId = activeUserId.value
+    if (userId) {
+      await recordStreakRepair({
+        missedDate,
+        repairedAt,
+        score,
+        requestId: `repair-${userId}-${missedDate}`,
+      })
+    }
+
+    stats.value.repairedDates.push(missedDate)
+    stats.value.repairedDates.sort()
+    stats.value.currentStreak += 1
+    stats.value.lastStudyDate = missedDate
+    if (stats.value.currentStreak > stats.value.bestStreak) {
+      stats.value.bestStreak = stats.value.currentStreak
+    }
+    checkBadges()
+    saveStats()
+    return missedDate
+  }
+
   function loadStats(userId: string | null): GamificationStats {
     try {
       const saved = localStorage.getItem(scopedStorageKey('bandboost_gamification', userId))
@@ -181,6 +236,8 @@ export const useGamificationStore = defineStore('gamification', () => {
       lastStudyDate: todayIso(),
       recoveryCards: 0,
       weeklyMockCompleted: false,
+      claimedRewardDays: [],
+      repairedDates: [],
     }
   }
 
@@ -195,6 +252,8 @@ export const useGamificationStore = defineStore('gamification', () => {
       ...emptyStats(),
       ...cloudStats,
       earnedBadgeIds: [],
+      claimedRewardDays: [...cloudStats.claimedRewardDays],
+      repairedDates: [...cloudStats.repairedDates],
     }
   }
 
@@ -212,8 +271,8 @@ export const useGamificationStore = defineStore('gamification', () => {
   }
 
   return {
-    stats, syncError, earnedBadges, unearnedBadges, badgeProgress, level, xpToNextLevel,
-    awardXP, logActivity, checkBadges, connectCloudUser, syncFromCloud,
+    stats, syncError, earnedBadges, unearnedBadges, badgeProgress, level, xpToNextLevel, cashRewardMilestones,
+    awardXP, logActivity, checkBadges, connectCloudUser, syncFromCloud, claimReward, repairMissedDate,
   }
 })
 

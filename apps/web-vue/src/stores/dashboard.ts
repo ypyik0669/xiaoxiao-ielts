@@ -1,6 +1,9 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { XP_RULES } from '@/types'
 import type { CoachNote, ErrorLog, SkillScores, Task } from '@/types'
+import { useAuthStore } from '@/stores/supabase-auth'
+import { useGamificationStore } from '@/stores/gamification'
 import {
   DAILY_PROGRESS_STORAGE_KEY,
   DEFAULT_PRIVATE_PROFILE,
@@ -18,6 +21,7 @@ import {
   fetchDailyProgress,
   fetchErrorLogs,
   fetchPrivateProfile,
+  logStudySession,
   saveDailyProgressToCloud,
   saveErrorLog as saveErrorLogToCloud,
   savePrivateProfileToCloud,
@@ -31,6 +35,8 @@ export const useDashboardStore = defineStore('dashboard', () => {
   const privateProfile = ref<PrivateStudyProfile>(loadPrivateProfile(cloudUserId.value))
   const tasks = ref<Task[]>(loadTodayTasks(privateProfile.value, today.value, cloudUserId.value))
   const syncError = ref<string | null>(null)
+  const dailyAllDoneLoggedDates = new Set<string>()
+  let dailyAllDoneInFlight: string | null = null
 
   const predictedScores = computed<SkillScores>(() =>
     bandToSkillScores(privateProfile.value.currentBand)
@@ -193,6 +199,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     } satisfies DailyTaskProgress
     writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, cloudUserId.value), progress)
     saveDailyProgressToActiveCloud(progress)
+    recordDailyAllDone(progress)
   }
 
   function connectCloudUser(userId: string | null) {
@@ -207,6 +214,34 @@ export const useDashboardStore = defineStore('dashboard', () => {
   function saveDailyProgressToActiveCloud(progress: DailyTaskProgress) {
     if (!cloudUserId.value) return
     saveDailyProgressToCloud(progress, cloudUserId.value).catch(recordSyncError)
+  }
+
+  function recordDailyAllDone(progress: DailyTaskProgress) {
+    if (!isDailyProgressComplete(progress)) return
+    if (!cloudUserId.value) return
+    if (dailyAllDoneLoggedDates.has(progress.date) || dailyAllDoneInFlight === progress.date) return
+
+    const auth = useAuthStore()
+    if (auth.user?.id !== cloudUserId.value) return
+
+    dailyAllDoneInFlight = progress.date
+    const userId = cloudUserId.value
+    logStudySession(userId, 'review', 0, XP_RULES.daily_task_all_done, {
+      date: progress.date,
+      requestId: `daily-all-done-${progress.date}`,
+    })
+      .then(async () => {
+        dailyAllDoneLoggedDates.add(progress.date)
+        await useGamificationStore().syncFromCloud(userId)
+      })
+      .catch(recordSyncError)
+      .finally(() => {
+        if (dailyAllDoneInFlight === progress.date) dailyAllDoneInFlight = null
+      })
+  }
+
+  function isDailyProgressComplete(progress: DailyTaskProgress) {
+    return tasks.value.length > 0 && new Set(progress.doneTaskIds).size === tasks.value.length
   }
 
   function saveErrorToActiveCloud(error: ErrorLog) {

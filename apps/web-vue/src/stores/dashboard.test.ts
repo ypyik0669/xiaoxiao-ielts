@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { XP_RULES } from '@/types'
 
 const storage = new Map<string, string>()
 const mocks = vi.hoisted(() => ({
@@ -9,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   savePrivateProfileToCloud: vi.fn(),
   saveDailyProgressToCloud: vi.fn(),
   saveErrorLog: vi.fn(),
+  logStudySession: vi.fn(),
+  syncGamification: vi.fn(),
+  authStore: { user: { id: 'user-1' } as { id: string } | null },
 }))
 
 vi.mock('@/services/dataService', () => ({
@@ -18,6 +22,17 @@ vi.mock('@/services/dataService', () => ({
   savePrivateProfileToCloud: mocks.savePrivateProfileToCloud,
   saveDailyProgressToCloud: mocks.saveDailyProgressToCloud,
   saveErrorLog: mocks.saveErrorLog,
+  logStudySession: mocks.logStudySession,
+}))
+
+vi.mock('@/stores/supabase-auth', () => ({
+  useAuthStore: () => mocks.authStore,
+}))
+
+vi.mock('@/stores/gamification', () => ({
+  useGamificationStore: () => ({
+    syncFromCloud: mocks.syncGamification,
+  }),
 }))
 
 import { useDashboardStore } from './dashboard'
@@ -33,12 +48,24 @@ describe('useDashboardStore cloud sync', () => {
         removeItem: vi.fn((key: string) => storage.delete(key)),
       },
     })
-    Object.values(mocks).forEach((mock) => mock.mockReset())
+    ;[
+      mocks.fetchPrivateProfile,
+      mocks.fetchDailyProgress,
+      mocks.fetchErrorLogs,
+      mocks.savePrivateProfileToCloud,
+      mocks.saveDailyProgressToCloud,
+      mocks.saveErrorLog,
+      mocks.logStudySession,
+      mocks.syncGamification,
+    ].forEach((mock) => mock.mockReset())
     mocks.fetchPrivateProfile.mockResolvedValue(null)
     mocks.fetchDailyProgress.mockResolvedValue(null)
     mocks.fetchErrorLogs.mockResolvedValue([])
     mocks.savePrivateProfileToCloud.mockResolvedValue(undefined)
     mocks.saveDailyProgressToCloud.mockResolvedValue(undefined)
+    mocks.logStudySession.mockResolvedValue('session-1')
+    mocks.syncGamification.mockResolvedValue(undefined)
+    mocks.authStore.user = { id: 'user-1' }
   })
 
   it('does not create an empty cloud progress row on first sync', async () => {
@@ -89,5 +116,34 @@ describe('useDashboardStore cloud sync', () => {
 
     expect(() => store.toggleTask(firstTask.id)).not.toThrow()
     expect(store.tasks[0].done).toBe(true)
+  })
+
+  it('records one signed-in study session when all daily tasks are complete', async () => {
+    const store = useDashboardStore()
+    store.connectCloudUser('user-1')
+    store.tasks.forEach((task, index) => {
+      task.done = index < store.tasks.length - 1
+    })
+    const lastTask = store.tasks[store.tasks.length - 1]
+
+    store.toggleTask(lastTask.id)
+
+    await vi.waitFor(() => {
+      expect(mocks.logStudySession).toHaveBeenCalledTimes(1)
+    })
+    expect(mocks.logStudySession).toHaveBeenCalledWith(
+      'user-1',
+      'review',
+      0,
+      XP_RULES.daily_task_all_done,
+      { date: store.today, requestId: `daily-all-done-${store.today}` },
+    )
+    expect(mocks.syncGamification).toHaveBeenCalledWith('user-1')
+
+    store.toggleTask(lastTask.id)
+    store.toggleTask(lastTask.id)
+    await Promise.resolve()
+
+    expect(mocks.logStudySession).toHaveBeenCalledTimes(1)
   })
 })

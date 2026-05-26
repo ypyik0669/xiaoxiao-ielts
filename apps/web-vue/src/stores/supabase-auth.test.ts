@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   signUp: vi.fn(),
   signOut: vi.fn(),
   onAuthStateChange: vi.fn(),
+  setAuthRememberPreference: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -19,6 +20,10 @@ vi.mock('@/lib/supabase', () => ({
       onAuthStateChange: mocks.onAuthStateChange,
     },
   },
+}))
+
+vi.mock('@/services/authRemember', () => ({
+  setAuthRememberPreference: mocks.setAuthRememberPreference,
 }))
 
 import { useAuthStore } from './supabase-auth'
@@ -65,5 +70,33 @@ describe('useAuthStore', () => {
     authCallback.current?.('SIGNED_OUT', null)
     expect(auth.user).toBeNull()
     expect(auth.isLoggedIn).toBe(false)
+  })
+
+  it('applies remember-me preference before signing in so Supabase stores the session in the right storage', async () => {
+    const user = { id: 'user-1', email: 'girlfriend@example.com' }
+    mocks.signInWithPassword.mockResolvedValue({ data: { user }, error: null })
+    const auth = useAuthStore()
+
+    await auth.signIn('girlfriend@example.com', 'password', { rememberMe: true })
+
+    expect(mocks.setAuthRememberPreference).toHaveBeenCalledWith(true, 'girlfriend@example.com')
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({
+      email: 'girlfriend@example.com',
+      password: 'password',
+    })
+  })
+
+  it('applies remember-me preference before signing up', async () => {
+    const user = { id: 'user-1', email: 'girlfriend@example.com' }
+    mocks.signUp.mockResolvedValue({ data: { user }, error: null })
+    const auth = useAuthStore()
+
+    await auth.signUp('girlfriend@example.com', 'password', { rememberMe: true })
+
+    expect(mocks.setAuthRememberPreference).toHaveBeenCalledWith(true, 'girlfriend@example.com')
+    expect(mocks.signUp).toHaveBeenCalledWith({
+      email: 'girlfriend@example.com',
+      password: 'password',
+    })
   })
 })
