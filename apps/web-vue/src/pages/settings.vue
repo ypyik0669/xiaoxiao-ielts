@@ -16,23 +16,6 @@
           <h2>{{ tr('settings.appearanceTitle') }}</h2>
           <div class="preference-grid">
             <div class="preference-group">
-              <span class="preference-label">{{ tr('settings.themeLabel') }}</span>
-              <div class="segmented-tabs" role="radiogroup" :aria-label="tr('settings.themeLabel')">
-                <button
-                  v-for="option in themeOptions"
-                  :key="option.value"
-                  class="segmented-tab"
-                  :class="{ active: selectedTheme === option.value }"
-                  type="button"
-                  role="radio"
-                  :aria-checked="selectedTheme === option.value"
-                  @click="setTheme(option.value)"
-                >
-                  {{ tr(option.labelKey) }}
-                </button>
-              </div>
-            </div>
-            <div class="preference-group">
               <span class="preference-label">{{ tr('settings.localeLabel') }}</span>
               <div class="segmented-tabs" role="radiogroup" :aria-label="tr('settings.localeLabel')">
                 <button
@@ -188,7 +171,6 @@ import { useFlashcardStore } from '@/stores/flashcard'
 import { useGamificationStore } from '@/stores/gamification'
 import { checkAiHealth, type AiHealthResult } from '@/services/aiHealth'
 import { IELTS_BAND_OPTIONS, formatProfileSummary } from '@/services/privateStudyPlan'
-import { applyThemePreference, readThemePreference, writeThemePreference, type ThemePreference } from '@/services/theme'
 import { applyLocale, readLocalePreference, t, writeLocalePreference, type Locale, type MessageKey } from '@/services/i18n'
 import type { SkillKey } from '@/types'
 
@@ -199,11 +181,6 @@ const gamification = useGamificationStore()
 
 const currentBandOptions = IELTS_BAND_OPTIONS
 const targetBandOptions = IELTS_BAND_OPTIONS
-const themeOptions: { value: ThemePreference; labelKey: MessageKey }[] = [
-  { value: 'system', labelKey: 'settings.themeSystem' },
-  { value: 'light', labelKey: 'settings.themeLight' },
-  { value: 'dark', labelKey: 'settings.themeDark' },
-]
 const localeOptions: { value: Locale; labelKey: MessageKey }[] = [
   { value: 'zh-CN', labelKey: 'settings.localeZh' },
   { value: 'en-US', labelKey: 'settings.localeEn' },
@@ -226,20 +203,12 @@ const healthChecking = ref(false)
 const healthMessage = ref('')
 const aiHealth = ref<AiHealthResult | null>(null)
 const profileSummary = computed(() => formatProfileSummary(store.privateProfile))
-const selectedTheme = ref<ThemePreference>(readThemePreference())
 const selectedLocale = ref<Locale>(readLocalePreference())
 const tr = (key: MessageKey, params?: Record<string, string | number>) => t(selectedLocale.value, key, params)
 
 onMounted(() => {
   auth.checkSession()
-  applyThemePreference(selectedTheme.value)
 })
-
-function setTheme(preference: ThemePreference) {
-  selectedTheme.value = preference
-  writeThemePreference(preference)
-  applyThemePreference(preference)
-}
 
 function setLocale(locale: Locale) {
   selectedLocale.value = locale

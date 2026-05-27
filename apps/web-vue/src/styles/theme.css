@@ -1,5 +1,7 @@
 /* ===== 小小雅思 Design System ===== */
 :root {
+  color-scheme: dark;
+
   --background: #080a0f;
   --surface: #0f121a;
   --surface-elevated: #151924;
@@ -71,84 +73,6 @@
   --content-max: 1440px;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --background: #f7f8fb;
-    --surface: #ffffff;
-    --surface-elevated: #f1f4f8;
-    --surface-soft: #e8edf5;
-    --border: #d7deea;
-    --border-subtle: rgba(25, 32, 48, 0.12);
-
-    --text-primary: #172033;
-    --text-secondary: #4f5d73;
-    --text-muted: #7a879a;
-
-    --primary: #5667e8;
-    --primary-hover: #4656d2;
-    --primary-muted: #dfe4ff;
-
-    --success: #238363;
-    --warning: #a46418;
-    --danger: #c13f4d;
-
-    --body-background:
-      radial-gradient(circle at 55% -12%, rgba(86, 103, 232, 0.13), transparent 34%),
-      linear-gradient(180deg, #ffffff 0%, var(--background) 48%);
-    --card-background: linear-gradient(180deg, rgba(86, 103, 232, 0.035), rgba(255, 255, 255, 0)), var(--surface);
-    --card-hover-border: rgba(86, 103, 232, 0.24);
-    --button-secondary-hover: #dfe6f2;
-    --sidebar-background:
-      linear-gradient(180deg, rgba(86, 103, 232, 0.055), transparent 24%),
-      rgba(255, 255, 255, 0.96);
-    --bottom-nav-background: rgba(255, 255, 255, 0.92);
-    --warning-banner-background: #fff1f2;
-    --warning-banner-border: rgba(193, 63, 77, 0.28);
-
-    --shadow-card: 0 1px 0 rgba(25, 32, 48, 0.04), 0 18px 60px rgba(25, 32, 48, 0.12);
-    --shadow-soft: 0 12px 36px rgba(25, 32, 48, 0.12);
-    --focus-ring: 0 0 0 3px rgba(86, 103, 232, 0.16);
-  }
-}
-
-:root[data-theme="light"] {
-  --background: #f7f8fb;
-  --surface: #ffffff;
-  --surface-elevated: #f1f4f8;
-  --surface-soft: #e8edf5;
-  --border: #d7deea;
-  --border-subtle: rgba(25, 32, 48, 0.12);
-
-  --text-primary: #172033;
-  --text-secondary: #4f5d73;
-  --text-muted: #7a879a;
-
-  --primary: #5667e8;
-  --primary-hover: #4656d2;
-  --primary-muted: #dfe4ff;
-
-  --success: #238363;
-  --warning: #a46418;
-  --danger: #c13f4d;
-
-  --body-background:
-    radial-gradient(circle at 55% -12%, rgba(86, 103, 232, 0.13), transparent 34%),
-    linear-gradient(180deg, #ffffff 0%, var(--background) 48%);
-  --card-background: linear-gradient(180deg, rgba(86, 103, 232, 0.035), rgba(255, 255, 255, 0)), var(--surface);
-  --card-hover-border: rgba(86, 103, 232, 0.24);
-  --button-secondary-hover: #dfe6f2;
-  --sidebar-background:
-    linear-gradient(180deg, rgba(86, 103, 232, 0.055), transparent 24%),
-    rgba(255, 255, 255, 0.96);
-  --bottom-nav-background: rgba(255, 255, 255, 0.92);
-  --warning-banner-background: #fff1f2;
-  --warning-banner-border: rgba(193, 63, 77, 0.28);
-
-  --shadow-card: 0 1px 0 rgba(25, 32, 48, 0.04), 0 18px 60px rgba(25, 32, 48, 0.12);
-  --shadow-soft: 0 12px 36px rgba(25, 32, 48, 0.12);
-  --focus-ring: 0 0 0 3px rgba(86, 103, 232, 0.16);
-}
-
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -156,7 +80,9 @@
 }
 
 html {
+  background: var(--background);
   font-size: 16px;
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

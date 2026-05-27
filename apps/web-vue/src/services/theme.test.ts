@@ -24,26 +24,32 @@ function createStorage(initialValue?: string): Storage {
 }
 
 describe('theme preferences', () => {
-  it('falls back to system when the saved value is missing or invalid', () => {
-    expect(readThemePreference(createStorage())).toBe('system')
-    expect(readThemePreference(createStorage('sepia'))).toBe('system')
+  it('falls back to dark when the saved value is missing or invalid', () => {
+    expect(readThemePreference(createStorage())).toBe('dark')
+    expect(readThemePreference(createStorage('sepia'))).toBe('dark')
   })
 
-  it('persists explicit user theme preferences', () => {
+  it('ignores legacy light and system preferences', () => {
+    expect(readThemePreference(createStorage('light'))).toBe('dark')
+    expect(readThemePreference(createStorage('system'))).toBe('dark')
+  })
+
+  it('persists only the fixed dark preference', () => {
     const storage = createStorage()
 
-    writeThemePreference('light', storage)
+    writeThemePreference('dark', storage)
 
-    expect(readThemePreference(storage)).toBe('light')
+    expect(readThemePreference(storage)).toBe('dark')
   })
 
-  it('resolves system preference from the current media result', () => {
+  it('always resolves to dark regardless of system preference', () => {
     expect(resolveThemePreference('system', true)).toBe('dark')
-    expect(resolveThemePreference('system', false)).toBe('light')
+    expect(resolveThemePreference('system', false)).toBe('dark')
+    expect(resolveThemePreference('light', false)).toBe('dark')
     expect(resolveThemePreference('dark', false)).toBe('dark')
   })
 
-  it('applies the resolved theme and original preference to the document root', () => {
+  it('applies dark theme to the document root even when legacy system preference is passed', () => {
     const root = {
       dataset: {},
       style: {},
@@ -51,9 +57,9 @@ describe('theme preferences', () => {
 
     const resolved = applyThemePreference('system', root, false)
 
-    expect(resolved).toBe('light')
-    expect(root.dataset.theme).toBe('light')
-    expect(root.dataset.themePreference).toBe('system')
-    expect(root.style.colorScheme).toBe('light')
+    expect(resolved).toBe('dark')
+    expect(root.dataset.theme).toBe('dark')
+    expect(root.dataset.themePreference).toBe('dark')
+    expect(root.style.colorScheme).toBe('dark')
   })
 })

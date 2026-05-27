@@ -1,44 +1,36 @@
 export const THEME_STORAGE_KEY = 'xiaoxiao-ielts-theme'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
-export type ResolvedTheme = 'light' | 'dark'
+export type ResolvedTheme = 'dark'
 
-const THEME_PREFERENCES: ThemePreference[] = ['system', 'light', 'dark']
+const FIXED_THEME: ResolvedTheme = 'dark'
 
 export function isThemePreference(value: unknown): value is ThemePreference {
-  return typeof value === 'string' && THEME_PREFERENCES.includes(value as ThemePreference)
+  return value === FIXED_THEME
 }
 
-export function resolveThemePreference(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
-  if (preference === 'system') return systemPrefersDark ? 'dark' : 'light'
-  return preference
+export function resolveThemePreference(_preference: ThemePreference, _systemPrefersDark: boolean): ResolvedTheme {
+  return FIXED_THEME
 }
 
 export function readThemePreference(storage = getLocalStorage()): ThemePreference {
   const saved = storage?.getItem(THEME_STORAGE_KEY)
-  return isThemePreference(saved) ? saved : 'system'
+  return isThemePreference(saved) ? saved : FIXED_THEME
 }
 
-export function writeThemePreference(preference: ThemePreference, storage = getLocalStorage()) {
-  storage?.setItem(THEME_STORAGE_KEY, preference)
+export function writeThemePreference(_preference: ThemePreference, storage = getLocalStorage()) {
+  storage?.setItem(THEME_STORAGE_KEY, FIXED_THEME)
 }
 
 export function applyThemePreference(
-  preference: ThemePreference,
+  _preference: ThemePreference = FIXED_THEME,
   root: HTMLElement = document.documentElement,
-  systemPrefersDark = getSystemPrefersDark(),
+  _systemPrefersDark = true,
 ): ResolvedTheme {
-  const resolvedTheme = resolveThemePreference(preference, systemPrefersDark)
-  root.dataset.theme = resolvedTheme
-  root.dataset.themePreference = preference
-  root.style.colorScheme = resolvedTheme
-  return resolvedTheme
-}
-
-export function getSystemPrefersDark(): boolean {
-  return typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-color-scheme: dark)').matches
+  root.dataset.theme = FIXED_THEME
+  root.dataset.themePreference = FIXED_THEME
+  root.style.colorScheme = FIXED_THEME
+  return FIXED_THEME
 }
 
 function getLocalStorage(): Storage | null {

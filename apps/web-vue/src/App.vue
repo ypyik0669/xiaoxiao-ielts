@@ -19,12 +19,12 @@
 <script setup lang="ts">
 import SidebarNav from '@/components/layout/SidebarNav.vue'
 import BottomNav from '@/components/layout/BottomNav.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useFlashcardStore } from '@/stores/flashcard'
 import { useGamificationStore } from '@/stores/gamification'
-import { applyThemePreference, readThemePreference } from '@/services/theme'
+import { applyThemePreference } from '@/services/theme'
 import { applyLocale, readLocalePreference, t, type Locale } from '@/services/i18n'
 
 const route = useRoute()
@@ -38,22 +38,9 @@ const syncWarning = computed(() =>
 const locale = ref<Locale>(readLocalePreference())
 const tr = (key: Parameters<typeof t>[1], params?: Parameters<typeof t>[2]) => t(locale.value, key, params)
 
-let mediaQuery: MediaQueryList | null = null
-const syncTheme = () => applyThemePreference(readThemePreference())
-
 onMounted(() => {
-  syncTheme()
+  applyThemePreference()
   applyLocale(locale.value)
-  if (typeof window.matchMedia === 'function') {
-    mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    mediaQuery.addEventListener('change', syncTheme)
-  }
-  window.addEventListener('storage', syncTheme)
-})
-
-onBeforeUnmount(() => {
-  mediaQuery?.removeEventListener('change', syncTheme)
-  window.removeEventListener('storage', syncTheme)
 })
 </script>
 
