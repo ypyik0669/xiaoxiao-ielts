@@ -19,6 +19,7 @@ interface ScorePayload {
   prompt: string
   taskType: TaskType
   requestId: string
+  previousDraft?: string
 }
 
 interface RubricDimension {
@@ -41,6 +42,20 @@ interface RubricResult {
   provider: AiProvider
   model: string
   warning?: string
+  revisionComparison?: RevisionComparison
+}
+
+interface RevisionComparison {
+  direction: 'improved' | 'regressed' | 'mixed' | 'unchanged'
+  summary: string
+  scoreDelta?: number
+  changedCriteria: {
+    key: RubricKey
+    before: number
+    after: number
+    comment: string
+  }[]
+  nextAction: string
 }
 
 class PublicError extends Error {
@@ -169,6 +184,7 @@ async function readPayload(request: Request): Promise<ScorePayload> {
 
   const essay = normalizeText(body.essay)
   const prompt = normalizeText(body.prompt)
+  const previousDraft = normalizeText(body.previousDraft)
   const taskType = body.taskType
   const requestId = normalizeText(body.requestId) || crypto.randomUUID()
 
@@ -180,6 +196,10 @@ async function readPayload(request: Request): Promise<ScorePayload> {
     throw new PublicError(400, 'Essay is too long for one scoring request.')
   }
 
+  if (previousDraft.length > 12000) {
+    throw new PublicError(400, 'Previous draft is too long for one scoring request.')
+  }
+
   if (prompt.length > 5000) {
     throw new PublicError(400, 'Prompt is too long for one scoring request.')
   }
@@ -188,7 +208,13 @@ async function readPayload(request: Request): Promise<ScorePayload> {
     throw new PublicError(400, 'taskType must be task1 or task2.')
   }
 
-  return { essay, prompt, taskType, requestId }
+  return {
+    essay,
+    prompt,
+    taskType,
+    requestId,
+    ...(previousDraft ? { previousDraft } : {}),
+  }
 }
 
 async function scoreWithProviders(payload: ScorePayload): Promise<RubricResult> {
@@ -258,7 +284,7 @@ async function scoreWithGemini(payload: ScorePayload, apiKey: string): Promise<R
         generationConfig: {
           temperature: 0.2,
           topP: 0.8,
-          maxOutputTokens: 1200,
+          maxOutputTokens: 1600,
           responseMimeType: 'application/json',
           thinkingConfig: {
             thinkingLevel: 'low',
@@ -301,7 +327,7 @@ async function scoreWithDeepSeek(payload: ScorePayload, apiKey: string): Promise
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_tokens: 1200,
+      max_tokens: 1600,
       thinking: { type: 'disabled' },
       response_format: { type: 'json_object' },
       messages: [
@@ -335,6 +361,35 @@ async function scoreWithDeepSeek(payload: ScorePayload, apiKey: string): Promise
 function buildScoringPrompt(payload: ScorePayload) {
   const taskName = payload.taskType === 'task2' ? 'Task 2 essay' : 'Task 1 report/letter'
   const examinerInstructions = buildWritingExaminerInstructions(payload.taskType)
+  const revisionContext = payload.previousDraft
+    ? `
+
+Second-draft comparison rules:
+- FIRST DRAFT is the learner's first attempt. SECOND DRAFT is the revised answer that must receive the new IELTS score.
+- TR/TA, CC, LR, GRA, predictedScore, scoreRange, confidence, limitingFeatures, evidence, and topPriority must be scored from SECOND DRAFT.
+- Compare FIRST DRAFT against SECOND DRAFT and say whether the revision improved, regressed, was mixed, or stayed unchanged.
+- If SECOND DRAFT uses stronger vocabulary but becomes thinner, off-topic, memorized, or less coherent, mark that regression clearly.
+- revisionComparison.changedCriteria should include only criteria that materially changed.`
+    : ''
+  const revisionSchema = payload.previousDraft
+    ? `,
+  "revisionComparison": {
+    "direction": "improved",
+    "summary": "The second draft develops the argument more clearly, but examples are still general.",
+    "scoreDelta": 0.5,
+    "changedCriteria": [
+      {"key": "TR", "before": 6.0, "after": 6.5, "comment": "The revised thesis is clearer and the body paragraph adds a reason layer."}
+    ],
+    "nextAction": "Keep the clearer thesis and add one concrete example to the second body paragraph."
+  }`
+    : ''
+  const essaySection = payload.previousDraft
+    ? `FIRST DRAFT:
+${payload.previousDraft}
+
+SECOND DRAFT:
+${payload.essay}`
+    : payload.essay
 
   return `
 你是严格但实用的雅思 Academic Writing 老师。请按 IELTS ${taskName} 四项标准评分：
@@ -353,6 +408,7 @@ ${examinerInstructions}
 - Include concrete evidence from the essay: at least 2 evidence items with a short excerpt or precise issue.
 - Include limitingFeatures, scoreRange, confidence, and bandRationale. If the answer is underlength, list/note-form, copied, off-topic, or missing required task features, cap the score conservatively.
 - rewritePlan must contain 3-5 prioritized second-draft actions.
+${revisionContext}
 
 输出 JSON 结构：
 {
@@ -371,14 +427,14 @@ ${examinerInstructions}
     {"dimension": "TR", "issue": "主体段论证停在观点层", "excerpt": "短原文片段", "fix": "补一层原因解释和一个具体例子"},
     {"dimension": "LR", "issue": "重复使用基础词", "excerpt": "bad / good / thing", "fix": "换成更准确的主题词块"}
   ],
-  "rewritePlan": ["先重写 thesis，让立场更清楚", "每个主体段补解释-例子-结果", "替换重复词并检查主谓一致"]
+  "rewritePlan": ["先重写 thesis，让立场更清楚", "每个主体段补解释-例子-结果", "替换重复词并检查主谓一致"]${revisionSchema}
 }
 
 题目：
 ${payload.prompt || '(未提供题目)'}
 
 学生作文：
-${payload.essay}
+${essaySection}
 `.trim()
 }
 
@@ -405,6 +461,9 @@ function parseRubric(text: unknown, payload: ScorePayload) {
   const modelBandRationale = normalizeText(parsed.bandRationale).slice(0, 360)
   const rewritePlan = normalizeStringArray(parsed.rewritePlan).slice(0, 5)
   const evidence = normalizeEvidence(parsed.evidence)
+  const revisionComparison = payload.previousDraft
+    ? normalizeRevisionComparison(parsed.revisionComparison)
+    : undefined
   const calibration = calibrateWritingScore({
     taskType: payload.taskType,
     prompt: payload.prompt,
@@ -438,6 +497,7 @@ function parseRubric(text: unknown, payload: ScorePayload) {
     bandRationale,
     rewritePlan,
     evidence,
+    ...(revisionComparison ? { revisionComparison } : {}),
   }
 }
 
@@ -480,6 +540,49 @@ function normalizeEvidence(value: unknown) {
       Boolean(item && item.issue && item.fix)
     )
     .slice(0, 4)
+}
+
+function normalizeRevisionComparison(value: unknown): RevisionComparison {
+  const record = isRecord(value) ? value : {}
+  const allowedDirections = new Set<RevisionComparison['direction']>(['improved', 'regressed', 'mixed', 'unchanged'])
+  const direction = allowedDirections.has(record.direction as RevisionComparison['direction'])
+    ? record.direction as RevisionComparison['direction']
+    : 'mixed'
+  const allowedKeys = new Set<RubricKey>(['TR', 'CC', 'LR', 'GRA'])
+  const changedCriteria = Array.isArray(record.changedCriteria)
+    ? record.changedCriteria
+      .filter(isRecord)
+      .map((item) => {
+        const key = normalizeText(item.key) as RubricKey
+        if (!allowedKeys.has(key)) return null
+
+        return {
+          key,
+          before: roundBand(Number(item.before)),
+          after: roundBand(Number(item.after)),
+          comment: normalizeText(item.comment).slice(0, 220),
+        }
+      })
+      .filter((item): item is { key: RubricKey; before: number; after: number; comment: string } =>
+        Boolean(item && item.comment)
+      )
+      .slice(0, 4)
+    : []
+  const scoreDelta = Number(record.scoreDelta)
+
+  return {
+    direction,
+    summary: (
+      normalizeText(record.summary) ||
+      'AI scored the second draft independently, but did not provide a detailed draft-to-draft comparison.'
+    ).slice(0, 320),
+    ...(Number.isFinite(scoreDelta) ? { scoreDelta: Math.round(scoreDelta * 2) / 2 } : {}),
+    changedCriteria,
+    nextAction: (
+      normalizeText(record.nextAction) ||
+      'Use the second-draft score and criterion feedback to decide the next rewrite step.'
+    ).slice(0, 260),
+  }
 }
 
 function extractJson(text: string) {

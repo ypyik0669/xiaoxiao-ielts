@@ -119,6 +119,29 @@ export const useWritingStore = defineStore('writing', () => {
     }
   }
 
+  async function submitDraft2() {
+    if (!draft1.value.trim() || !draft2.value.trim()) return
+    timerRunning.value = false
+    isScoring.value = true
+    scoringError.value = null
+    try {
+      rubricResult.value = await scoreWritingWithAI(
+        draft2.value,
+        `${currentPrompt.value.title}. ${currentPrompt.value.prompt}`,
+        currentPrompt.value.type,
+        { previousDraft: draft1.value }
+      )
+      await persistAttempt()
+      await recordStudySession('W', currentPrompt.value.timeLimitMin, XP_RULES.complete_draft2, `writing-draft2-${lastAttemptId.value ?? crypto.randomUUID()}`)
+      hasScored.value = true
+      currentDraft.value = 'draft2'
+    } catch (error) {
+      scoringError.value = error instanceof Error ? error.message : '二稿评分失败，请稍后重试。'
+    } finally {
+      isScoring.value = false
+    }
+  }
+
   async function saveErrorLog(): Promise<boolean> {
     if (!rubricResult.value) return false
     const dashboard = useDashboardStore()
@@ -168,7 +191,7 @@ export const useWritingStore = defineStore('writing', () => {
     formattedTime, timerColor, isTimerCritical,
     predictedScore, topPriority,
     setPrompt, nextPrompt, startTimer, pauseTimer, resumeTimer, tick,
-    submitDraft1, saveErrorLog, resetSession,
+    submitDraft1, submitDraft2, saveErrorLog, resetSession,
   }
 
   async function persistAttempt() {

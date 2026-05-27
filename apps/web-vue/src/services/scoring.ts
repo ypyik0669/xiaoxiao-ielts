@@ -9,7 +9,8 @@ const WRITING_SCORING_TIMEOUT_MS = 50000
 export async function scoreWritingWithAI(
   essay: string,
   prompt: string,
-  taskType: 'task1' | 'task2'
+  taskType: 'task1' | 'task2',
+  options: { previousDraft?: string } = {}
 ): Promise<RubricResult> {
   const requestId = crypto.randomUUID()
   debugInfo('[writing-ai] request:start', {
@@ -25,8 +26,15 @@ export async function scoreWritingWithAI(
         throw new Error('请先在设置页登录，再使用 AI 写作评分。')
       }
 
+      const previousDraft = options.previousDraft?.trim()
       const { data, error } = await supabase.functions.invoke('score-writing', {
-        body: { essay, prompt, taskType, requestId },
+        body: {
+          essay,
+          prompt,
+          taskType,
+          requestId,
+          ...(previousDraft ? { previousDraft } : {}),
+        },
         timeout: WRITING_SCORING_TIMEOUT_MS,
       })
       if (!error && isRubricResult(data)) {

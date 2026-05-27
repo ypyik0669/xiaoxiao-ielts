@@ -76,6 +76,27 @@ describe('scoreWritingWithAI', () => {
       timeout: 50000,
     })
   })
+
+  it('sends the first draft when scoring a revised second draft', async () => {
+    const result = makeRubricResult()
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'token' } } })
+    mocks.invoke.mockResolvedValue({ data: result, error: null })
+
+    await scoreWritingWithAI('second draft', 'Prompt', 'task2', {
+      previousDraft: 'first draft',
+    })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('score-writing', {
+      body: {
+        essay: 'second draft',
+        prompt: 'Prompt',
+        taskType: 'task2',
+        requestId,
+        previousDraft: 'first draft',
+      },
+      timeout: 50000,
+    })
+  })
 })
 
 function makeRubricResult() {

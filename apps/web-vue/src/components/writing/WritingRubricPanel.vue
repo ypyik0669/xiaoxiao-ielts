@@ -55,6 +55,30 @@
       <p v-if="rubric.bandRationale">{{ rubric.bandRationale }}</p>
     </div>
 
+    <div v-if="rubric.revisionComparison" class="revision-comparison">
+      <div class="revision-header">
+        <strong>二稿对比</strong>
+        <span :class="`revision-${rubric.revisionComparison.direction}`">
+          {{ directionText[rubric.revisionComparison.direction] }}
+          <template v-if="typeof rubric.revisionComparison.scoreDelta === 'number'">
+            {{ formatScoreDelta(rubric.revisionComparison.scoreDelta) }}
+          </template>
+        </span>
+      </div>
+      <p>{{ rubric.revisionComparison.summary }}</p>
+      <div v-if="rubric.revisionComparison.changedCriteria.length" class="revision-criteria">
+        <div
+          v-for="item in rubric.revisionComparison.changedCriteria"
+          :key="item.key"
+          class="revision-criterion"
+        >
+          <span>{{ item.key }} {{ item.before.toFixed(1) }} -> {{ item.after.toFixed(1) }}</span>
+          <small>{{ item.comment }}</small>
+        </div>
+      </div>
+      <em>{{ rubric.revisionComparison.nextAction }}</em>
+    </div>
+
     <div v-for="dim in dimensions" :key="dim.key" class="rubric-dim">
       <div class="dim-header">
         <span>{{ dim.label }}</span>
@@ -142,6 +166,18 @@ const confidenceText = {
   low: '低',
   medium: '中',
   high: '高',
+}
+
+const directionText: Record<NonNullable<RubricResult['revisionComparison']>['direction'], string> = {
+  improved: '确实进步',
+  regressed: '退步',
+  mixed: '有进有退',
+  unchanged: '基本不变',
+}
+
+function formatScoreDelta(value: number) {
+  if (value === 0) return '0'
+  return `${value > 0 ? '+' : ''}${value.toFixed(1)}`
 }
 </script>
 
@@ -358,6 +394,7 @@ const confidenceText = {
 
 .examiner-note,
 .limiting-features,
+.revision-comparison,
 .rubric-evidence,
 .rewrite-plan {
   padding: 0.9rem;
@@ -368,6 +405,7 @@ const confidenceText = {
 
 .examiner-note strong,
 .limiting-features strong,
+.revision-comparison strong,
 .rubric-evidence strong,
 .rewrite-plan strong {
   color: var(--text-primary);
@@ -403,6 +441,80 @@ const confidenceText = {
   color: var(--text-secondary);
   font-size: 0.875rem;
   line-height: 1.55;
+}
+
+.revision-comparison {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.revision-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.revision-header span {
+  flex-shrink: 0;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.revision-improved {
+  border: 1px solid rgba(77, 186, 140, 0.3);
+  background: rgba(77, 186, 140, 0.1);
+  color: var(--success);
+}
+
+.revision-regressed {
+  border: 1px solid rgba(239, 91, 91, 0.28);
+  background: rgba(239, 91, 91, 0.1);
+  color: var(--danger);
+}
+
+.revision-mixed,
+.revision-unchanged {
+  border: 1px solid rgba(216, 154, 69, 0.28);
+  background: rgba(216, 154, 69, 0.1);
+  color: var(--warning);
+}
+
+.revision-comparison p,
+.revision-comparison em {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-style: normal;
+  line-height: 1.55;
+}
+
+.revision-criteria {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.revision-criterion {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.revision-criterion span {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.revision-criterion small {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .evidence-item {

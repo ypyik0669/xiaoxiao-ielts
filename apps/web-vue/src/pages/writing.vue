@@ -77,11 +77,20 @@
           >
             {{ store.isScoring ? 'AI 正在评分...' : '提交一稿，获取评分' }}
           </button>
-          <p v-if="store.scoringError" class="scoring-error">{{ store.scoringError }}</p>
-          <template v-else-if="store.hasScored">
+          <template v-if="store.hasScored">
+            <button
+              v-if="store.currentDraft === 'draft2'"
+              data-test="submit-draft2"
+              class="btn btn-submit"
+              :disabled="store.wordCount2 < store.minWords || store.isScoring"
+              @click="handleSubmitDraft2"
+            >
+              {{ store.isScoring ? 'AI 正在重新评分...' : '提交二稿，重新评分' }}
+            </button>
             <button class="btn" @click="handleSaveLog">记录到错误日志</button>
             <button class="btn btn-secondary" @click="handleReset">换一道题</button>
           </template>
+          <p v-if="store.scoringError" class="scoring-error">{{ store.scoringError }}</p>
         </div>
 
         <DraftDiffViewer
@@ -175,6 +184,14 @@ function handleInput() {
 }
 
 async function handleSubmitDraft1() {
+  await runScoring(() => store.submitDraft1())
+}
+
+async function handleSubmitDraft2() {
+  await runScoring(() => store.submitDraft2())
+}
+
+async function runScoring(action: () => Promise<void>) {
   clearTimerInterval()
   scoringElapsedSeconds.value = 0
   clearScoringInterval()
@@ -182,7 +199,7 @@ async function handleSubmitDraft1() {
     scoringElapsedSeconds.value += 1
   }, 1000)
   try {
-    await store.submitDraft1()
+    await action()
   } finally {
     clearScoringInterval()
   }

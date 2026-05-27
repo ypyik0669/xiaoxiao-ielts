@@ -34,4 +34,11 @@ describe('AI provider defaults', () => {
     expect(scoreSpeakingSource).toContain('parseResult(text, payload)')
     expect(scoreSpeakingSource).toContain('scoreRange')
   })
+
+  it('asks writing AI to compare draft2 against draft1 when a previous draft is provided', () => {
+    expect(scoreWritingSource).toContain('previousDraft')
+    expect(scoreWritingSource).toContain('revisionComparison')
+    expect(scoreWritingSource).toContain('FIRST DRAFT')
+    expect(scoreWritingSource).toContain('SECOND DRAFT')
+  })
 })

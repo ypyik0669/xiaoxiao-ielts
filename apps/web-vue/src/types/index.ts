@@ -96,6 +96,19 @@ export interface LimitingFeature {
   evidence: string
 }
 
+export interface WritingRevisionComparison {
+  direction: 'improved' | 'regressed' | 'mixed' | 'unchanged'
+  summary: string
+  scoreDelta?: number
+  changedCriteria: {
+    key: 'TR' | 'CC' | 'LR' | 'GRA'
+    before: number
+    after: number
+    comment: string
+  }[]
+  nextAction: string
+}
+
 // Rubric 结果
 export interface RubricResult {
   TR: RubricDimension
@@ -117,6 +130,7 @@ export interface RubricResult {
     fix: string
   }[]
   rewritePlan?: string[]
+  revisionComparison?: WritingRevisionComparison
   source?: 'ai' | 'heuristic'
   provider?: 'gemini' | 'deepseek'
   model?: string

@@ -71,3 +71,39 @@ describe('writing page timer', () => {
     expect(clearIntervalSpy).toHaveBeenCalled()
   })
 })
+
+describe('writing page second draft scoring', () => {
+  it('lets the learner submit draft2 for a fresh AI score', async () => {
+    const wrapper = mountWritingPage()
+    const store = useWritingStore()
+    const submitDraft2 = vi.spyOn(store, 'submitDraft2').mockResolvedValue()
+
+    store.hasScored = true
+    store.currentDraft = 'draft2'
+    store.draft1 = 'word '.repeat(250)
+    store.draft2 = 'word '.repeat(260)
+    await wrapper.vm.$nextTick()
+
+    const button = wrapper.find('[data-test="submit-draft2"]')
+    expect(button.exists()).toBe(true)
+
+    await button.trigger('click')
+
+    expect(submitDraft2).toHaveBeenCalled()
+  })
+
+  it('keeps the draft2 retry action visible after a scoring error', async () => {
+    const wrapper = mountWritingPage()
+    const store = useWritingStore()
+
+    store.hasScored = true
+    store.currentDraft = 'draft2'
+    store.draft1 = 'word '.repeat(250)
+    store.draft2 = 'word '.repeat(260)
+    store.scoringError = 'AI scoring failed.'
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[data-test="submit-draft2"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('AI scoring failed.')
+  })
+})
