@@ -1,8 +1,8 @@
 {
-  "installCommand": "cd apps/web-vue && npm install",
+  "installCommand": "cd apps/web-vue && npm ci",
   "buildCommand": "cd apps/web-vue && npm run build",
   "outputDirectory": "apps/web-vue/dist",
-  "nodeVersion": "22.11.0",
+  "nodeVersion": "22.12.0",
   "headers": [
     {
       "source": "/assets/*",
