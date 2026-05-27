@@ -1,81 +1,188 @@
 import type { ReadingPassage } from '@/stores/reading'
 
-const topics = [
-  'urban farming', 'sleep science', 'renewable energy', 'museum design',
-  'language learning', 'marine ecology', 'public transport', 'memory',
+const FILL = '填空' as const
+const TRUE_FALSE = '判断' as const
+const MATCH = '匹配' as const
+const CHOICE = '选择' as const
+
+interface ReadingTopic {
+  slug: string
+  title: string
+  field: string
+  method: string
+  benefit: string
+  limitation: string
+  disagreement: string
+  implication: string
+}
+
+const topics: ReadingTopic[] = [
+  {
+    slug: 'night-markets',
+    title: 'The Changing Role of Night Markets',
+    field: 'urban economics',
+    method: 'interviews with stallholders and pedestrian counts at three time periods',
+    benefit: 'they create low-risk opportunities for small food businesses',
+    limitation: 'noise complaints can rise when markets expand into residential streets',
+    disagreement: 'whether strict design rules protect local character or make stalls look artificial',
+    implication: 'cities should treat night markets as managed public spaces rather than temporary entertainment',
+  },
+  {
+    slug: 'library-heat-refuges',
+    title: 'Libraries as Heat Refuges',
+    field: 'public health planning',
+    method: 'temperature logging, visitor surveys, and analysis of local transport routes',
+    benefit: 'libraries already have trusted staff and indoor seating',
+    limitation: 'opening hours do not always match the hottest part of the day',
+    disagreement: 'whether cooling services should be advertised broadly or targeted at vulnerable residents',
+    implication: 'climate adaptation can use familiar civic buildings before expensive new facilities are built',
+  },
+  {
+    slug: 'micro-forests',
+    title: 'Micro-forests in Dense Neighbourhoods',
+    field: 'urban ecology',
+    method: 'soil sampling, shade measurements, and volunteer maintenance records',
+    benefit: 'small plots can cool pavements and attract insects within a few seasons',
+    limitation: 'young trees need regular watering before their roots are established',
+    disagreement: 'whether tiny forests should prioritise native species or hardy mixed planting',
+    implication: 'success depends less on planting day publicity than on several years of maintenance',
+  },
+  {
+    slug: 'quiet-carriages',
+    title: 'Quiet Carriages and Commuter Behaviour',
+    field: 'transport psychology',
+    method: 'on-board observation and anonymous passenger diaries',
+    benefit: 'clear expectations reduce conflict between passengers',
+    limitation: 'rules are difficult to enforce during crowded peak services',
+    disagreement: 'whether polite reminders work better than formal penalties',
+    implication: 'designing travel etiquette requires social cues as well as written rules',
+  },
+  {
+    slug: 'food-labels',
+    title: 'How People Read Food Labels',
+    field: 'consumer decision-making',
+    method: 'eye-tracking tasks followed by short shopping simulations',
+    benefit: 'simple front-of-pack labels help rushed shoppers compare products',
+    limitation: 'some consumers ignore labels when buying familiar brands',
+    disagreement: 'whether colour-coded warnings encourage healthier choices or oversimplify nutrition',
+    implication: 'label design should support quick decisions without hiding detailed information',
+  },
+  {
+    slug: 'remote-internships',
+    title: 'Remote Internships After the Pandemic',
+    field: 'workplace education',
+    method: 'weekly learning logs and supervisor interviews',
+    benefit: 'remote placements widen access for students who cannot relocate',
+    limitation: 'informal learning is weaker when interns rarely observe office routines',
+    disagreement: 'whether virtual internships should copy office schedules or use shorter project sprints',
+    implication: 'good remote placements need deliberate mentoring rather than constant video meetings',
+  },
+  {
+    slug: 'rain-gardens',
+    title: 'Rain Gardens on School Grounds',
+    field: 'environmental design',
+    method: 'run-off measurements and classroom observation before and after installation',
+    benefit: 'students can see how planted areas slow storm water',
+    limitation: 'maintenance is often forgotten during exam periods and holidays',
+    disagreement: 'whether schools should choose low-maintenance designs or involve pupils in regular care',
+    implication: 'education and infrastructure goals are strongest when maintenance becomes part of learning',
+  },
+  {
+    slug: 'community-translation',
+    title: 'Community Translation in Health Clinics',
+    field: 'health communication',
+    method: 'appointment recordings, translated leaflet reviews, and patient interviews',
+    benefit: 'trained community translators can explain local idioms and practical instructions',
+    limitation: 'confidentiality becomes harder when interpreters know patients socially',
+    disagreement: 'whether clinics should rely on local bilingual workers or remote professional services',
+    implication: 'language access requires both linguistic accuracy and patient trust',
+  },
 ]
 
-export const readingPassages: ReadingPassage[] = Array.from({ length: 96 }, (_, index) => {
-  const topic = topics[index % topics.length]
-  const title = titleCase(topic)
-  const content = buildPassage(topic, index)
+const variants = [
+  { months: 4, sample: 36, location: 'inner-city districts', outcome: 'attendance rose steadily', caveat: 'results were strongest where managers adjusted opening times' },
+  { months: 5, sample: 42, location: 'suburban neighbourhoods', outcome: 'complaints fell after signs were redesigned', caveat: 'the effect weakened when volunteers were unavailable' },
+  { months: 6, sample: 58, location: 'coastal towns', outcome: 'participation increased among first-time users', caveat: 'seasonal tourism made some figures harder to interpret' },
+  { months: 7, sample: 64, location: 'university precincts', outcome: 'users reported greater confidence', caveat: 'the study did not measure long-term costs' },
+  { months: 8, sample: 71, location: 'mixed-income areas', outcome: 'small behaviour changes appeared before measurable savings', caveat: 'researchers could not separate design effects from local publicity' },
+  { months: 9, sample: 88, location: 'rapidly growing suburbs', outcome: 'staff reported fewer repeated questions', caveat: 'the sample included more regular users than occasional visitors' },
+]
 
-  return {
-    id: `r-p-${String(index + 1).padStart(3, '0')}`,
-    title,
-    wordCount: content.split(/\s+/).length,
-    content,
-    questions: [
-      {
-        id: 1,
-        type: '填空',
-        question: `The passage describes recent research into ______.`,
-        correctAnswer: topic,
-        userAnswer: '',
-        paragraphRef: 1,
-        synonyms: [{ original: topic, replacement: topic }],
-      },
-      {
-        id: 2,
-        type: '判断',
-        question: 'The writer says all experts agree about the best solution. (True/False/Not Given)',
-        correctAnswer: 'False',
-        userAnswer: '',
-        paragraphRef: 3,
-        synonyms: [{ original: 'researchers remain divided', replacement: 'not all experts agree' }],
-      },
-      {
-        id: 3,
-        type: '选择',
-        question: 'What is the main purpose of the final paragraph? A) introduce a new problem B) summarise practical implications C) reject previous findings',
-        correctAnswer: 'B',
-        userAnswer: '',
-        paragraphRef: 5,
-        synonyms: [{ original: 'practical implications', replacement: 'real-world use' }],
-      },
-      {
-        id: 4,
-        type: '填空',
-        question: 'The study followed participants for ______ months.',
-        correctAnswer: String((index % 6) + 3),
-        userAnswer: '',
-        paragraphRef: 2,
-        synonyms: [{ original: 'months', replacement: 'months' }],
-      },
-      {
-        id: 5,
-        type: '匹配',
-        question: 'Which paragraph discusses disagreement among researchers?',
-        correctAnswer: '3',
-        userAnswer: '',
-        paragraphRef: 3,
-        synonyms: [{ original: 'remain divided', replacement: 'disagreement' }],
-      },
-    ],
-  }
-})
+export const readingPassages: ReadingPassage[] = topics.flatMap((topic, topicIndex) =>
+  variants.map((variant, variantIndex) => {
+    const idNumber = topicIndex * variants.length + variantIndex + 1
+    const content = buildPassage(topic, variant)
 
-function buildPassage(topic: string, index: number) {
-  const months = (index % 6) + 3
-  return `Recent interest in ${topic} has grown as researchers search for practical ways to improve everyday life. Although the field is not new, modern data collection has made it possible to compare results across larger groups and longer periods.
+    return {
+      id: `r-p-${String(idNumber).padStart(3, '0')}`,
+      title: `${topic.title}: ${titleCase(variant.location)}`,
+      wordCount: countWords(content),
+      content,
+      questions: [
+        {
+          id: 1,
+          type: FILL,
+          question: `The passage describes a study in the field of ______.`,
+          correctAnswer: topic.field,
+          userAnswer: '',
+          paragraphRef: 1,
+          synonyms: [{ original: topic.field, replacement: 'area of research' }],
+        },
+        {
+          id: 2,
+          type: FILL,
+          question: 'Researchers followed the project for ______ months.',
+          correctAnswer: String(variant.months),
+          userAnswer: '',
+          paragraphRef: 2,
+          synonyms: [{ original: `${variant.months} months`, replacement: 'length of study' }],
+        },
+        {
+          id: 3,
+          type: TRUE_FALSE,
+          question: 'All researchers agreed about the best policy response. (True/False/Not Given)',
+          correctAnswer: 'False',
+          userAnswer: '',
+          paragraphRef: 4,
+          synonyms: [{ original: topic.disagreement, replacement: 'not all researchers agreed' }],
+        },
+        {
+          id: 4,
+          type: MATCH,
+          question: 'Which paragraph explains a practical weakness of the approach?',
+          correctAnswer: '3',
+          userAnswer: '',
+          paragraphRef: 3,
+          synonyms: [{ original: topic.limitation, replacement: 'practical weakness' }],
+        },
+        {
+          id: 5,
+          type: CHOICE,
+          question: 'What is the main purpose of the final paragraph? A) to reject the study method B) to draw a cautious practical lesson C) to introduce an unrelated example',
+          correctAnswer: 'B',
+          userAnswer: '',
+          paragraphRef: 5,
+          synonyms: [{ original: topic.implication, replacement: 'practical lesson' }],
+        },
+      ],
+    }
+  }),
+)
 
-One recent study followed participants for ${months} months and recorded both direct outcomes and behavioural changes. The researchers found that small improvements often appeared before larger benefits became visible, suggesting that consistency matters more than short bursts of effort.
+function buildPassage(topic: ReadingTopic, variant: typeof variants[number]) {
+  return `1. ${topic.title} has become a useful case study in ${topic.field} because it sits between everyday experience and formal policy. In ${variant.location}, researchers wanted to know whether a modest local change could alter public behaviour without requiring a large new institution. The subject attracted attention partly because it was visible to residents, but also because it raised questions about cost, responsibility, and who benefits when public services are redesigned.
 
-However, researchers remain divided about the best way to apply these findings. Some argue that highly structured programmes are essential, while others believe flexible systems are more realistic because people rarely behave in perfectly predictable ways.
+2. The team followed the project for ${variant.months} months and worked with ${variant.sample} participants. Their method combined ${topic.method}, so the researchers could compare what people said with what they actually did. Early findings were cautious rather than dramatic: ${variant.outcome}. This mattered because small shifts, repeated over time, may be more realistic than campaigns that depend on a sudden change in attitude.
 
-Several case studies also show that context matters. Results from one city or school do not always transfer neatly to another, especially when local habits, cost, or infrastructure are different.
+3. The clearest advantage was that ${topic.benefit}. However, the research also identified a limitation: ${topic.limitation}. This weakness did not make the project unsuccessful, but it showed that good intentions are not enough. A design that appears efficient on paper can fail if the daily work of staffing, maintenance, communication, or enforcement is not planned in detail.
 
-For this reason, the most useful lesson is not a single universal rule but a set of practical implications. Decision-makers should test ideas on a manageable scale, measure outcomes carefully, and adapt successful methods before expanding them further.`
+4. Researchers also disagreed about the most suitable policy response. One group argued that officials should set firm standards from the beginning, while another group warned that too much control could remove the local flexibility that made the project attractive. In this case, the disagreement centred on ${topic.disagreement}. The debate was useful because it prevented the findings from being treated as a simple success story.
+
+5. The main lesson is therefore practical rather than promotional: ${topic.implication}. The study offers evidence that local experiments can work, but it also contains an important caveat: ${variant.caveat}. Decision-makers should test ideas at a manageable scale, collect evidence from different users, and revise the scheme before claiming that it can be copied elsewhere.`
+}
+
+function countWords(value: string) {
+  return value.trim().split(/\s+/).length
 }
 
 function titleCase(value: string) {

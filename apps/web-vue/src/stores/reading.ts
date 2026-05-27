@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { readingPassages } from '@/services/contentLibrary'
+import { isIeltsAnswerCorrect } from '@/services/ieltsAnswer'
 
 export interface ReadingPassage {
   id: string
@@ -21,7 +22,7 @@ export interface ReadingQuestion {
 }
 
 export const useReadingStore = defineStore('reading', () => {
-  const passage = ref<ReadingPassage>(readingPassages[0])
+  const passage = ref<ReadingPassage>(cloneReadingPassage(getInitialPassage()))
   const phase = ref<'skim' | 'reading' | 'review'>('skim')
   const skimTimeRemaining = ref(90)
   const readingTimeRemaining = ref(20 * 60)
@@ -39,7 +40,7 @@ export const useReadingStore = defineStore('reading', () => {
   })
 
   const correctCount = computed(() =>
-    passage.value.questions.filter(q => q.userAnswer.trim().toLowerCase() === q.correctAnswer.toLowerCase()).length
+    passage.value.questions.filter(q => isIeltsAnswerCorrect(q.userAnswer, q.correctAnswer)).length
   )
   const totalCount = computed(() => passage.value.questions.length)
   const score = computed(() => totalCount.value > 0 ? Math.round((correctCount.value / totalCount.value) * 100) : 0)
@@ -84,7 +85,7 @@ export const useReadingStore = defineStore('reading', () => {
 
   function nextPassage() {
     const currentIndex = readingPassages.findIndex(item => item.id === passage.value.id)
-    passage.value = readingPassages[(currentIndex + 1 + readingPassages.length) % readingPassages.length]
+    passage.value = cloneReadingPassage(readingPassages[(currentIndex + 1 + readingPassages.length) % readingPassages.length])
     resetSession()
   }
 
@@ -94,3 +95,20 @@ export const useReadingStore = defineStore('reading', () => {
     startSkim, tickSkim, startReading, tickReading, submitAnswers, resetSession, nextPassage,
   }
 })
+
+function getInitialPassage(): ReadingPassage {
+  const passage = readingPassages[0]
+  if (!passage) throw new Error('Reading passage pool is empty.')
+  return passage
+}
+
+function cloneReadingPassage(passage: ReadingPassage): ReadingPassage {
+  return {
+    ...passage,
+    questions: passage.questions.map(question => ({
+      ...question,
+      userAnswer: '',
+      synonyms: question.synonyms.map(synonym => ({ ...synonym })),
+    })),
+  }
+}

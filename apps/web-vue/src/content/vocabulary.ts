@@ -14,9 +14,23 @@ const frames = [
   ['contribute directly to', '直接促成'],
 ]
 
+const themeSkillTags: Record<string, ('L' | 'R' | 'W' | 'S')[]> = {
+  education: ['R', 'W'],
+  technology: ['R', 'W'],
+  health: ['L', 'S'],
+  environment: ['R', 'W'],
+  work: ['S', 'W'],
+  transport: ['L', 'S'],
+  culture: ['R', 'S'],
+  media: ['L', 'R'],
+  cities: ['L', 'S'],
+  family: ['S', 'W'],
+}
+
 export interface VocabularyChunk {
   id: string
   theme: string
+  skillTags: ('L' | 'R' | 'W' | 'S')[]
   front: string
   back: string
 }
@@ -27,6 +41,7 @@ export const vocabularyChunks: VocabularyChunk[] = Array.from({ length: 800 }, (
   return {
     id: `v-${String(index + 1).padStart(4, '0')}`,
     theme,
+    skillTags: themeSkillTags[theme] ?? ['W'],
     front: `${phrase} ${theme}`,
     back: `${meaning}${theme}`,
   }

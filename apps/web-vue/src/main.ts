@@ -6,6 +6,7 @@ import { useAuthStore } from './stores/supabase-auth';
 import { useDashboardStore } from './stores/dashboard';
 import { useFlashcardStore } from './stores/flashcard';
 import { useGamificationStore } from './stores/gamification';
+import { debugWarn } from './services/debugLog';
 
 // Global styles can live here or in dedicated files within src/styles
 import './styles/global.css';
@@ -41,7 +42,7 @@ watch(
     if (token !== cloudSyncToken) return;
     const failed = results.find(result => result.status === 'rejected');
     if (failed) {
-      console.warn('[cloud-sync] initial sync failed', failed.reason);
+      debugWarn('[cloud-sync] initial sync failed', failed.reason);
     }
   },
   { immediate: true },

@@ -73,6 +73,8 @@ import SpeakingAnalysisPanel from '@/components/speaking/SpeakingAnalysisPanel.v
 import RecordingHistory from '@/components/speaking/RecordingHistory.vue'
 import { getSpeakingScoringStage } from '@/services/aiProgress'
 import { getMicrophoneErrorMessage } from '@/services/microphoneErrors'
+import { debugWarn } from '@/services/debugLog'
+import { createMediaRecorder } from '@/services/mediaRecorder'
 
 const store = useSpeakingStore()
 
@@ -133,7 +135,7 @@ async function handleStartPrep() {
     await ensureMicrophoneStream()
   } catch (error) {
     const message = getMicrophoneErrorMessage(error)
-    console.warn('[speaking-recorder] microphone:error', { message, error })
+    debugWarn('[speaking-recorder] microphone:error', { message, error })
     store.setScoringError(message)
     disposeMediaStream()
     return
@@ -197,7 +199,7 @@ async function ensureMicrophoneStream() {
 function startMediaRecorder() {
   if (!mediaStream) return
   audioChunks = []
-  mediaRecorder = new MediaRecorder(mediaStream)
+  mediaRecorder = createMediaRecorder(mediaStream)
   mediaRecorder.addEventListener('dataavailable', (event) => {
     if (event.data.size > 0) audioChunks.push(event.data)
   })

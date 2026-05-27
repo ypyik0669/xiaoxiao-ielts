@@ -1,8 +1,10 @@
 import type { RubricResult } from '@/types'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import { debugError, debugInfo, debugWarn } from '@/services/debugLog'
 
 const INCOMPLETE_RESULT_MESSAGE = 'AI writing scoring returned an incomplete result.'
+const WRITING_SCORING_TIMEOUT_MS = 50000
 
 export async function scoreWritingWithAI(
   essay: string,
@@ -10,7 +12,7 @@ export async function scoreWritingWithAI(
   taskType: 'task1' | 'task2'
 ): Promise<RubricResult> {
   const requestId = crypto.randomUUID()
-  console.info('[writing-ai] request:start', {
+  debugInfo('[writing-ai] request:start', {
     requestId,
     taskType,
     essayWords: essay.trim().split(/\s+/).filter(Boolean).length,
@@ -25,10 +27,10 @@ export async function scoreWritingWithAI(
 
       const { data, error } = await supabase.functions.invoke('score-writing', {
         body: { essay, prompt, taskType, requestId },
-        timeout: 60000,
+        timeout: WRITING_SCORING_TIMEOUT_MS,
       })
       if (!error && isRubricResult(data)) {
-        console.info('[writing-ai] request:success', {
+        debugInfo('[writing-ai] request:success', {
           requestId,
           provider: data.provider,
           model: data.model,
@@ -39,15 +41,15 @@ export async function scoreWritingWithAI(
         }
       }
       const warning = error ? await readFunctionError(error) : INCOMPLETE_RESULT_MESSAGE
-      console.warn('[writing-ai] request:error', { requestId, warning })
+      debugWarn('[writing-ai] request:error', { requestId, warning })
       throw new Error(warning)
     } catch (error) {
-      console.error('[writing-ai] request:error', { requestId, error })
+      debugError('[writing-ai] request:error', { requestId, error })
       throw error instanceof Error ? error : new Error('AI scoring failed.')
     }
   }
 
-  console.warn('[writing-ai] request:skipped', {
+  debugWarn('[writing-ai] request:skipped', {
     requestId,
     reason: 'supabase-not-configured',
   })

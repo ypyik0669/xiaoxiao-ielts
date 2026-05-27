@@ -2,6 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { blobToBase64, convertBlobToWav } from '@/services/audioEncoding'
 import type { SpeakingRubricResult } from '@/types'
+import { debugInfo, debugWarn } from '@/services/debugLog'
 
 const INCOMPLETE_RESULT_MESSAGE = 'AI 口语评分返回结果不完整。'
 
@@ -15,7 +16,7 @@ interface SpeakingScoreInput {
 
 export async function scoreSpeakingWithAI(input: SpeakingScoreInput): Promise<SpeakingRubricResult> {
   const requestId = crypto.randomUUID()
-  console.info('[speaking-ai] request:start', {
+  debugInfo('[speaking-ai] request:start', {
     requestId,
     part: input.part,
     durationSec: input.durationSec,
@@ -32,7 +33,7 @@ export async function scoreSpeakingWithAI(input: SpeakingScoreInput): Promise<Sp
 
   const wavBlob = await convertBlobToWav(input.blob)
   const audioBase64 = await blobToBase64(wavBlob)
-  console.info('[speaking-ai] audio:prepared', {
+  debugInfo('[speaking-ai] audio:prepared', {
     requestId,
     sourceType: input.blob.type,
     wavBytes: wavBlob.size,
@@ -53,16 +54,16 @@ export async function scoreSpeakingWithAI(input: SpeakingScoreInput): Promise<Sp
 
   if (error) {
     const message = await readFunctionError(error)
-    console.warn('[speaking-ai] request:error', { requestId, message })
+    debugWarn('[speaking-ai] request:error', { requestId, message })
     throw new Error(message)
   }
 
   if (!isSpeakingRubricResult(data)) {
-    console.warn('[speaking-ai] request:error', { requestId, message: INCOMPLETE_RESULT_MESSAGE })
+    debugWarn('[speaking-ai] request:error', { requestId, message: INCOMPLETE_RESULT_MESSAGE })
     throw new Error(INCOMPLETE_RESULT_MESSAGE)
   }
 
-  console.info('[speaking-ai] request:success', {
+  debugInfo('[speaking-ai] request:success', {
     requestId,
     provider: data.provider,
     model: data.model,

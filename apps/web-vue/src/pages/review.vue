@@ -82,6 +82,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { saveErrorLog as saveErrorLogToCloud } from '@/services/dataService'
 import { getTopErrorTags, getVisibleErrors } from '@/services/errorLogAnalytics'
+import { debugWarn } from '@/services/debugLog'
 
 const activeFilter = ref('全部')
 const dashboard = useDashboardStore()
@@ -115,7 +116,7 @@ async function resolve(id: string) {
   try {
     await saveErrorLogToCloud(error, auth.user.id)
   } catch (saveError) {
-    console.warn('[review-error-log] cloud-save:error', { saveError })
+    debugWarn('[review-error-log] cloud-save:error', { saveError })
   }
 }
 </script>

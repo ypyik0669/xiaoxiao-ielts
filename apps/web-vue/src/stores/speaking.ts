@@ -7,6 +7,10 @@ import { speakingCueSets } from '@/services/contentLibrary'
 import { logStudySession, saveSpeakingAttempt } from '@/services/dataService'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { todayIso } from '@/services/privateStudyPlan'
+import { debugWarn } from '@/services/debugLog'
+
+const MIN_SCORABLE_RECORDING_SEC = 1
+const SHORT_RECORDING_MESSAGE = '录音太短，请至少录满 1 秒后再评分。'
 
 export interface CueCard {
   id: string
@@ -21,7 +25,7 @@ export interface CueCard {
 export const useSpeakingStore = defineStore('speaking', () => {
   const cues = ref<CueCard[]>(speakingCueSets)
   const currentPart = ref<1 | 2 | 3>(2)
-  const currentCue = ref<CueCard>(speakingCueSets.find(cue => cue.part === 2)!)
+  const currentCue = ref<CueCard>(getInitialCue())
 
   // Recording state
   const isPreparing = ref(false)
@@ -124,6 +128,11 @@ export const useSpeakingStore = defineStore('speaking', () => {
   async function scoreRecording(blob: Blob) {
     const durationSec = recordTimeElapsed.value
     recordingBlob.value = blob
+    if (blob.size <= 0 || durationSec < MIN_SCORABLE_RECORDING_SEC) {
+      scoringError.value = SHORT_RECORDING_MESSAGE
+      isScoring.value = false
+      return
+    }
     isScoring.value = true
     scoringError.value = null
 
@@ -197,7 +206,7 @@ export const useSpeakingStore = defineStore('speaking', () => {
         result,
       })
     } catch (error) {
-      console.warn('[speaking-attempt] cloud-save:error', { error })
+      debugWarn('[speaking-attempt] cloud-save:error', { error })
     }
   }
 
@@ -209,7 +218,7 @@ export const useSpeakingStore = defineStore('speaking', () => {
         requestId: `speaking-${crypto.randomUUID()}`,
       })
     } catch (error) {
-      console.warn('[speaking-session] cloud-save:error', { error })
+      debugWarn('[speaking-session] cloud-save:error', { error })
     }
   }
 })
@@ -226,4 +235,10 @@ function toSpeakingAnalysis(result: SpeakingRubricResult, durationSec: number): 
     speakingTimeSec: durationSec,
     fillerWords: result.fillerWords,
   }
+}
+
+function getInitialCue(): CueCard {
+  const cue = speakingCueSets.find(item => item.part === 2) ?? speakingCueSets[0]
+  if (!cue) throw new Error('Speaking cue pool is empty.')
+  return cue
 }

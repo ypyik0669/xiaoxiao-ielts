@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useListeningStore } from '@/stores/listening'
 import AudioPlayer from '@/components/listening/AudioPlayer.vue'
 import AnswerReview from '@/components/listening/AnswerReview.vue'
@@ -104,8 +104,13 @@ const store = useListeningStore()
 let playInterval: ReturnType<typeof setInterval> | null = null
 let finishTimeout: ReturnType<typeof setTimeout> | null = null
 let utterance: SpeechSynthesisUtterance | null = null
+let audioElement: HTMLAudioElement | null = null
+const audioDuration = ref(0)
 
-const playbackDuration = computed(() => Math.max(15, Math.ceil(store.section.transcript.trim().split(/\s+/).filter(Boolean).length / 2.4)))
+const playbackDuration = computed(() => {
+  if (store.section.audioUrl && audioDuration.value > 0) return Math.ceil(audioDuration.value)
+  return Math.max(15, Math.ceil(store.section.transcript.trim().split(/\s+/).filter(Boolean).length / 2.4))
+})
 const answeredCount = computed(() => store.section.questions.filter((question) => question.userAnswer.trim()).length)
 const phaseLabel = computed(() => store.phase === 'playing' ? '播放中' : store.phase === 'answering' ? '作答中' : store.phase === 'review' ? '复盘中' : '待开始')
 
@@ -125,8 +130,17 @@ function stopSpeech() {
   utterance = null
 }
 
+function stopAudio() {
+  if (!audioElement) return
+  audioElement.pause()
+  audioElement.removeAttribute('src')
+  audioElement.load()
+  audioElement = null
+}
+
 function completePlayback() {
   clearPlaybackTimers()
+  stopAudio()
   if (store.isPlaying) store.finishPlaying()
 }
 
@@ -134,6 +148,8 @@ function handlePlay() {
   if (store.isPlaying || store.hasPlayed) return
   clearPlaybackTimers()
   store.startPlaying()
+  if (startLicensedAudio()) return
+
   playInterval = setInterval(() => {
     store.tick()
     if (store.playbackTime >= playbackDuration.value) completePlayback()
@@ -152,8 +168,26 @@ function handlePlay() {
   finishTimeout = setTimeout(() => completePlayback(), (playbackDuration.value + 2) * 1000)
 }
 
+function startLicensedAudio() {
+  if (!store.section.audioUrl) return false
+  stopAudio()
+  audioElement = new Audio(store.section.audioUrl)
+  audioElement.addEventListener('loadedmetadata', () => {
+    audioDuration.value = Number.isFinite(audioElement?.duration) ? audioElement?.duration ?? 0 : 0
+  }, { once: true })
+  audioElement.addEventListener('timeupdate', () => {
+    store.setPlaybackTime(audioElement?.currentTime ?? 0)
+  })
+  audioElement.addEventListener('ended', completePlayback, { once: true })
+  audioElement.addEventListener('error', completePlayback, { once: true })
+  void audioElement.play().catch(() => completePlayback())
+  finishTimeout = setTimeout(() => completePlayback(), Math.max(60, playbackDuration.value + 10) * 1000)
+  return true
+}
+
 function handleFinish() {
   stopSpeech()
+  stopAudio()
   completePlayback()
 }
 
@@ -169,7 +203,12 @@ function handleReset() {
 
 onUnmounted(() => {
   stopSpeech()
+  stopAudio()
   clearPlaybackTimers()
+})
+
+watch(() => store.section.id, () => {
+  audioDuration.value = 0
 })
 </script>
 

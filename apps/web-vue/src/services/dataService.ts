@@ -89,13 +89,14 @@ export async function fetchDailyProgress(userId: string, date: string): Promise<
   const client = requireSupabase()
   const { data, error } = await client
     .from('daily_progress')
-    .select('study_date,done_task_ids')
+    .select('study_date,done_task_ids,updated_at')
     .eq('user_id', userId)
     .eq('study_date', date)
     .maybeSingle()
 
   if (error) throw error
-  return data ? { date: data.study_date, doneTaskIds: data.done_task_ids || [] } : null
+  const row = data as DbDailyProgress | null
+  return row ? { date: row.study_date, doneTaskIds: row.done_task_ids || [], updatedAt: row.updated_at ?? undefined } : null
 }
 
 export async function saveDailyProgressToCloud(progress: DailyTaskProgress, userId: string) {
@@ -106,7 +107,7 @@ export async function saveDailyProgressToCloud(progress: DailyTaskProgress, user
       user_id: userId,
       study_date: progress.date,
       done_task_ids: progress.doneTaskIds,
-      updated_at: new Date().toISOString(),
+      updated_at: progress.updatedAt ?? new Date().toISOString(),
     }, { onConflict: 'user_id,study_date' })
 
   if (error) throw error
@@ -396,6 +397,12 @@ type DbPrivateProfile = {
   evening_block: string | null
   sleep_time: string | null
   weak_skills: string[] | null
+}
+
+type DbDailyProgress = {
+  study_date: string
+  done_task_ids: number[] | null
+  updated_at: string | null
 }
 
 type DbMockResult = {

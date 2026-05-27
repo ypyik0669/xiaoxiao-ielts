@@ -109,7 +109,7 @@ const items = [
     difficulty: prompt.type === 'task2' ? 'Band 5.5→6.5' : 'Task 1 structure',
     quality: '内部题库',
   })),
-  ...speakingCueSets.slice(0, 24).map(cue => ({
+  ...speakingCueSets.map(cue => ({
     id: cue.id,
     skill: 'speaking' as const,
     kind: `Part ${cue.part}`,

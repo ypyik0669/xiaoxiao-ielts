@@ -101,6 +101,28 @@ describe('useDashboardStore cloud sync', () => {
     expect(store.targetScore).not.toBe(8)
   })
 
+  it('keeps newer local daily progress instead of overwriting it with older cloud data', async () => {
+    const store = useDashboardStore()
+    store.connectCloudUser('user-1')
+    const localDoneTask = store.tasks[0]
+    const localProgress = {
+      date: store.today,
+      doneTaskIds: [localDoneTask.id],
+      updatedAt: '2026-05-27T02:00:00.000Z',
+    }
+    storage.set('xiaoxiao-ielts-daily-progress:user-1', JSON.stringify(localProgress))
+    mocks.fetchDailyProgress.mockResolvedValue({
+      date: store.today,
+      doneTaskIds: [],
+      updatedAt: '2026-05-27T01:00:00.000Z',
+    })
+
+    await store.syncFromCloud('user-1')
+
+    expect(store.tasks.find(task => task.id === localDoneTask.id)?.done).toBe(true)
+    expect(mocks.saveDailyProgressToCloud).toHaveBeenCalledWith(localProgress, 'user-1')
+  })
+
   it('keeps task toggles usable when browser storage rejects writes', () => {
     vi.stubGlobal('window', {
       localStorage: {
@@ -116,6 +138,7 @@ describe('useDashboardStore cloud sync', () => {
 
     expect(() => store.toggleTask(firstTask.id)).not.toThrow()
     expect(store.tasks[0].done).toBe(true)
+    expect(store.syncError).toContain('浏览器存储空间不足')
   })
 
   it('records one signed-in study session when all daily tasks are complete', async () => {

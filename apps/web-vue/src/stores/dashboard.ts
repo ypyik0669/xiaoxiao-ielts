@@ -30,6 +30,7 @@ import {
 } from '@/services/dataService'
 
 const ERROR_LOGS_STORAGE_KEY = 'ielts.private.errorLogs'
+const STORAGE_ERROR_MESSAGE = '浏览器存储空间不足，当前进度只保存在本页内。请清理空间后刷新。'
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const today = ref(todayIso())
@@ -104,7 +105,9 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
   async function savePrivateProfile(profile: Partial<PrivateStudyProfile>) {
     privateProfile.value = normalizeProfile(profile)
-    writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, cloudUserId.value), privateProfile.value)
+    if (!writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, cloudUserId.value), privateProfile.value)) {
+      recordLocalStorageError()
+    }
     refreshTodayTasks()
     if (!cloudUserId.value) return
     try {
@@ -128,12 +131,12 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const existingIndex = recentErrors.value.findIndex(e => e.id === error.id)
     if (existingIndex >= 0) {
       recentErrors.value[existingIndex] = error
-      saveRecentErrors(recentErrors.value, cloudUserId.value)
+      if (!saveRecentErrors(recentErrors.value, cloudUserId.value)) recordLocalStorageError()
       saveErrorToActiveCloud(error)
       return
     }
     recentErrors.value.unshift(error)
-    saveRecentErrors(recentErrors.value, cloudUserId.value)
+    if (!saveRecentErrors(recentErrors.value, cloudUserId.value)) recordLocalStorageError()
     saveErrorToActiveCloud(error)
   }
 
@@ -141,7 +144,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const existing = recentErrors.value.find(error => error.id === id)
     if (!existing) return null
     existing.resolved = true
-    saveRecentErrors(recentErrors.value, cloudUserId.value)
+    if (!saveRecentErrors(recentErrors.value, cloudUserId.value)) recordLocalStorageError()
     saveErrorToActiveCloud(existing)
     return existing
   }
@@ -162,19 +165,29 @@ export const useDashboardStore = defineStore('dashboard', () => {
 
       if (cloudUserId.value !== userId) return
 
+      const localProgress = readStorage<DailyTaskProgress>(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId))
+      const progress = resolveProgressConflict(localProgress, cloudProgress)
+
       if (cloudProfile) {
         privateProfile.value = normalizeProfile(cloudProfile)
-        writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, userId), privateProfile.value)
+        if (!writeStorage(scopedStorageKey(PRIVATE_PROFILE_STORAGE_KEY, userId), privateProfile.value)) {
+          recordLocalStorageError()
+        }
       }
 
       const generated = generateDailyTasks(privateProfile.value, today.value)
-      tasks.value = cloudProgress ? mergeTaskProgress(generated, cloudProgress) : generated
-      if (cloudProgress) {
-        writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId), cloudProgress)
+      tasks.value = progress ? mergeTaskProgress(generated, progress) : generated
+      if (progress) {
+        if (!writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, userId), progress)) {
+          recordLocalStorageError()
+        }
+        if (progress === localProgress && progress !== cloudProgress) {
+          await saveDailyProgressToCloud(progress, userId)
+        }
       }
 
       recentErrors.value = cloudErrors
-      saveRecentErrors(recentErrors.value, userId)
+      if (!saveRecentErrors(recentErrors.value, userId)) recordLocalStorageError()
     } catch (error) {
       if (cloudUserId.value !== userId) return
       recordSyncError(error)
@@ -198,8 +211,11 @@ export const useDashboardStore = defineStore('dashboard', () => {
     const progress = {
       date: today.value,
       doneTaskIds: tasks.value.filter(task => task.done).map(task => task.id),
+      updatedAt: new Date().toISOString(),
     } satisfies DailyTaskProgress
-    writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, cloudUserId.value), progress)
+    if (!writeStorage(scopedStorageKey(DAILY_PROGRESS_STORAGE_KEY, cloudUserId.value), progress)) {
+      recordLocalStorageError()
+    }
     saveDailyProgressToActiveCloud(progress)
     recordDailyAllDone(progress)
   }
@@ -255,6 +271,10 @@ export const useDashboardStore = defineStore('dashboard', () => {
     syncError.value = error instanceof Error ? error.message : 'Dashboard cloud sync failed.'
   }
 
+  function recordLocalStorageError() {
+    syncError.value = STORAGE_ERROR_MESSAGE
+  }
+
   return {
     today,
     privateProfile,
@@ -302,7 +322,25 @@ function loadRecentErrors(userId: string | null): ErrorLog[] {
 }
 
 function saveRecentErrors(errors: ErrorLog[], userId: string | null) {
-  writeStorage(scopedStorageKey(ERROR_LOGS_STORAGE_KEY, userId), errors)
+  return writeStorage(scopedStorageKey(ERROR_LOGS_STORAGE_KEY, userId), errors)
+}
+
+function resolveProgressConflict(
+  localProgress: DailyTaskProgress | null,
+  cloudProgress: DailyTaskProgress | null,
+): DailyTaskProgress | null {
+  if (!localProgress) return cloudProgress
+  if (!cloudProgress) return localProgress
+  if (localProgress.date !== cloudProgress.date) return cloudProgress
+
+  return progressTimestamp(localProgress) > progressTimestamp(cloudProgress)
+    ? localProgress
+    : cloudProgress
+}
+
+function progressTimestamp(progress: DailyTaskProgress): number {
+  const timestamp = progress.updatedAt ? Date.parse(progress.updatedAt) : 0
+  return Number.isFinite(timestamp) ? timestamp : 0
 }
 
 function bandToSkillScores(currentBand: number): SkillScores {
@@ -329,12 +367,13 @@ function readStorage<T>(key: string): T | null {
   }
 }
 
-function writeStorage(key: string, value: unknown) {
-  if (typeof window === 'undefined') return
+function writeStorage(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return true
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    // Keep the in-memory study state usable when browser storage is unavailable.
+    return false
   }
 }
 

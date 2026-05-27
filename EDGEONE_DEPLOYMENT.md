@@ -6,6 +6,7 @@ Production is deployed from the `main` branch to EdgeOne Pages:
 - Build root: repository root
 - Build command: `cd apps/web-vue && npm run build`
 - Output directory: `apps/web-vue/dist`
+- Node version: `22.11.0`
 
 ## Required EdgeOne Pages environment variables
 
@@ -14,6 +15,7 @@ Set these in EdgeOne Pages project settings under Build & Deploy environment var
 ```sh
 VITE_SUPABASE_URL=https://aqjhycrcbgluunwswtrc.supabase.co
 VITE_SUPABASE_ANON_KEY=<Supabase publishable key>
+VITE_ROUTER_MODE=hash
 ```
 
 Only `VITE_` variables belong in EdgeOne Pages because they are embedded in the browser bundle.
@@ -28,4 +30,4 @@ Those values must stay in Supabase Edge Function secrets.
 
 ## Mainland China performance notes
 
-EdgeOne accelerates the static app shell, JS, CSS, images, and route fallback. Dynamic user data still depends on Supabase Auth, Supabase PostgREST, and Supabase Edge Functions. If Beijing users still see slow login, slow profile sync, or slow AI scoring after static assets are cached, the backend path is the bottleneck and needs a mainland-hosted API/database/model gateway.
+EdgeOne accelerates the static app shell, JS, CSS, and images. The app defaults to hash routing (`/#/writing`) so browser refreshes do not depend on an EdgeOne SPA rewrite rule. Dynamic user data still depends on Supabase Auth, Supabase PostgREST, and Supabase Edge Functions. If Beijing users still see slow login, slow profile sync, or slow AI scoring after static assets are cached, the backend path is the bottleneck and needs a mainland-hosted API/database/model gateway.

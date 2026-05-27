@@ -13,7 +13,8 @@
     "baseUrl": ".",
     "ignoreDeprecations": "5.0",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@ielts/scoring": ["../../packages/ielts-scoring/src/index.ts"]
     }
   },
   "include": ["src/**/*", "index.html"],

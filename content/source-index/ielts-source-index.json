@@ -1,0 +1,746 @@
+{
+  "generatedAt": "2026-05-27T04:59:24.975Z",
+  "policy": "index-only: do not download, store, or redistribute third-party IELTS passages, audio, PDFs, transcripts, answers, or paid/unlocked content without written permission.",
+  "sources": [
+    {
+      "url": "https://liuxue.koolearn.com/ielts/mock/",
+      "fetched": true,
+      "status": 200,
+      "title": "剑桥雅思真题模考_雅思机考_剑桥雅思在线模考答案解析「新东方雅思官方网校」",
+      "headings": [
+        "雅思真题模考"
+      ],
+      "links": [
+        {
+          "text": "首页",
+          "url": "https://liuxue.koolearn.com/ielts/"
+        },
+        {
+          "text": "IELTS",
+          "url": "https://ielts.koolearn.com/"
+        },
+        {
+          "text": "SAT",
+          "url": "https://liuxue.koolearn.com/sat/?scene=liuxue_ielts"
+        },
+        {
+          "text": "AP",
+          "url": "https://www.koolearn.com/ke/sat/?catalogId=1879&amp;scene=liuxue_ielts"
+        },
+        {
+          "text": "TOEFL",
+          "url": "https://toefl.koolearn.com/?scene=liuxue_ielts"
+        },
+        {
+          "text": "ACT",
+          "url": "https://www.koolearn.com/ke/sat/?scene=liuxue_ielts"
+        },
+        {
+          "text": "A-Level",
+          "url": "https://www.koolearn.com/ke/alevel/?scene=liuxue_ielts"
+        },
+        {
+          "text": "TOEIC",
+          "url": "https://www.koolearn.com/zhuanti/toeic_pc/?scene=liuxue_ielts"
+        },
+        {
+          "text": "SSAT",
+          "url": "https://www.koolearn.com/ke/toefl_zx/?catalogId=1832&amp;scene=liuxue_ielts"
+        },
+        {
+          "text": "IB",
+          "url": "https://www.koolearn.com/ke/sat/?scene=liuxue_ielts"
+        },
+        {
+          "text": "duolingo",
+          "url": "https://liuxue.koolearn.com/duolingo/?scene=liuxue_ielts"
+        },
+        {
+          "text": "GRE",
+          "url": "https://liuxue.koolearn.com/gre/?scene=liuxue_ielts"
+        },
+        {
+          "text": "DSE",
+          "url": "https://www.koolearn.com/ke/alevel/?catalogId=6662&amp;scene=liuxue_ielts"
+        },
+        {
+          "text": "PTE",
+          "url": "https://liuxue.koolearn.com/pte/?scene=liuxue_ielts"
+        },
+        {
+          "text": "GMAT",
+          "url": "https://www.koolearn.com/ke/gmat/?scene=liuxue_ielts"
+        },
+        {
+          "text": "AMC",
+          "url": "https://www.koolearn.com/ke/sat/?catalogId=1908&amp;scene=liuxue_ielts"
+        },
+        {
+          "text": "公众号",
+          "url": "https://mp.weixin.qq.com/s/1NLgHm7z6GMWq1vLSF1i3g"
+        },
+        {
+          "text": "小红书",
+          "url": "https://www.xiaohongshu.com/user/profile/5e09d63f00000000010023ce"
+        },
+        {
+          "text": "哔哩哔哩",
+          "url": "https://space.bilibili.com/3690994050534176/"
+        },
+        {
+          "text": "新东方雅思Pro App",
+          "url": "https://liuxue.koolearn.com/download/ielts/"
+        },
+        {
+          "text": "京ICP备2024050960号-2",
+          "url": "https://beian.miit.gov.cn/#/Integrated/index"
+        },
+        {
+          "text": "信息网络传播视听许可证：0110531",
+          "url": "https://daxue-file-1255817909.cos.ap-beijing.myqcloud.com/daxue/common/icp/audiovisual_licence.pdf"
+        },
+        {
+          "text": "营业执照",
+          "url": "https://daxueui-cos.koocdn.com/images/fe_upload/2024/4/2024-4-10-1712739472063.jpg"
+        },
+        {
+          "text": "京公网安备11010802044296号",
+          "url": "https://beian.mps.gov.cn/#/query/webSearch?code=11010802044296"
+        },
+        {
+          "text": "ICP许可证编号：京B2-20241156",
+          "url": "https://daxueui-cos.koocdn.com/chuguo/public-images/KmIZai_1744093768.pdf"
+        }
+      ],
+      "licenseUse": "Index only. Copyright or Cambridge-source signals found; do not copy materials without written permission."
+    },
+    {
+      "url": "https://ieltsonlinetests.com/zh-hans/18886636.html",
+      "fetched": true,
+      "status": 200,
+      "title": "剑桥雅思听力真题 | IELTS Online Tests | IELTS Online Tests",
+      "headings": [
+        "剑桥雅思听力真题",
+        "剑桥雅思听力原文1-18汇总（更新中）",
+        "分享给好友",
+        "Trending now",
+        "Footer menu",
+        "关于我们",
+        "Modal Ielts Course UK"
+      ],
+      "links": [
+        {
+          "text": "雅思真题及答案",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library"
+        },
+        {
+          "text": "雅思听力真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library?skill=listening"
+        },
+        {
+          "text": "雅思阅读真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library?skill=reading"
+        },
+        {
+          "text": "雅思写作真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library?skill=writing"
+        },
+        {
+          "text": "雅思口语真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library?skill=speaking"
+        },
+        {
+          "text": "雅思真题试卷",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library"
+        },
+        {
+          "text": "雅思备考攻略",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-tips"
+        },
+        {
+          "text": "IOT News",
+          "url": "https://ieltsonlinetests.com/zh-hans/iot-news"
+        },
+        {
+          "text": "雅思听力技巧",
+          "url": "https://ieltsonlinetests.com/zh-hans/listening-tips"
+        },
+        {
+          "text": "雅思阅读技巧",
+          "url": "https://ieltsonlinetests.com/zh-hans/reading-tips"
+        },
+        {
+          "text": "雅思口语技巧",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-tips"
+        },
+        {
+          "text": "雅思写作技巧",
+          "url": "https://ieltsonlinetests.com/zh-hans/writing-tips"
+        },
+        {
+          "text": "雅思语法技巧",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-grammar"
+        },
+        {
+          "text": "雅思官网公告",
+          "url": "https://ieltsonlinetests.com/zh-hans/announcements"
+        },
+        {
+          "text": "雅思自学课程",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-premium-services"
+        },
+        {
+          "text": "雅思作文批改",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-writing-examiner-evaluation"
+        },
+        {
+          "text": "雅思写作AI批改服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-writing-ai-examiner-evaluation"
+        },
+        {
+          "text": "雅思写作考官批改服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-writing-examiner-evaluation"
+        },
+        {
+          "text": "雅思A类高分作文范文合集下载 - 附考官作文批改及解析",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/ielts-writing-samples-collection-volume-1-academic"
+        },
+        {
+          "text": "雅思G类高分作文范文合集下载 - 附考官作文批改及解析",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/ielts-writing-samples-collection-volume-2-general-training"
+        },
+        {
+          "text": "雅思口语模考",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-speaking-examiner-evaluation"
+        },
+        {
+          "text": "雅思口语AI批改服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-speaking-ai-examiner-evaluation"
+        },
+        {
+          "text": "雅思口语考官批改服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-speaking-examiner-evaluation"
+        },
+        {
+          "text": "雅思听力真题解析",
+          "url": "https://ieltsonlinetests.com/zh-hans/premium-services/%E9%9B%85%E6%80%9D%E5%90%AC%E5%8A%9B%E7%9C%9F%E9%A2%98%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90-%E9%9B%85%E6%80%9D%E5%90%AC%E5%8A%9B%E7%9C%9F%E9%A2%98-%E9%9B%85%E6%80%9D%E9%98%85%E8%AF%BB%E7%AD%94%E6%A1%88-%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BF"
+        },
+        {
+          "text": "雅思听力真题试卷PDF下载",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/ielts-listening-test-super-pdf-pack"
+        },
+        {
+          "text": "雅思阅读真题解析",
+          "url": "https://ieltsonlinetests.com/zh-hans/premium-services/%E9%9B%85%E6%80%9D%E9%98%85%E8%AF%BB%E7%9C%9F%E9%A2%98%E7%AD%94%E6%A1%88%E8%A7%A3%E6%9E%90-%E9%9B%85%E6%80%9D%E9%98%85%E8%AF%BB%E7%9C%9F%E9%A2%98-%E9%9B%85%E6%80%9D%E9%98%85%E8%AF%BB%E7%AD%94%E6%A1%88-%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BF"
+        },
+        {
+          "text": "雅思阅读真题PDF下载",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/ielts-reading-test-super-pdf-pack"
+        },
+        {
+          "text": "雅思真题解析视频系列",
+          "url": "https://ieltsonlinetests.com/zh-hans/all-ielts-explained-videos"
+        },
+        {
+          "text": "雅思自学课程",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-self-study"
+        },
+        {
+          "text": "雅思直播课（录播）",
+          "url": "https://ieltsonlinetests.com/zh-hans/video-lessons-package"
+        },
+        {
+          "text": "雅思视频课程 最新",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/video-course-masterclass-6"
+        },
+        {
+          "text": "IELTS Registration",
+          "url": "https://ieltsonlinetests.com/zh-hans/node/19047682"
+        },
+        {
+          "text": "雅思直播课",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/listing"
+        },
+        {
+          "text": "雅思听力",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/listening"
+        },
+        {
+          "text": "雅思阅读",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/reading"
+        },
+        {
+          "text": "雅思口语",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/speaking"
+        },
+        {
+          "text": "雅思写作",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/writing"
+        },
+        {
+          "text": "海外院校",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/study-abroad"
+        },
+        {
+          "text": "雅思词汇",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/vocabulary"
+        },
+        {
+          "text": "IELTS Courses",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 2",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 3",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 4",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 5",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 6",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS MasterClass 7",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-masterclass"
+        },
+        {
+          "text": "IELTS Intensive Speaking & Writing",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-intensive-speaking-writing"
+        },
+        {
+          "text": "Lịch Khai Giảng",
+          "url": "https://ieltsonlinetests.com/zh-hans/l%E1%BB%8Bch-khai-gi%E1%BA%A3ng"
+        },
+        {
+          "text": "IELTS 1V1",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-1v1-vn"
+        },
+        {
+          "text": "IELTS Courses",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-coaching-program"
+        },
+        {
+          "text": "雅思一对一在线课程",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-1v1"
+        },
+        {
+          "text": "雅思专项提分（一对一）",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-1v1"
+        },
+        {
+          "text": "雅思外教课",
+          "url": "https://ieltsonlinetests.com/zh-hans/1v1"
+        },
+        {
+          "text": "雅思保分计划",
+          "url": "https://ieltsonlinetests.com/zh-hans/product/video-course-masterclass-6"
+        },
+        {
+          "text": "雅思精品班课",
+          "url": "https://ieltsonlinetests.com/zh-hans/masterclass"
+        },
+        {
+          "text": "英萃留学服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/intergreat-study-abroad"
+        },
+        {
+          "text": "英萃留学服务",
+          "url": "https://ieltsonlinetests.com/zh-hans/intergreat-study-abroad"
+        },
+        {
+          "text": "英萃英国留学",
+          "url": "https://ieltsonlinetests.com/zh-hans/uk-study-abroad"
+        },
+        {
+          "text": "英萃澳大利亚留学",
+          "url": "https://ieltsonlinetests.com/zh-hans/australia-study-abroad"
+        },
+        {
+          "text": "英萃加拿大留学",
+          "url": "https://ieltsonlinetests.com/zh-hans/canada-study-abroad"
+        },
+        {
+          "text": "英萃美国留学",
+          "url": "https://ieltsonlinetests.com/zh-hans/us-study-abroad"
+        },
+        {
+          "text": "英萃选校系统",
+          "url": "https://ieltsonlinetests.com/zh-hans/study-abroad/schools"
+        },
+        {
+          "text": "Book IELTS",
+          "url": "https://ieltsonlinetests.com/zh-hans/node/18916163"
+        },
+        {
+          "text": "登录",
+          "url": "https://ieltsonlinetests.com/zh-hans/account/login?destination=/zh-hans/18886636.html"
+        },
+        {
+          "text": "注册",
+          "url": "https://ieltsonlinetests.com/zh-hans/account/register"
+        },
+        {
+          "text": "首页",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "最新雅思真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/recent-actual-tests"
+        },
+        {
+          "text": "最新雅思真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/recent-actual-tests"
+        },
+        {
+          "text": "剑桥雅思听力原文1-18汇总（更新中）",
+          "url": "https://ieltsonlinetests.com/zh-hans/listening-tips/18913289.html"
+        },
+        {
+          "text": "https://ieltsonlinetests.com/zh-hans",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "https://ieltsonlinetests.com/zh-hans",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "https://ieltsonlinetests.com/zh-hans",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "https://ieltsonlinetests.com/zh-hans",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "https://ieltsonlinetests.com/zh-hans",
+          "url": "https://ieltsonlinetests.com/zh-hans"
+        },
+        {
+          "text": "雅思口语Part2题库-2023年5-8月（事件类汇总）",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-recent-actual-tests/18886159.html"
+        },
+        {
+          "text": "雅思口语Part2题库-2023年5-8月（物品类汇总）",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-recent-actual-tests/18885455.html"
+        },
+        {
+          "text": "雅思口语Part2题库-2023年5-8月（地点类汇总）",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-recent-actual-tests/18885223.html"
+        },
+        {
+          "text": "雅思口语Part2题库-2023年5-8月（人物类汇总）",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-recent-actual-tests/18885073.html"
+        },
+        {
+          "text": "2023雅思口语模考真题最新",
+          "url": "https://ieltsonlinetests.com/zh-hans/speaking-test-collection"
+        },
+        {
+          "text": "2023雅思写作模考真题最新",
+          "url": "https://ieltsonlinetests.com/zh-hans/writing-test-collection"
+        },
+        {
+          "text": "2023雅思阅读模考真题最新",
+          "url": "https://ieltsonlinetests.com/zh-hans/reading-test-collection"
+        },
+        {
+          "text": "2023雅思听力模考真题最新",
+          "url": "https://ieltsonlinetests.com/zh-hans/listening-test-collection"
+        },
+        {
+          "text": "雅思口语模考",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-speaking-mock-test"
+        },
+        {
+          "text": "雅思写作批改",
+          "url": "https://ieltsonlinetests.com/zh-hans/writing-evaluation-service"
+        },
+        {
+          "text": "雅思真题资料题库PDF下载",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-premium-services"
+        },
+        {
+          "text": "Previous: 雅思考试真题",
+          "url": "https://ieltsonlinetests.com/zh-hans/18886632.html"
+        },
+        {
+          "text": "Next: 雅思真题电子版",
+          "url": "https://ieltsonlinetests.com/zh-hans/18886637.html"
+        },
+        {
+          "text": "IELTS Recent Mock Tests Hot",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-exam-library"
+        },
+        {
+          "text": "IELTS Speaking Mock Tests",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-speaking-examiner-evaluation"
+        },
+        {
+          "text": "IELTS Writing Evaluation Service",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-writing-examiner-evaluation"
+        },
+        {
+          "text": "IELTS Materials",
+          "url": "https://ieltsonlinetests.com/zh-hans/ielts-premium-services"
+        },
+        {
+          "text": "IELS Explained Videos",
+          "url": "https://ieltsonlinetests.com/zh-hans/all-ielts-explained-videos"
+        },
+        {
+          "text": "IELTS Recent Mock Tests",
+          "url": "https://ieltsonlinetests.com/zh-hans/live-lessons/listing"
+        },
+        {
+          "text": "联系我们",
+          "url": "https://ieltsonlinetests.com/zh-hans/contact-us"
+        },
+        {
+          "text": "Our Partners",
+          "url": "https://ieltsonlinetests.com/zh-hans/node/19047028"
+        },
+        {
+          "text": "隐私政策",
+          "url": "https://ieltsonlinetests.com/zh-hans/privacy-policy"
+        },
+        {
+          "text": "网站地图",
+          "url": "https://ieltsonlinetests.com/zh-hans/sitemap"
+        },
+        {
+          "text": "常见问题",
+          "url": "https://ieltsonlinetests.com/zh-hans/frequently-asked-questions/%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BFiot-%E5%85%8D%E8%B4%B9%E9%9B%85%E6%80%9D%E7%9C%9F%E9%A2%98%E5%9C%A8%E7%BA%BF%E6%B5%8B%E8%AF%95/%E5%85%B3%E4%BA%8Eiot"
+        },
+        {
+          "text": "服务条款",
+          "url": "https://ieltsonlinetests.com/zh-hans/terms-and-conditions"
+        },
+        {
+          "text": "用户反馈",
+          "url": "https://ieltsonlinetests.com/zh-hans/testimonial"
+        },
+        {
+          "text": "加入我们",
+          "url": "https://www.intergreat.com/careers/join-our-team"
+        },
+        {
+          "text": "Affiliate",
+          "url": "https://doitac.ieltsonlinetests.com/"
+        },
+        {
+          "text": "English",
+          "url": "https://ieltsonlinetests.com/node/18886636"
+        },
+        {
+          "text": "Chinese, Simplified",
+          "url": "https://ieltsonlinetests.com/zh-hans/18886636.html"
+        },
+        {
+          "text": "Tiếng Việt",
+          "url": "https://ieltsonlinetests.com/vi/node/18886636"
+        },
+        {
+          "text": "Thai",
+          "url": "https://ieltsonlinetests.com/th/node/18886636"
+        },
+        {
+          "text": "英国私立学校中心",
+          "url": "https://www.ukschool.net/"
+        },
+        {
+          "text": "英国大学中心",
+          "url": "https://ukuni.net/"
+        },
+        {
+          "text": "国际课程在线辅导 (A-Level/IB/AP)",
+          "url": "https://study.intergreat.com/zh-hans"
+        },
+        {
+          "text": "粤ICP备2022098609号-5",
+          "url": "https://beian.miit.gov.cn/"
+        },
+        {
+          "text": "咨询课程",
+          "url": "javasctipt:;"
+        },
+        {
+          "text": "留学规划",
+          "url": "javasctipt:;"
+        },
+        {
+          "text": "更多干货",
+          "url": "javasctipt:;"
+        },
+        {
+          "text": "常见问题",
+          "url": "https://ieltsonlinetests.com/zh-hans/frequently-asked-questions/%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BFiot-%E5%85%8D%E8%B4%B9%E9%9B%85%E6%80%9D%E7%9C%9F%E9%A2%98%E5%9C%A8%E7%BA%BF%E6%B5%8B%E8%AF%95/%E5%85%B3%E4%BA%8Eiot"
+        }
+      ],
+      "licenseUse": "Index only. Copyright or Cambridge-source signals found; do not copy materials without written permission."
+    },
+    {
+      "url": "https://www.ieltscb.com/paper/list?cid=1",
+      "fetched": true,
+      "status": 200,
+      "title": "雅思机考网-套题练习-全真模拟题+剑桥雅思真题",
+      "headings": [],
+      "links": [
+        {
+          "text": "雅思阅读538",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/10176"
+        },
+        {
+          "text": "雅思王听力语料库",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/11320"
+        },
+        {
+          "text": "雅思听力179",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/10177"
+        },
+        {
+          "text": "雅思王听力语料库",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/11320"
+        },
+        {
+          "text": "雅思词汇真经",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/10174"
+        },
+        {
+          "text": "雅思阅读538",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/10176"
+        },
+        {
+          "text": "雅思听力179",
+          "url": "https://www.guixue.com/apps/word/detail/recommend/10177"
+        },
+        {
+          "text": "学为贵官网",
+          "url": "https://www.guixue.com/"
+        },
+        {
+          "text": "套题测试记录",
+          "url": "https://www.ieltscb.com/index/record"
+        },
+        {
+          "text": "登出",
+          "url": "https://www.ieltscb.com/login/logout"
+        },
+        {
+          "text": "首页",
+          "url": "https://www.ieltscb.com/index"
+        },
+        {
+          "text": "套题答题记录",
+          "url": "https://www.ieltscb.com/index/record"
+        },
+        {
+          "text": "学为贵",
+          "url": "http://www.guixue.com/"
+        },
+        {
+          "text": "京ICP备12022007号-3",
+          "url": "https://beian.miit.gov.cn/"
+        },
+        {
+          "text": "择校规划",
+          "url": "https://www.guixue.com/static/internationalschool/beijing.html"
+        },
+        {
+          "text": "留学",
+          "url": "https://liuxue.guixue.com/"
+        },
+        {
+          "text": "背提",
+          "url": "https://a.guixue.com/improve/"
+        },
+        {
+          "text": "雅思",
+          "url": "https://www.guixue.com/ielts/"
+        },
+        {
+          "text": "PTE",
+          "url": "https://a.guixue.com/pte/"
+        },
+        {
+          "text": "托福",
+          "url": "https://a.guixue.com/toefl/"
+        },
+        {
+          "text": "A-Level",
+          "url": "https://a.guixue.com/alevel/index.html"
+        },
+        {
+          "text": "AP",
+          "url": "https://a.guixue.com/ap/index.html"
+        },
+        {
+          "text": "AST",
+          "url": "https://a.guixue.com/ast/index.html"
+        },
+        {
+          "text": "DSE",
+          "url": "https://a.guixue.com/dse/index.html"
+        },
+        {
+          "text": "SAT",
+          "url": "https://www.guixue.com/p/sat/1v1/index.html"
+        },
+        {
+          "text": "雅思官方",
+          "url": "https://ielts.neea.cn/"
+        },
+        {
+          "text": "学为贵",
+          "url": "https://www.guixue.com/"
+        },
+        {
+          "text": "托福模考网",
+          "url": "https://www.doufu100.cn/"
+        },
+        {
+          "text": "加入我们",
+          "url": "https://a.guixue.com/about/join/"
+        },
+        {
+          "text": "关于我们",
+          "url": "https://a.guixue.com/about/"
+        },
+        {
+          "text": "全国分校",
+          "url": "https://a.guixue.com/about/schools.html"
+        },
+        {
+          "text": "城市合作",
+          "url": "https://a.guixue.com/about/toJoin/"
+        },
+        {
+          "text": "行业资讯",
+          "url": "https://www.guixue.com/news/"
+        },
+        {
+          "text": "京ICP备12022007号",
+          "url": "https://beian.miit.gov.cn/"
+        },
+        {
+          "text": "京公网安备 11010802030355号",
+          "url": "http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11010802030355"
+        }
+      ],
+      "licenseUse": "Index only. No redistribution license detected from the source page."
+    }
+  ]
+}

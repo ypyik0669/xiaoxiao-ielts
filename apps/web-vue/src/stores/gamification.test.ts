@@ -64,6 +64,31 @@ describe('useGamificationStore cloud sync', () => {
     expect(() => store.logActivity('flashcard_session')).not.toThrow()
     expect(store.stats.totalXP).toBe(10)
     expect(store.stats.flashcardReviewCount).toBe(1)
+    expect(store.syncError).toContain('浏览器存储空间不足')
+  })
+
+  it('preserves real stats that happen to match the old demo seed values', () => {
+    storage.set('xiaoxiao_ielts_gamification:anonymous', JSON.stringify({
+      totalXP: 320,
+      currentStreak: 7,
+      bestStreak: 12,
+      draft2Count: 4,
+      retakeCount: 3,
+      flashcardReviewCount: 45,
+      errorLogCount: 8,
+      mockTestCount: 1,
+      earnedBadgeIds: ['streak_7'],
+      lastStudyDate: '2026-05-27',
+      recoveryCards: 0,
+      weeklyMockCompleted: false,
+      claimedRewardDays: [],
+      repairedDates: [],
+    }))
+
+    const store = useGamificationStore()
+
+    expect(store.stats.totalXP).toBe(320)
+    expect(store.stats.currentStreak).toBe(7)
   })
 
   it('claims a reached cash reward once for the active account', async () => {

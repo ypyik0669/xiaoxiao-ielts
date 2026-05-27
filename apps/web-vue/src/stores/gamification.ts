@@ -13,13 +13,15 @@ import { rewardForStreakDay, rewardMilestones } from '@/services/rewardMilestone
 
 const GAMIFICATION_STORAGE_KEY = 'xiaoxiao_ielts_gamification'
 const LEGACY_GAMIFICATION_STORAGE_KEY = ['band' + 'boost', 'gamification'].join('_')
+const GAMIFICATION_SCHEMA_VERSION = 1
+const STORAGE_ERROR_MESSAGE = '浏览器存储空间不足，当前进度只保存在本页内。请清理空间后刷新。'
 
 export const BADGES: Badge[] = [
   { id: 'streak_7', name: '一周稳定学习', description: '连续学习 7 天', icon: 'streak' },
   { id: 'streak_30', name: '一月稳定学习', description: '连续学习 30 天', icon: 'streak' },
   { id: 'draft2_5', name: '二稿循环建立', description: '完成 5 篇二稿', icon: 'writing' },
   { id: 'draft2_20', name: '写作复改稳定', description: '完成 20 篇二稿', icon: 'writing' },
-  { id: 'retake_10', name: '口语重录习惯', description: '重录 10 次', icon: 'speaking' },
+  { id: 'retake_10', name: '口语录音习惯', description: '完成 10 次口语录音', icon: 'speaking' },
   { id: 'flashcard_100', name: '词块复现 100', description: '复习 100 张闪卡', icon: 'flashcards' },
   { id: 'flashcard_500', name: '词块复现 500', description: '复习 500 张闪卡', icon: 'flashcards' },
   { id: 'error_20', name: '误差复盘 20', description: '记录 20 条误差日志', icon: 'review' },
@@ -28,6 +30,7 @@ export const BADGES: Badge[] = [
 ]
 
 interface GamificationStats {
+  schemaVersion: number
   totalXP: number
   currentStreak: number
   bestStreak: number
@@ -84,7 +87,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     const xp = awardXP(action)
     // Update specific counters
     if (action === 'complete_draft2') stats.value.draft2Count++
-    if (action === 'complete_retake') stats.value.retakeCount++
+    if (action === 'complete_recording' || action === 'complete_retake') stats.value.retakeCount++
     if (action === 'flashcard_session') stats.value.flashcardReviewCount++
     if (action === 'complete_error_log') stats.value.errorLogCount++
     if (action === 'weekly_mock_test') stats.value.mockTestCount++
@@ -135,8 +138,9 @@ export const useGamificationStore = defineStore('gamification', () => {
   function saveStats() {
     try {
       localStorage.setItem(scopedStorageKey(GAMIFICATION_STORAGE_KEY, activeUserId.value), JSON.stringify(stats.value))
+      if (syncError.value === STORAGE_ERROR_MESSAGE) syncError.value = null
     } catch {
-      // Browser storage can be disabled or full; keep in-memory progress usable.
+      syncError.value = STORAGE_ERROR_MESSAGE
     }
   }
 
@@ -229,6 +233,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   function emptyStats(): GamificationStats {
     return {
       totalXP: 0,
+      schemaVersion: GAMIFICATION_SCHEMA_VERSION,
       currentStreak: 0,
       bestStreak: 0,
       draft2Count: 0,
@@ -246,32 +251,22 @@ export const useGamificationStore = defineStore('gamification', () => {
   }
 
   function normalizeStats(raw: Partial<GamificationStats>): GamificationStats {
-    const normalized = { ...emptyStats(), ...raw }
-    if (isLegacySeedStats(normalized)) return emptyStats()
-    return normalized
+    return {
+      ...emptyStats(),
+      ...raw,
+      schemaVersion: GAMIFICATION_SCHEMA_VERSION,
+    }
   }
 
   function mergeCloudStats(cloudStats: CloudLearningStats): GamificationStats {
     return {
       ...emptyStats(),
       ...cloudStats,
+      schemaVersion: GAMIFICATION_SCHEMA_VERSION,
       earnedBadgeIds: [],
       claimedRewardDays: [...cloudStats.claimedRewardDays],
       repairedDates: [...cloudStats.repairedDates],
     }
-  }
-
-  function isLegacySeedStats(value: GamificationStats) {
-    return value.totalXP === 320
-      && value.currentStreak === 7
-      && value.bestStreak === 12
-      && value.draft2Count === 4
-      && value.retakeCount === 3
-      && value.flashcardReviewCount === 45
-      && value.errorLogCount === 8
-      && value.mockTestCount === 1
-      && value.earnedBadgeIds.length === 1
-      && value.earnedBadgeIds[0] === 'streak_7'
   }
 
   return {

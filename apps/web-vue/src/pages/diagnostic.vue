@@ -5,7 +5,7 @@
         <p class="page-kicker">基线诊断</p>
         <h1 class="page-title">先测准当前水平，再安排每天怎么练。</h1>
         <p class="page-subtitle">
-          诊断会覆盖听、读、写、说四项，输出当前能力画像、弱项优先级和接下来十周的训练重点。
+          诊断会用本地题库覆盖听、读、写、说四项，输出当前能力画像、弱项优先级和下一步训练路线。不需要付费 AI 调用。
         </p>
       </div>
       <button class="btn" @click="startDiagnostic">{{ diagnosticCtaLabel }}</button>
@@ -14,9 +14,9 @@
     <section class="hero-panel diagnostic-hero">
       <div class="hero-copy">
         <p class="hero-overline">约 {{ totalDiagnosticMinutes }} 分钟完成</p>
-        <h2>一份可以直接指导学习安排的私人诊断。</h2>
+        <h2>一份可以直接指导学习安排的本地诊断。</h2>
         <p>
-          不只看总分。系统会把题型错误、写作四维、口语流利度和复盘优先级拆出来，避免每天不知道先练什么。
+          听力和阅读按正确率估分；写作和口语用文本证据、时长和自检项给出保守估计。结果适合决定先练哪一科，而不是替代正式模考评分。
         </p>
       </div>
       <div class="hero-summary">
@@ -29,19 +29,19 @@
           <strong>{{ remainingPlanWeeks }} 周</strong>
         </div>
         <div class="summary-row">
-          <span>完成后获得</span>
-          <strong>四科画像 + 路线图</strong>
+          <span>使用材料</span>
+          <strong>{{ dailyBundleLabel }}</strong>
         </div>
       </div>
     </section>
 
     <section class="diagnostic-grid">
-      <article v-for="item in diagnostics" :key="item.skill" class="card diagnostic-card">
+      <article v-for="item in diagnostics" :key="item.key" class="card diagnostic-card">
         <div class="skill-row">
           <span class="skill-dot" :class="item.className"></span>
           <div>
             <h2>{{ item.skill }}</h2>
-            <span>{{ item.duration }}</span>
+            <span>{{ item.duration }} · {{ item.contentTitle }}</span>
           </div>
         </div>
         <p>{{ item.description }}</p>
@@ -52,104 +52,280 @@
     </section>
 
     <section v-if="diagnosticStarted" class="card diagnostic-runner" aria-live="polite">
-      <div>
-        <span class="status-pill" :class="diagnosticComplete ? 'success' : 'primary'">
-          {{ diagnosticComplete ? '诊断完成' : '诊断进行中' }}
-        </span>
-        <h2 class="section-title">{{ diagnosticRunnerTitle }}</h2>
-        <p class="section-copy">{{ diagnosticRunnerCopy }}</p>
+      <div class="runner-header">
+        <div>
+          <span class="status-pill" :class="diagnosticResult ? 'success' : 'primary'">
+            {{ diagnosticResult ? '诊断完成' : '诊断进行中' }}
+          </span>
+          <h2 class="section-title">{{ diagnosticRunnerTitle }}</h2>
+          <p class="section-copy">{{ diagnosticRunnerCopy }}</p>
+        </div>
+        <div class="diagnostic-score" v-if="diagnosticResult">
+          <span>估计总分</span>
+          <strong>{{ formatBand(diagnosticResult.scores.overall) }}</strong>
+        </div>
       </div>
-      <div class="diagnostic-steps">
-        <div
+
+      <div class="diagnostic-steps" role="tablist" aria-label="诊断项目">
+        <button
           v-for="(item, i) in diagnostics"
-          :key="item.skill"
+          :key="item.key"
           class="diagnostic-step"
-          :class="{ active: !diagnosticComplete && currentDiagnostic === i, done: isDiagnosticStepDone(i) }"
+          :class="{ active: currentDiagnostic === i, done: isDiagnosticStepDone(i) }"
+          type="button"
+          @click="currentDiagnostic = i"
         >
           <span>{{ i + 1 }}</span>
           <strong>{{ item.skill }}</strong>
-        </div>
+        </button>
       </div>
+
+      <div class="diagnostic-workspace">
+        <section v-if="activeDiagnostic.key === 'L'" class="diagnostic-task">
+          <div class="task-source">
+            <h3>{{ dailyContent.listening.title }}</h3>
+            <p>{{ dailyContent.listening.description }}</p>
+            <details>
+              <summary>查看本地听力文本</summary>
+              <p class="source-text">{{ dailyContent.listening.transcript }}</p>
+            </details>
+          </div>
+          <div class="question-list">
+            <label v-for="question in dailyContent.listening.questions" :key="question.id" class="answer-field">
+              <span>{{ question.id }}. {{ question.question }}</span>
+              <input v-model="listeningAnswers[question.id]" type="text" :placeholder="question.type" />
+              <small v-if="question.synonymNote">{{ question.synonymNote }}</small>
+            </label>
+          </div>
+        </section>
+
+        <section v-else-if="activeDiagnostic.key === 'R'" class="diagnostic-task">
+          <div class="task-source">
+            <h3>{{ dailyContent.reading.title }}</h3>
+            <p class="source-text">{{ dailyContent.reading.content }}</p>
+          </div>
+          <div class="question-list">
+            <label v-for="question in dailyContent.reading.questions" :key="question.id" class="answer-field">
+              <span>{{ question.id }}. {{ question.question }}</span>
+              <input v-model="readingAnswers[question.id]" type="text" :placeholder="`Paragraph ${question.paragraphRef}`" />
+              <small>{{ question.synonyms[0]?.original }} → {{ question.synonyms[0]?.replacement }}</small>
+            </label>
+          </div>
+        </section>
+
+        <section v-else-if="activeDiagnostic.key === 'W'" class="diagnostic-task">
+          <div class="task-source">
+            <h3>{{ dailyContent.writingTask2.title }}</h3>
+            <p>{{ dailyContent.writingTask2.prompt }}</p>
+            <ul>
+              <li v-for="checkpoint in dailyContent.writingTask2.checkpoints" :key="checkpoint">{{ checkpoint }}</li>
+            </ul>
+          </div>
+          <div class="evidence-panel">
+            <label class="answer-field">
+              <span>粘贴 8-12 分钟内写出的 Task 2 片段</span>
+              <textarea v-model="writingText" rows="10" placeholder="Write or paste your diagnostic essay evidence here."></textarea>
+            </label>
+            <div class="check-grid">
+              <label v-for="item in writingChecklistItems" :key="item.key">
+                <input v-model="writingChecklist[item.key]" type="checkbox" />
+                <span>{{ item.label }}</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section v-else class="diagnostic-task">
+          <div class="task-source">
+            <h3>{{ dailyContent.speaking.topic }}</h3>
+            <ol>
+              <li v-for="prompt in dailyContent.speaking.prompts" :key="prompt">{{ prompt }}</li>
+            </ol>
+            <p v-if="dailyContent.speaking.followUps?.length">
+              追问：{{ dailyContent.speaking.followUps.join(' / ') }}
+            </p>
+          </div>
+          <div class="evidence-panel">
+            <label class="answer-field">
+              <span>录音后手动粘贴转写，或直接输入你的回答要点</span>
+              <textarea v-model="speakingTranscript" rows="8" placeholder="Paste your spoken answer transcript here."></textarea>
+            </label>
+            <label class="answer-field compact">
+              <span>回答时长（秒）</span>
+              <input v-model.number="speakingSeconds" type="number" min="0" max="180" />
+            </label>
+            <div class="check-grid">
+              <label v-for="item in speakingChecklistItems" :key="item.key">
+                <input v-model="speakingChecklist[item.key]" type="checkbox" />
+                <span>{{ item.label }}</span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <div class="diagnostic-actions">
-        <button v-if="!diagnosticComplete" class="btn" @click="completeCurrentDiagnostic">完成当前项目</button>
-        <button v-else class="btn" @click="router.push('/plan')">查看学习计划</button>
+        <button class="btn secondary" type="button" :disabled="currentDiagnostic === 0" @click="currentDiagnostic -= 1">上一项</button>
+        <button v-if="currentDiagnostic < diagnostics.length - 1" class="btn" type="button" @click="currentDiagnostic += 1">下一项</button>
+        <button v-else class="btn" type="button" @click="finishDiagnostic">生成诊断结果</button>
       </div>
     </section>
 
-    <section class="card result-preview">
-      <div>
-        <h2 class="section-title">完成后会得到什么</h2>
-        <p class="section-copy">
-          一份偏实战的学习画像：每个技能目前卡在哪里、下一周应该先做什么、哪些错误必须反复复盘。
-        </p>
-      </div>
-      <div class="preview-list">
-        <span>听读速度差距</span>
-        <span>写作四维评分</span>
-        <span>口语流利度与停顿</span>
-        <span>优先级训练顺序</span>
-      </div>
+    <section v-if="diagnosticResult" class="result-grid">
+      <article class="card result-card score-profile">
+        <h2 class="section-title">四科估分</h2>
+        <div class="score-grid">
+          <div v-for="item in scoreItems" :key="item.key">
+            <span>{{ item.label }}</span>
+            <strong>{{ formatBand(item.score) }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="card result-card">
+        <h2 class="section-title">弱项优先级</h2>
+        <div class="weakness-list">
+          <div v-for="item in diagnosticResult.weaknesses" :key="item.skill" class="weakness-item">
+            <span>{{ item.label }} · {{ formatBand(item.score) }}</span>
+            <strong>{{ item.weakness }}</strong>
+            <small>{{ item.evidence }}</small>
+          </div>
+        </div>
+      </article>
+
+      <article class="card result-card">
+        <h2 class="section-title">推荐下一步</h2>
+        <div class="route-list">
+          <button v-for="item in diagnosticResult.recommendedRoutes" :key="item.skill" class="route-item" type="button" @click="router.push(item.route)">
+            <span>{{ item.title }}</span>
+            <strong>{{ item.reason }}</strong>
+          </button>
+        </div>
+      </article>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboard'
+import { getDailyContentBundle } from '@/services/contentLibrary'
+import { todayIso } from '@/services/privateStudyPlan'
+import { scoreLocalDiagnostic, type LocalDiagnosticResult } from '@/services/diagnosticScoring'
+
+type DiagnosticKey = 'L' | 'R' | 'W' | 'S'
+type WritingChecklistKey = 'taskResponse' | 'structure' | 'lexicalRange' | 'grammarControl'
+type SpeakingChecklistKey = 'fluency' | 'lexicalRange' | 'grammarControl' | 'pronunciation'
 
 const router = useRouter()
 const store = useDashboardStore()
 const diagnosticStarted = ref(false)
 const currentDiagnostic = ref(0)
-const diagnosticComplete = ref(false)
+const diagnosticResult = ref<LocalDiagnosticResult | null>(null)
+const dailyContent = getDailyContentBundle(todayIso())
 
-const diagnostics = [
-  { skill: '听力', description: '检查细节捕捉、同义替换识别和笔记节奏。', duration: '8 分钟', output: '题型错因', className: 'listening' },
-  { skill: '阅读', description: '检查略读速度、定位效率和段落匹配能力。', duration: '8 分钟', output: '速度画像', className: 'reading' },
-  { skill: '写作', description: '通过 Task 1/2 判断任务回应、结构和语言短板。', duration: '12 分钟', output: '四维评分', className: 'writing' },
-  { skill: '口语', description: '记录流利度、词汇、语法和发音上的真实弱点。', duration: '7 分钟', output: 'AI 评分', className: 'speaking' },
+const listeningAnswers = reactive<Record<number, string>>({})
+const readingAnswers = reactive<Record<number, string>>({})
+const writingText = ref('')
+const speakingTranscript = ref('')
+const speakingSeconds = ref(dailyContent.speaking.targetTimeSec)
+const writingChecklist = reactive<Record<WritingChecklistKey, boolean>>({
+  taskResponse: false,
+  structure: false,
+  lexicalRange: false,
+  grammarControl: false,
+})
+const speakingChecklist = reactive<Record<SpeakingChecklistKey, boolean>>({
+  fluency: false,
+  lexicalRange: false,
+  grammarControl: false,
+  pronunciation: false,
+})
+
+const diagnostics = computed(() => [
+  { key: 'L' as const, skill: '听力', description: '用本地 Section 题检查细节捕捉、同义替换和笔记节奏。', duration: '8 分钟', output: '正确率估分', className: 'listening', contentTitle: dailyContent.listening.title },
+  { key: 'R' as const, skill: '阅读', description: '用本地 Passage 检查略读速度、定位效率和段落证据。', duration: '8 分钟', output: '正确率估分', className: 'reading', contentTitle: dailyContent.reading.title },
+  { key: 'W' as const, skill: '写作', description: '用 Task 2 片段、自检项和长度给出保守本地估计。', duration: '12 分钟', output: '证据估分', className: 'writing', contentTitle: dailyContent.writingTask2.title },
+  { key: 'S' as const, skill: '口语', description: '用口语题卡、转写文本、时长和自检项判断主要限制。', duration: '7 分钟', output: '证据估分', className: 'speaking', contentTitle: dailyContent.speaking.topic },
+])
+
+const writingChecklistItems: { key: WritingChecklistKey; label: string }[] = [
+  { key: 'taskResponse', label: '立场明确并回应题目' },
+  { key: 'structure', label: '段落主线清楚' },
+  { key: 'lexicalRange', label: '有 topic vocabulary 和替换' },
+  { key: 'grammarControl', label: '句子错误不影响理解' },
 ]
 
-const activeDiagnostic = computed(() => diagnostics[currentDiagnostic.value] ?? diagnostics[diagnostics.length - 1])
-const totalDiagnosticMinutes = computed(() => diagnostics.reduce((sum, item) => sum + parseInt(item.duration, 10), 0))
+const speakingChecklistItems: { key: SpeakingChecklistKey; label: string }[] = [
+  { key: 'fluency', label: '能连续回答，停顿少' },
+  { key: 'lexicalRange', label: '有具体词组，不只用 basic words' },
+  { key: 'grammarControl', label: '时态和句型基本稳定' },
+  { key: 'pronunciation', label: '发音清楚，重音可懂' },
+]
+
+const activeDiagnostic = computed(() => diagnostics.value[currentDiagnostic.value] ?? diagnostics.value[0])
+const totalDiagnosticMinutes = computed(() => diagnostics.value.reduce((sum, item) => sum + parseInt(item.duration, 10), 0))
 const remainingPlanWeeks = computed(() => Math.max(1, 11 - store.currentWeek))
 const targetBandRange = computed(() => `${formatBand(store.privateProfile.currentBand)} → ${formatBand(store.targetScore)}`)
-const diagnosticCtaLabel = computed(() => {
-  if (diagnosticComplete.value) return '查看学习计划'
-  return diagnosticStarted.value ? '继续诊断' : '开始诊断'
-})
-const diagnosticRunnerTitle = computed(() => (
-  diagnosticComplete.value ? '诊断已完成' : `当前项目：${activeDiagnostic.value.skill}`
-))
-const diagnosticRunnerCopy = computed(() => (
-  diagnosticComplete.value
-    ? '四项诊断已完成，可以根据结果进入学习计划。'
-    : `请完成${activeDiagnostic.value.skill}项目，再进入下一项。`
-))
+const dailyBundleLabel = computed(() => `${dailyContent.listening.id} / ${dailyContent.reading.id}`)
+const diagnosticCtaLabel = computed(() => diagnosticResult.value ? '查看学习计划' : diagnosticStarted.value ? '继续诊断' : '开始诊断')
+const diagnosticRunnerTitle = computed(() => diagnosticResult.value ? '诊断已完成' : `当前项目：${activeDiagnostic.value.skill}`)
+const diagnosticRunnerCopy = computed(() => diagnosticResult.value
+  ? '结果已经按四科估分、弱项证据和推荐路线整理完成。'
+  : '按顺序完成四项，也可以点击步骤切换补录证据。'
+)
+const scoreItems = computed(() => diagnosticResult.value ? [
+  { key: 'L', label: '听力', score: diagnosticResult.value.scores.L },
+  { key: 'R', label: '阅读', score: diagnosticResult.value.scores.R },
+  { key: 'W', label: '写作', score: diagnosticResult.value.scores.W },
+  { key: 'S', label: '口语', score: diagnosticResult.value.scores.S },
+] : [])
 
 function startDiagnostic() {
-  if (diagnosticComplete.value) {
+  if (diagnosticResult.value) {
     router.push('/plan')
     return
   }
   diagnosticStarted.value = true
 }
 
-function completeCurrentDiagnostic() {
-  if (currentDiagnostic.value >= diagnostics.length - 1) {
-    diagnosticComplete.value = true
-    return
-  }
-  currentDiagnostic.value += 1
+function finishDiagnostic() {
+  diagnosticResult.value = scoreLocalDiagnostic({
+    listening: scoreObjectiveAnswers(dailyContent.listening.questions, listeningAnswers),
+    reading: scoreObjectiveAnswers(dailyContent.reading.questions, readingAnswers),
+    writing: {
+      text: writingText.value,
+      checklist: { ...writingChecklist },
+    },
+    speaking: {
+      transcript: speakingTranscript.value,
+      seconds: Number(speakingSeconds.value) || 0,
+      checklist: { ...speakingChecklist },
+    },
+  })
 }
 
 function isDiagnosticStepDone(index: number): boolean {
-  return diagnosticComplete.value || currentDiagnostic.value > index
+  return Boolean(diagnosticResult.value) || currentDiagnostic.value > index
+}
+
+function scoreObjectiveAnswers(
+  questions: { id: number; correctAnswer: string }[],
+  answers: Record<number, string>,
+) {
+  return {
+    correct: questions.filter(question => normalizeAnswer(answers[question.id]) === normalizeAnswer(question.correctAnswer)).length,
+    total: questions.length,
+  }
+}
+
+function normalizeAnswer(value = ''): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
 function formatBand(value: number): string {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2).replace(/0$/, '')
+  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1).replace(/\.0$/, '')
 }
 </script>
 
@@ -213,7 +389,8 @@ function formatBand(value: number): string {
   font-size: 0.9375rem;
 }
 
-.diagnostic-grid {
+.diagnostic-grid,
+.score-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
@@ -252,17 +429,51 @@ function formatBand(value: number): string {
 .skill-dot.writing { background: var(--writing); }
 .skill-dot.speaking { background: var(--speaking); }
 
-.diagnostic-card p,
-.result-preview p {
+.diagnostic-card p {
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
 
+.card-meta {
+  margin-top: auto;
+}
+
+.card-meta span {
+  display: inline-flex;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
 .diagnostic-runner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr) auto;
   gap: 1rem;
-  align-items: center;
+}
+
+.runner-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.diagnostic-score {
+  display: grid;
+  min-width: 110px;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.diagnostic-score span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.diagnostic-score strong {
+  font-size: 2rem;
 }
 
 .diagnostic-steps {
@@ -278,8 +489,12 @@ function formatBand(value: number): string {
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
   font-size: 0.8125rem;
+  text-align: left;
 }
 
 .diagnostic-step span {
@@ -297,57 +512,202 @@ function formatBand(value: number): string {
   color: var(--success);
 }
 
-.diagnostic-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.card-meta {
-  margin-top: auto;
-}
-
-.card-meta span,
-.preview-list span {
-  display: inline-flex;
-  padding: 0.3rem 0.6rem;
+.diagnostic-workspace {
   border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: var(--radius);
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.diagnostic-task {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
+  gap: 1rem;
+}
+
+.task-source {
+  min-width: 0;
+}
+
+.task-source h3 {
+  font-size: 1rem;
+}
+
+.task-source p,
+.task-source li,
+.answer-field small,
+.source-text {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 
-.result-preview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
+.source-text {
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 
-.preview-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.question-list,
+.evidence-panel,
+.weakness-list,
+.route-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.answer-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.answer-field span {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.answer-field input,
+.answer-field textarea {
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 10, 18, 0.8);
+  color: var(--text-primary);
+  font: inherit;
+  padding: 0.65rem 0.75rem;
+}
+
+.answer-field textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.answer-field.compact {
+  max-width: 220px;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
+.check-grid label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.diagnostic-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.result-card {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.score-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.score-grid div,
+.weakness-item,
+.route-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 0.8rem;
+}
+
+.score-grid div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.score-grid span,
+.weakness-item span,
+.route-item span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.score-grid strong {
+  font-size: 1.6rem;
+}
+
+.weakness-item,
+.route-item {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.weakness-item small {
+  color: var(--text-muted);
+}
+
+.route-item {
+  width: 100%;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.route-item:hover {
+  border-color: rgba(124, 140, 255, 0.35);
+}
+
 @media (max-width: 1180px) {
-  .diagnostic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diagnostic-grid,
+  .result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .score-profile {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 900px) {
-  .diagnostic-hero { grid-template-columns: 1fr; }
-  .diagnostic-runner { grid-template-columns: 1fr; }
-  .diagnostic-actions { justify-content: flex-start; }
+  .diagnostic-hero,
+  .diagnostic-task,
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .runner-header {
+    flex-direction: column;
+  }
+
+  .diagnostic-score {
+    text-align: left;
+  }
+
+  .diagnostic-actions {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 768px) {
-  .diagnostic-grid { grid-template-columns: 1fr; }
-  .diagnostic-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .result-preview {
-    align-items: flex-start;
-    flex-direction: column;
+  .diagnostic-grid,
+  .diagnostic-steps,
+  .check-grid,
+  .score-grid {
+    grid-template-columns: 1fr;
   }
-  .preview-list { justify-content: flex-start; }
 }
 </style>

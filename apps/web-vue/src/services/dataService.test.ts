@@ -11,12 +11,14 @@ vi.mock('@/lib/supabase', () => ({
 
 import {
   fetchErrorLogs,
+  fetchDailyProgress,
   fetchLearningStats,
   recordRewardClaim,
   recordStreakRepair,
   fetchMockResults,
   logStudySession,
   saveErrorLog,
+  saveDailyProgressToCloud,
   saveFlashcard,
   saveMockResult,
 } from './dataService'
@@ -169,6 +171,48 @@ describe('dataService cloud sync', () => {
       p_study_date: '2026-05-25',
       p_request_id: 'flashcard-session-1',
     })
+  })
+
+  it('round-trips daily progress updated_at for conflict resolution', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        study_date: '2026-05-27',
+        done_task_ids: [1, 2],
+        updated_at: '2026-05-27T01:00:00.000Z',
+      },
+      error: null,
+    })
+    const eqDate = vi.fn(() => ({ maybeSingle }))
+    const eqUser = vi.fn(() => ({ eq: eqDate }))
+    const select = vi.fn(() => ({ eq: eqUser }))
+    const from = vi.fn(() => ({ select }))
+    mocks.requireSupabase.mockReturnValue({ from })
+
+    await expect(fetchDailyProgress('user-1', '2026-05-27')).resolves.toEqual({
+      date: '2026-05-27',
+      doneTaskIds: [1, 2],
+      updatedAt: '2026-05-27T01:00:00.000Z',
+    })
+    expect(select).toHaveBeenCalledWith('study_date,done_task_ids,updated_at')
+  })
+
+  it('preserves local daily progress updatedAt when saving to cloud', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null })
+    const from = vi.fn(() => ({ upsert }))
+    mocks.requireSupabase.mockReturnValue({ from })
+
+    await saveDailyProgressToCloud({
+      date: '2026-05-27',
+      doneTaskIds: [1],
+      updatedAt: '2026-05-27T02:00:00.000Z',
+    }, 'user-1')
+
+    expect(upsert).toHaveBeenCalledWith({
+      user_id: 'user-1',
+      study_date: '2026-05-27',
+      done_task_ids: [1],
+      updated_at: '2026-05-27T02:00:00.000Z',
+    }, { onConflict: 'user_id,study_date' })
   })
 
   it('saves mock results through the atomic database RPC', async () => {

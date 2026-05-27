@@ -122,7 +122,7 @@ const allTasksComplete = computed(() =>
   dashboard.totalCount > 0 && dashboard.completedCount === dashboard.totalCount
 )
 const taskProgressPercent = computed(() => Math.round(dashboard.completionRate * 100))
-const visibleRewards = computed(() => gamification.cashRewardMilestones.slice(0, 8))
+const visibleRewards = computed(() => gamification.cashRewardMilestones)
 const yesterday = computed(() => shiftIsoDate(dashboard.today, -1))
 const repairAvailable = computed(() => {
   const lastStudyDate = gamification.stats.lastStudyDate
@@ -132,7 +132,7 @@ const repairAvailable = computed(() => {
 })
 const learningMetrics = computed(() => [
   { label: '二稿完成', value: `${gamification.stats.draft2Count} 次` },
-  { label: '口语重录', value: `${gamification.stats.retakeCount} 次` },
+  { label: '口语录音', value: `${gamification.stats.retakeCount} 次` },
   { label: '闪卡复习', value: `${gamification.stats.flashcardReviewCount} 张` },
   { label: '错题复盘', value: `${gamification.stats.errorLogCount} 条` },
   { label: '模考完成', value: `${gamification.stats.mockTestCount} 次` },

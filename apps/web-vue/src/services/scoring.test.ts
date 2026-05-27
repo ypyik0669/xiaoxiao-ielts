@@ -73,7 +73,7 @@ describe('scoreWritingWithAI', () => {
         taskType: 'task2',
         requestId,
       },
-      timeout: 60000,
+      timeout: 50000,
     })
   })
 })

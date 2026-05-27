@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { listeningSections } from '@/services/contentLibrary'
+import { isIeltsAnswerCorrect } from '@/services/ieltsAnswer'
 
 export interface ListeningSection {
   id: string
@@ -22,7 +23,7 @@ export interface ListeningQuestion {
 }
 
 export const useListeningStore = defineStore('listening', () => {
-  const section = ref<ListeningSection>(listeningSections[0])
+  const section = ref<ListeningSection>(cloneListeningSection(getInitialSection()))
   const phase = ref<'prep' | 'playing' | 'answering' | 'review'>('prep')
   const isPlaying = ref(false)
   const hasPlayed = ref(false)
@@ -37,7 +38,7 @@ export const useListeningStore = defineStore('listening', () => {
 信号词：`
 
   const correctCount = computed(() =>
-    section.value.questions.filter(q => q.userAnswer.trim().toLowerCase() === q.correctAnswer.toLowerCase()).length
+    section.value.questions.filter(q => isIeltsAnswerCorrect(q.userAnswer, q.correctAnswer)).length
   )
   const totalCount = computed(() => section.value.questions.length)
   const score = computed(() => totalCount.value > 0 ? Math.round((correctCount.value / totalCount.value) * 100) : 0)
@@ -60,6 +61,10 @@ export const useListeningStore = defineStore('listening', () => {
     if (!isPlaying.value) return
     playbackTime.value += 1
     timeRemaining.value -= 1
+  }
+
+  function setPlaybackTime(seconds: number) {
+    playbackTime.value = Math.max(0, Math.floor(seconds))
   }
 
   function finishPlaying() {
@@ -85,13 +90,26 @@ export const useListeningStore = defineStore('listening', () => {
 
   function nextSection() {
     const currentIndex = listeningSections.findIndex(item => item.id === section.value.id)
-    section.value = listeningSections[(currentIndex + 1 + listeningSections.length) % listeningSections.length]
+    section.value = cloneListeningSection(listeningSections[(currentIndex + 1 + listeningSections.length) % listeningSections.length])
     resetSession()
   }
 
   return {
     section, phase, isPlaying, hasPlayed, notes, timeRemaining, playbackTime,
     notesTemplate, correctCount, totalCount, score, formattedTime,
-    startPlaying, tick, finishPlaying, submitAnswers, resetSession, nextSection,
+    startPlaying, tick, setPlaybackTime, finishPlaying, submitAnswers, resetSession, nextSection,
   }
 })
+
+function getInitialSection(): ListeningSection {
+  const section = listeningSections[0]
+  if (!section) throw new Error('Listening section pool is empty.')
+  return section
+}
+
+function cloneListeningSection(section: ListeningSection): ListeningSection {
+  return {
+    ...section,
+    questions: section.questions.map(question => ({ ...question, userAnswer: '' })),
+  }
+}

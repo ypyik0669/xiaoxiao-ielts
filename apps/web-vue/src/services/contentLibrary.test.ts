@@ -33,6 +33,49 @@ describe('content library', () => {
     expect(new Set(vocabularyChunks.map(item => item.id)).size).toBe(vocabularyChunks.length)
   })
 
+  it('uses natural Part 1 speaking prompts for concrete everyday topics', () => {
+    const homeCue = speakingCueSets.find(item => item.part === 1 && item.topic === 'Home')
+
+    expect(homeCue?.prompts).toContain('What is your home like?')
+    expect(homeCue?.prompts.some(prompt => prompt.includes('think about home'))).toBe(false)
+  })
+
+  it('keeps reading passages substantial, answerable, and unique', () => {
+    const contents = readingPassages.map(item => item.content)
+
+    expect(new Set(contents).size).toBe(contents.length)
+    expect(readingPassages.every(item => item.title.trim().length > 10)).toBe(true)
+    expect(readingPassages.every(item => item.wordCount >= 250)).toBe(true)
+    expect(readingPassages.every(item => item.questions.length >= 5)).toBe(true)
+    expect(readingPassages.every(item =>
+      item.questions.every(question =>
+        question.question.trim().length > 20
+        && question.correctAnswer.trim().length > 0
+        && question.paragraphRef >= 1
+        && question.synonyms.length > 0,
+      ),
+    )).toBe(true)
+    expect(readingPassages.some(item => item.questions.some(question => question.correctAnswer === 'False'))).toBe(true)
+    expect(readingPassages.every(item => !hasMojibake(item.title + item.content))).toBe(true)
+  })
+
+  it('keeps listening scripts realistic, answerable, and unique', () => {
+    const transcripts = listeningSections.map(item => item.transcript)
+
+    expect(new Set(transcripts).size).toBe(transcripts.length)
+    expect(listeningSections.every(item => item.description.includes('Original IELTS-style'))).toBe(true)
+    expect(listeningSections.every(item => item.transcript.split(/\s+/).length >= 170)).toBe(true)
+    expect(listeningSections.every(item => item.questions.length >= 5)).toBe(true)
+    expect(listeningSections.every(item =>
+      item.questions.every(question =>
+        question.question.trim().length > 20
+        && question.correctAnswer.trim().length > 0
+        && question.userAnswer === '',
+      ),
+    )).toBe(true)
+    expect(listeningSections.every(item => !hasMojibake(item.title + item.description + item.transcript))).toBe(true)
+  })
+
   it('selects the same daily bundle for the same date', () => {
     expect(getDailyContentBundle('2026-05-17')).toEqual(getDailyContentBundle('2026-05-17'))
   })
@@ -47,6 +90,7 @@ describe('content library', () => {
     expect(bundle.speaking.part).toBe(2)
     expect(bundle.vocabulary).toHaveLength(20)
     expect(bundle.vocabulary.every(item => item.id.startsWith('v-'))).toBe(true)
+    expect(bundle.vocabulary.every(item => item.skillTags.length > 0)).toBe(true)
   })
 
   it('fails loudly when asked to pick from an empty content pool', () => {
@@ -60,3 +104,14 @@ describe('content library', () => {
     expect(unlicensed.every(source => source.usage !== '已吸收结构')).toBe(true)
   })
 })
+
+function hasMojibake(value: string) {
+  const mojibakeFragments = [
+    '\u00c3',
+    '\u00c2',
+    '\u00e5\u00a1',
+    '\u00e6\u0153',
+    '\u00e7\u00a9',
+  ]
+  return mojibakeFragments.some(fragment => value.includes(fragment))
+}

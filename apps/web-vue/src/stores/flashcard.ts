@@ -6,6 +6,7 @@ import { updateCard, getDueCards } from '@/services/spacedRepetition'
 import { fetchFlashcards, logStudySession, saveFlashcard } from '@/services/dataService'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { useGamificationStore } from '@/stores/gamification'
+import { debugWarn } from '@/services/debugLog'
 
 export const useFlashcardStore = defineStore('flashcard', () => {
   const activeUserId = ref<string | null>(null)
@@ -89,7 +90,7 @@ export const useFlashcardStore = defineStore('flashcard', () => {
     if (!auth.user) return
     saveFlashcard(card, auth.user.id).catch((error) => {
       syncError.value = error instanceof Error ? error.message : 'Flashcard cloud sync failed.'
-      console.warn('[flashcard-sync] save:error', { error })
+      debugWarn('[flashcard-sync] save:error', { error })
     })
   }
 
@@ -112,7 +113,7 @@ export const useFlashcardStore = defineStore('flashcard', () => {
     } catch (error) {
       sessionLogged.value = false
       syncError.value = error instanceof Error ? error.message : 'Flashcard study session sync failed.'
-      console.warn('[flashcard-session] save:error', { error })
+      debugWarn('[flashcard-session] save:error', { error })
     }
   }
 

@@ -4,7 +4,7 @@ import {
   calibrateWritingScore,
   detectWritingLimitingFeatures,
   IELTS_SCORING_RUBRIC_VERSION,
-} from '../../../../supabase/functions/_shared/ieltsExaminer'
+} from '@ielts/scoring'
 
 const strongWritingScores = { TR: 7, CC: 7, LR: 7, GRA: 7 }
 const strongSpeakingScores = { FC: 7, LR: 7, GRA: 7, P: 7 }

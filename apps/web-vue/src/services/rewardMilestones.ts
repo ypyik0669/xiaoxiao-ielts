@@ -19,21 +19,20 @@ export interface NextRewardMilestone extends RewardMilestone {
   requirement: string
 }
 
+const MAX_REWARD_DAY = 180
+
 export function rewardForStreakDay(day: number): RewardMilestone | null {
   if (day === 5 || day === 10 || day === 15) return { day, amountYuan: 10 }
-  if (day === 20) return { day, amountYuan: 50 }
-  if (day === 30) return { day, amountYuan: 100 }
-  if (day > 30 && (day - 30) % 15 === 0) {
-    const doublings = (day - 30) / 15
-    return { day, amountYuan: 100 * 2 ** doublings }
+  if (day >= 20 && day <= MAX_REWARD_DAY && day % 5 === 0) {
+    const doublings = Math.floor((day - 20) / 15)
+    return { day, amountYuan: 50 * 2 ** doublings }
   }
   return null
 }
 
 export function rewardMilestones(currentStreak: number, claimedDays: number[]): RewardMilestoneState[] {
-  const maxVisibleDay = Math.max(60, nextMilestoneDay(currentStreak))
   const milestones: RewardMilestoneState[] = []
-  for (let day = 5; day <= maxVisibleDay; day += 5) {
+  for (let day = 5; day <= MAX_REWARD_DAY; day += 5) {
     const reward = rewardForStreakDay(day)
     if (!reward) continue
     milestones.push({
@@ -47,10 +46,10 @@ export function rewardMilestones(currentStreak: number, claimedDays: number[]): 
 
 export function nextRewardMilestone(input: NextRewardInput): NextRewardMilestone | null {
   const claimed = new Set(input.claimedDays)
-  const next = rewardMilestones(input.currentStreak, input.claimedDays)
+  const milestones = rewardMilestones(input.currentStreak, input.claimedDays)
+  const next = milestones
     .find((milestone) => milestone.reached && !claimed.has(milestone.day))
-    ?? rewardMilestones(input.currentStreak + 60, input.claimedDays)
-      .find((milestone) => !claimed.has(milestone.day) && milestone.day > input.currentStreak)
+    ?? milestones.find((milestone) => !claimed.has(milestone.day) && milestone.day > input.currentStreak)
 
   if (!next) return null
 
@@ -68,13 +67,4 @@ export function nextRewardMilestone(input: NextRewardInput): NextRewardMilestone
     claimable,
     requirement,
   }
-}
-
-function nextMilestoneDay(currentStreak: number) {
-  if (currentStreak < 5) return 5
-  if (currentStreak < 10) return 10
-  if (currentStreak < 15) return 15
-  if (currentStreak < 20) return 20
-  if (currentStreak < 30) return 30
-  return 30 + Math.ceil((currentStreak - 30 + 1) / 15) * 15
 }

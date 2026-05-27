@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/supabase-auth'
 import { logStudySession, saveErrorLog as saveErrorLogToCloud, saveWritingAttempt } from '@/services/dataService'
 import { writingPrompts } from '@/services/contentLibrary'
 import { todayIso } from '@/services/privateStudyPlan'
+import { debugWarn } from '@/services/debugLog'
 
 export interface WritingPrompt {
   id: string
@@ -19,7 +20,7 @@ export interface WritingPrompt {
 }
 
 export const useWritingStore = defineStore('writing', () => {
-  const currentPrompt = ref<WritingPrompt>(writingPrompts.find(item => item.type === 'task2')!)
+  const currentPrompt = ref<WritingPrompt>(getInitialPrompt())
 
   const draft1 = ref('')
   const draft2 = ref('')
@@ -140,7 +141,7 @@ export const useWritingStore = defineStore('writing', () => {
         await saveErrorLogToCloud(error, auth.user.id)
         await recordStudySession('W', 5, XP_RULES.complete_error_log, `writing-error-${error.id}`)
       } catch (error) {
-        console.warn('[writing-error-log] cloud-save:error', { error })
+        debugWarn('[writing-error-log] cloud-save:error', { error })
       }
     }
 
@@ -185,7 +186,7 @@ export const useWritingStore = defineStore('writing', () => {
         rubric: rubricResult.value,
       })
     } catch (error) {
-      console.warn('[writing-attempt] cloud-save:error', { error })
+      debugWarn('[writing-attempt] cloud-save:error', { error })
     }
   }
 
@@ -197,7 +198,13 @@ export const useWritingStore = defineStore('writing', () => {
         requestId,
       })
     } catch (error) {
-      console.warn('[writing-session] cloud-save:error', { error })
+      debugWarn('[writing-session] cloud-save:error', { error })
     }
   }
 })
+
+function getInitialPrompt(): WritingPrompt {
+  const prompt = writingPrompts.find(item => item.type === 'task2') ?? writingPrompts[0]
+  if (!prompt) throw new Error('Writing prompt pool is empty.')
+  return prompt
+}

@@ -2,8 +2,8 @@
   <section class="page-shell settings-page">
     <header class="page-header">
       <div>
-        <p class="page-kicker">私人设置</p>
-        <h1 class="page-title">私人备考设置</h1>
+        <p class="page-kicker">{{ tr('settings.kicker') }}</p>
+        <h1 class="page-title">{{ tr('settings.title') }}</h1>
         <p class="page-subtitle">
           {{ profileSummary }}
         </p>
@@ -12,81 +12,122 @@
 
     <div class="settings-layout">
       <main class="settings-main">
+        <div class="card appearance-card">
+          <h2>{{ tr('settings.appearanceTitle') }}</h2>
+          <div class="preference-grid">
+            <div class="preference-group">
+              <span class="preference-label">{{ tr('settings.themeLabel') }}</span>
+              <div class="segmented-tabs" role="radiogroup" :aria-label="tr('settings.themeLabel')">
+                <button
+                  v-for="option in themeOptions"
+                  :key="option.value"
+                  class="segmented-tab"
+                  :class="{ active: selectedTheme === option.value }"
+                  type="button"
+                  role="radio"
+                  :aria-checked="selectedTheme === option.value"
+                  @click="setTheme(option.value)"
+                >
+                  {{ tr(option.labelKey) }}
+                </button>
+              </div>
+            </div>
+            <div class="preference-group">
+              <span class="preference-label">{{ tr('settings.localeLabel') }}</span>
+              <div class="segmented-tabs" role="radiogroup" :aria-label="tr('settings.localeLabel')">
+                <button
+                  v-for="option in localeOptions"
+                  :key="option.value"
+                  class="segmented-tab"
+                  :class="{ active: selectedLocale === option.value }"
+                  type="button"
+                  role="radio"
+                  :aria-checked="selectedLocale === option.value"
+                  @click="setLocale(option.value)"
+                >
+                  {{ tr(option.labelKey) }}
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="preference-note">{{ tr('settings.localeNote') }}</p>
+        </div>
+
         <div class="card cloud-card">
           <div class="cloud-header">
             <div>
-              <h2>云端同步</h2>
+              <h2>{{ tr('settings.cloudTitle') }}</h2>
               <p>
-                {{ auth.isLoggedIn ? `已登录：${auth.user?.email}` : '登录后可以把私人计划和今日进度同步到 Supabase。' }}
+                {{ auth.isLoggedIn ? tr('settings.cloudSignedIn', { email: auth.user?.email ?? '' }) : tr('settings.cloudSignedOut') }}
               </p>
             </div>
             <span class="status-pill" :class="{ success: auth.isLoggedIn }">
-              {{ auth.isLoggedIn ? '已连接' : '未登录' }}
+              {{ auth.isLoggedIn ? tr('settings.cloudConnected') : tr('settings.cloudDisconnected') }}
             </span>
           </div>
 
           <div v-if="!auth.isLoggedIn" class="auth-grid">
             <label class="field">
-              <span>邮箱</span>
+              <span>{{ tr('settings.email') }}</span>
               <input v-model="email" class="input" type="email" placeholder="private@example.com" />
             </label>
             <label class="field">
-              <span>密码</span>
-              <input v-model="password" class="input" type="password" placeholder="至少 6 位" />
+              <span>{{ tr('settings.password') }}</span>
+              <input v-model="password" class="input" type="password" :placeholder="tr('settings.passwordPlaceholder')" />
             </label>
             <div class="cloud-actions">
-              <button class="btn" :disabled="auth.loading" @click="signIn">登录</button>
-              <button class="btn btn-secondary" :disabled="auth.loading" @click="signUp">注册</button>
+              <button class="btn" :disabled="auth.loading" @click="signIn">{{ tr('settings.signIn') }}</button>
+              <button class="btn btn-secondary" :disabled="auth.loading" @click="signUp">{{ tr('settings.signUp') }}</button>
             </div>
           </div>
 
           <div v-else class="cloud-actions">
-            <button class="btn" :disabled="cloudBusy" @click="pushCloud">上传本地计划</button>
-            <button class="btn btn-secondary" :disabled="cloudBusy" @click="pullCloud">从云端恢复</button>
-            <button class="btn btn-secondary" :disabled="cloudBusy" @click="signOut">退出登录</button>
+            <button class="btn" :disabled="cloudBusy" @click="pushCloud">{{ tr('settings.pushCloud') }}</button>
+            <button class="btn btn-secondary" :disabled="cloudBusy" @click="pullCloud">{{ tr('settings.pullCloud') }}</button>
+            <button class="btn btn-secondary" :disabled="cloudBusy" @click="signOut">{{ tr('settings.signOut') }}</button>
           </div>
           <p v-if="cloudMessage" class="cloud-message">{{ cloudMessage }}</p>
         </div>
 
         <div class="card profile-card">
-          <h2>学习者资料</h2>
+          <h2>{{ tr('settings.profileTitle') }}</h2>
           <div class="settings-grid">
             <label class="field">
-              <span>学习者称呼</span>
+              <span>{{ tr('settings.learnerName') }}</span>
               <input v-model="form.learnerName" class="input" />
             </label>
 
             <label class="field">
-              <span>当前水平</span>
+              <span>{{ tr('settings.currentBand') }}</span>
               <select v-model.number="form.currentBand" class="input">
                 <option v-for="band in currentBandOptions" :key="band" :value="band">{{ band }}</option>
               </select>
             </label>
 
             <label class="field">
-              <span>目标分数</span>
+              <span>{{ tr('settings.targetBand') }}</span>
               <select v-model.number="form.targetBand" class="input">
                 <option v-for="band in targetBandOptions" :key="band" :value="band">{{ band }}</option>
               </select>
             </label>
 
             <label class="field">
-              <span>预计考试日期</span>
+              <span>{{ tr('settings.examDate') }}</span>
               <input v-model="form.examDate" type="date" class="input" />
             </label>
 
             <label class="field">
-              <span>白天学习时段</span>
+              <span>{{ tr('settings.daytimeBlock') }}</span>
               <input v-model="form.daytimeBlock" class="input" />
             </label>
 
             <label class="field">
-              <span>睡前学习时段</span>
+              <span>{{ tr('settings.eveningBlock') }}</span>
               <input v-model="form.eveningBlock" class="input" />
             </label>
 
             <label class="field">
-              <span>睡觉时间</span>
+              <span>{{ tr('settings.sleepTime') }}</span>
               <input v-model="form.sleepTime" class="input" />
             </label>
           </div>
@@ -95,7 +136,7 @@
 
       <aside class="right-rail">
         <div class="card weak-section">
-          <h2>需要加强的科目</h2>
+          <h2>{{ tr('settings.weakSkillsTitle') }}</h2>
           <div class="weak-grid">
             <label v-for="skill in skillOptions" :key="skill.key" class="weak-option">
               <input
@@ -103,24 +144,24 @@
                 type="checkbox"
                 :value="skill.key"
               />
-              <span>{{ skill.label }}</span>
+              <span>{{ tr(skill.labelKey) }}</span>
             </label>
           </div>
         </div>
 
         <div class="card actions-card">
-          <h2>保存计划</h2>
-          <p>保存后首页、学习计划和今日任务会按新目标重新生成。</p>
-          <button class="btn" :disabled="settingsBusy" @click="saveSettings">保存并重新生成任务</button>
-          <button class="btn btn-secondary" :disabled="settingsBusy" @click="resetSettings">恢复默认私人计划</button>
+          <h2>{{ tr('settings.savePlanTitle') }}</h2>
+          <p>{{ tr('settings.savePlanCopy') }}</p>
+          <button class="btn" :disabled="settingsBusy" @click="saveSettings">{{ tr('settings.savePlanButton') }}</button>
+          <button class="btn btn-secondary" :disabled="settingsBusy" @click="resetSettings">{{ tr('settings.resetPlanButton') }}</button>
           <span v-if="savedMessage" class="saved-msg">{{ savedMessage }}</span>
         </div>
 
         <div class="card ai-health-card">
-          <h2>Gemini 口语状态</h2>
-          <p>检查 Supabase Edge Function、Gemini API key 和口语/备用评分模型是否可以正常响应。</p>
+          <h2>{{ tr('settings.aiHealthTitle') }}</h2>
+          <p>{{ tr('settings.aiHealthCopy') }}</p>
           <button class="btn btn-secondary" :disabled="healthChecking || !auth.isLoggedIn" @click="runHealthCheck">
-            {{ healthChecking ? '检查中...' : '检查 Gemini 连接' }}
+            {{ healthChecking ? tr('settings.aiHealthChecking') : tr('settings.aiHealthButton') }}
           </button>
           <div v-if="aiHealth" class="health-result" :class="{ ok: aiHealth.ok }">
             <strong>{{ aiHealth.model }}</strong>
@@ -130,9 +171,9 @@
         </div>
 
         <div class="card backup-card">
-          <h2>隐私和备份</h2>
-          <p>本机计划、错题和闪卡可以导出成 JSON。写作 AI 评分默认由 DeepSeek 处理，口语和备用评分由 Gemini 处理。</p>
-          <button class="btn btn-secondary" @click="exportLocalBackup">导出本机备份</button>
+          <h2>{{ tr('settings.backupTitle') }}</h2>
+          <p>{{ tr('settings.backupCopy') }}</p>
+          <button class="btn btn-secondary" @click="exportLocalBackup">{{ tr('settings.backupButton') }}</button>
         </div>
       </aside>
     </div>
@@ -147,6 +188,8 @@ import { useFlashcardStore } from '@/stores/flashcard'
 import { useGamificationStore } from '@/stores/gamification'
 import { checkAiHealth, type AiHealthResult } from '@/services/aiHealth'
 import { IELTS_BAND_OPTIONS, formatProfileSummary } from '@/services/privateStudyPlan'
+import { applyThemePreference, readThemePreference, writeThemePreference, type ThemePreference } from '@/services/theme'
+import { applyLocale, readLocalePreference, t, writeLocalePreference, type Locale, type MessageKey } from '@/services/i18n'
 import type { SkillKey } from '@/types'
 
 const store = useDashboardStore()
@@ -156,11 +199,20 @@ const gamification = useGamificationStore()
 
 const currentBandOptions = IELTS_BAND_OPTIONS
 const targetBandOptions = IELTS_BAND_OPTIONS
-const skillOptions: { key: SkillKey; label: string }[] = [
-  { key: 'L', label: '听力' },
-  { key: 'R', label: '阅读' },
-  { key: 'W', label: '写作' },
-  { key: 'S', label: '口语' },
+const themeOptions: { value: ThemePreference; labelKey: MessageKey }[] = [
+  { value: 'system', labelKey: 'settings.themeSystem' },
+  { value: 'light', labelKey: 'settings.themeLight' },
+  { value: 'dark', labelKey: 'settings.themeDark' },
+]
+const localeOptions: { value: Locale; labelKey: MessageKey }[] = [
+  { value: 'zh-CN', labelKey: 'settings.localeZh' },
+  { value: 'en-US', labelKey: 'settings.localeEn' },
+]
+const skillOptions: { key: SkillKey; labelKey: MessageKey }[] = [
+  { key: 'L', labelKey: 'settings.skillListening' },
+  { key: 'R', labelKey: 'settings.skillReading' },
+  { key: 'W', labelKey: 'settings.skillWriting' },
+  { key: 'S', labelKey: 'settings.skillSpeaking' },
 ]
 
 const form = reactive(cloneProfile())
@@ -174,19 +226,37 @@ const healthChecking = ref(false)
 const healthMessage = ref('')
 const aiHealth = ref<AiHealthResult | null>(null)
 const profileSummary = computed(() => formatProfileSummary(store.privateProfile))
+const selectedTheme = ref<ThemePreference>(readThemePreference())
+const selectedLocale = ref<Locale>(readLocalePreference())
+const tr = (key: MessageKey, params?: Record<string, string | number>) => t(selectedLocale.value, key, params)
 
 onMounted(() => {
   auth.checkSession()
+  applyThemePreference(selectedTheme.value)
 })
+
+function setTheme(preference: ThemePreference) {
+  selectedTheme.value = preference
+  writeThemePreference(preference)
+  applyThemePreference(preference)
+}
+
+function setLocale(locale: Locale) {
+  selectedLocale.value = locale
+  writeLocalePreference(locale)
+  applyLocale(locale)
+}
 
 async function saveSettings() {
   settingsBusy.value = true
   savedMessage.value = ''
   try {
     await store.savePrivateProfile(form)
-    savedMessage.value = '已保存。首页今日任务已按新目标更新。'
+    savedMessage.value = tr('settings.saved')
   } catch (error) {
-    savedMessage.value = error instanceof Error ? `云端保存失败：${error.message}` : '云端保存失败。'
+    savedMessage.value = error instanceof Error
+      ? tr('settings.cloudSaveFailedWithMessage', { message: error.message })
+      : tr('settings.cloudSaveFailed')
   } finally {
     settingsBusy.value = false
   }
@@ -198,9 +268,11 @@ async function resetSettings() {
   try {
     await store.resetPrivateProfile()
     Object.assign(form, cloneProfile())
-    savedMessage.value = '已恢复默认私人计划。'
+    savedMessage.value = tr('settings.reset')
   } catch (error) {
-    savedMessage.value = error instanceof Error ? `云端保存失败：${error.message}` : '云端保存失败。'
+    savedMessage.value = error instanceof Error
+      ? tr('settings.cloudSaveFailedWithMessage', { message: error.message })
+      : tr('settings.cloudSaveFailed')
   } finally {
     settingsBusy.value = false
   }
@@ -208,17 +280,17 @@ async function resetSettings() {
 
 async function signIn() {
   const { error } = await auth.signIn(email.value, password.value)
-  cloudMessage.value = error ? error.message : '已登录，可以同步云端数据。'
+  cloudMessage.value = error ? error.message : tr('settings.signInSuccess')
 }
 
 async function signUp() {
   const { error } = await auth.signUp(email.value, password.value)
-  cloudMessage.value = error ? error.message : '已注册。若 Supabase 要求邮箱验证，请先完成验证再登录。'
+  cloudMessage.value = error ? error.message : tr('settings.signUpSuccess')
 }
 
 async function signOut() {
   await auth.signOut()
-  cloudMessage.value = '已退出登录，本机仍保留本地计划。'
+  cloudMessage.value = tr('settings.signOutSuccess')
 }
 
 async function pushCloud() {
@@ -229,9 +301,9 @@ async function pushCloud() {
       store.pushToCloud(auth.user.id),
       flashcards.pushToCloud(auth.user.id),
     ])
-    cloudMessage.value = '已上传到 Supabase，包含计划、进度、错题和闪卡。'
+    cloudMessage.value = tr('settings.pushSuccess')
   } catch (error) {
-    cloudMessage.value = error instanceof Error ? error.message : '云端上传失败。'
+    cloudMessage.value = error instanceof Error ? error.message : tr('settings.pushFailed')
   } finally {
     cloudBusy.value = false
   }
@@ -247,9 +319,9 @@ async function pullCloud() {
       gamification.syncFromCloud(auth.user.id),
     ])
     Object.assign(form, cloneProfile())
-    cloudMessage.value = '已从 Supabase 恢复计划、进度、错题和闪卡。'
+    cloudMessage.value = tr('settings.pullSuccess')
   } catch (error) {
-    cloudMessage.value = error instanceof Error ? error.message : '云端恢复失败。'
+    cloudMessage.value = error instanceof Error ? error.message : tr('settings.pullFailed')
   } finally {
     cloudBusy.value = false
   }
@@ -262,7 +334,7 @@ async function runHealthCheck() {
   try {
     aiHealth.value = await checkAiHealth()
   } catch (error) {
-    healthMessage.value = error instanceof Error ? error.message : 'Gemini 检查失败。'
+    healthMessage.value = error instanceof Error ? error.message : tr('settings.healthFailed')
   } finally {
     healthChecking.value = false
   }
@@ -316,6 +388,7 @@ function cloneProfile() {
 }
 
 .cloud-header h2,
+.appearance-card h2,
 .profile-card h2,
 .weak-section h2,
 .actions-card h2,
@@ -325,6 +398,7 @@ function cloneProfile() {
 }
 
 .cloud-header p,
+.preference-note,
 .actions-card p,
 .ai-health-card p,
 .backup-card p,
@@ -336,6 +410,28 @@ function cloneProfile() {
 
 .cloud-message {
   color: var(--primary-hover);
+}
+
+.preference-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-top: 0.9rem;
+}
+
+.preference-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.preference-label {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.preference-note {
+  margin-top: 0.75rem;
 }
 
 .auth-grid,
@@ -435,6 +531,7 @@ function cloneProfile() {
 
 @media (max-width: 768px) {
   .auth-grid,
+  .preference-grid,
   .settings-grid {
     grid-template-columns: 1fr;
   }

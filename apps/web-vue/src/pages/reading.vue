@@ -97,6 +97,7 @@ import { useReadingStore } from '@/stores/reading'
 import PassageViewer from '@/components/reading/PassageViewer.vue'
 import SynonymChain from '@/components/reading/SynonymChain.vue'
 import type { ReadingQuestion } from '@/stores/reading'
+import { isIeltsAnswerCorrect } from '@/services/ieltsAnswer'
 
 const store = useReadingStore()
 
@@ -153,7 +154,7 @@ function handleReset() {
 }
 
 function isCorrect(q: ReadingQuestion): boolean {
-  return q.userAnswer.trim().toLowerCase() === q.correctAnswer.toLowerCase()
+  return isIeltsAnswerCorrect(q.userAnswer, q.correctAnswer)
 }
 
 onUnmounted(() => clearTimers())

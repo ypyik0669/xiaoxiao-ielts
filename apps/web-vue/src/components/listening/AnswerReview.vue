@@ -42,6 +42,7 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import type { ListeningQuestion } from '@/stores/listening'
+import { isIeltsAnswerCorrect } from '@/services/ieltsAnswer'
 
 defineProps<{
   questions: ListeningQuestion[]
@@ -54,7 +55,7 @@ const errorTypes = ['没听到', '拼写错误', '同义替换没反应', '来�
 const selectedErrors = reactive<Record<number, string>>({})
 
 function isCorrect(q: ListeningQuestion): boolean {
-  return q.userAnswer.trim().toLowerCase() === q.correctAnswer.toLowerCase()
+  return isIeltsAnswerCorrect(q.userAnswer, q.correctAnswer)
 }
 
 function selectError(qId: number, errType: string) {

@@ -15,6 +15,7 @@ export interface PrivateStudyProfile {
 export interface DailyTaskProgress {
   date: string
   doneTaskIds: number[]
+  updatedAt?: string
 }
 
 export const PRIVATE_PROFILE_STORAGE_KEY = 'xiaoxiao-ielts-private-profile'
