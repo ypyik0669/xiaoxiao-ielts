@@ -94,10 +94,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useListeningStore } from '@/stores/listening'
 import AudioPlayer from '@/components/listening/AudioPlayer.vue'
 import AnswerReview from '@/components/listening/AnswerReview.vue'
+import {
+  createProfessionalEnglishUtterance,
+  getSpeechSynthesis,
+  preloadEnglishVoices,
+} from '@/services/speechSynthesis'
 
 const store = useListeningStore()
 
@@ -126,7 +131,7 @@ function clearPlaybackTimers() {
 }
 
 function stopSpeech() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  getSpeechSynthesis()?.cancel()
   utterance = null
 }
 
@@ -140,6 +145,7 @@ function stopAudio() {
 
 function completePlayback() {
   clearPlaybackTimers()
+  stopSpeech()
   stopAudio()
   if (store.isPlaying) store.finishPlaying()
 }
@@ -155,14 +161,15 @@ function handlePlay() {
     if (store.playbackTime >= playbackDuration.value) completePlayback()
   }, 1000)
 
-  if ('SpeechSynthesisUtterance' in window && 'speechSynthesis' in window) {
+  const synth = getSpeechSynthesis()
+  if (synth) {
     stopSpeech()
-    utterance = new SpeechSynthesisUtterance(store.section.transcript)
-    utterance.lang = 'en-US'
-    utterance.rate = 0.95
-    utterance.onend = () => { utterance = null; completePlayback() }
-    utterance.onerror = () => { utterance = null; completePlayback() }
-    window.speechSynthesis.speak(utterance)
+    utterance = createProfessionalEnglishUtterance(store.section.transcript, synth)
+    if (utterance) {
+      utterance.onend = () => { utterance = null; completePlayback() }
+      utterance.onerror = () => { utterance = null; completePlayback() }
+      synth.speak(utterance)
+    }
   }
 
   finishTimeout = setTimeout(() => completePlayback(), (playbackDuration.value + 2) * 1000)
@@ -186,8 +193,6 @@ function startLicensedAudio() {
 }
 
 function handleFinish() {
-  stopSpeech()
-  stopAudio()
   completePlayback()
 }
 
@@ -200,6 +205,10 @@ function handleReset() {
   handleFinish()
   store.resetSession()
 }
+
+onMounted(() => {
+  preloadEnglishVoices()
+})
 
 onUnmounted(() => {
   stopSpeech()

@@ -85,16 +85,36 @@
           <div class="task-source">
             <h3>{{ dailyContent.listening.title }}</h3>
             <p>{{ dailyContent.listening.description }}</p>
-            <details>
-              <summary>查看本地听力文本</summary>
+            <AudioPlayer
+              :isPlaying="diagnosticListeningIsPlaying"
+              :hasPlayed="diagnosticListeningHasPlayed"
+              :currentTime="diagnosticListeningTime"
+              :totalTime="diagnosticListeningDuration"
+              @play="handleDiagnosticListeningPlay"
+              @finish="handleDiagnosticListeningFinish"
+            />
+            <p v-if="diagnosticListeningError" class="diagnostic-audio-error">{{ diagnosticListeningError }}</p>
+            <textarea
+              v-model="diagnosticListeningNotes"
+              class="diagnostic-notes"
+              :disabled="!diagnosticListeningIsPlaying"
+              placeholder="播放时记录：日期 / 编号 / 地点 / 转折 / 信号词"
+            ></textarea>
+            <details v-if="diagnosticResult">
+              <summary>复盘听力文本</summary>
               <p class="source-text">{{ dailyContent.listening.transcript }}</p>
             </details>
           </div>
           <div class="question-list">
             <label v-for="question in dailyContent.listening.questions" :key="question.id" class="answer-field">
               <span>{{ question.id }}. {{ question.question }}</span>
-              <input v-model="listeningAnswers[question.id]" type="text" :placeholder="question.type" />
-              <small v-if="question.synonymNote">{{ question.synonymNote }}</small>
+              <input
+                v-model="listeningAnswers[question.id]"
+                type="text"
+                :disabled="!diagnosticListeningIsPlaying && !diagnosticListeningHasPlayed"
+                :placeholder="diagnosticListeningHasPlayed || diagnosticListeningIsPlaying ? question.type : '先播放听力，再作答'"
+              />
+              <small v-if="diagnosticResult && question.synonymNote">{{ question.synonymNote }}</small>
             </label>
           </div>
         </section>
@@ -108,7 +128,7 @@
             <label v-for="question in dailyContent.reading.questions" :key="question.id" class="answer-field">
               <span>{{ question.id }}. {{ question.question }}</span>
               <input v-model="readingAnswers[question.id]" type="text" :placeholder="`Paragraph ${question.paragraphRef}`" />
-              <small>{{ question.synonyms[0]?.original }} → {{ question.synonyms[0]?.replacement }}</small>
+              <small v-if="diagnosticResult">{{ question.synonyms[0]?.original }} → {{ question.synonyms[0]?.replacement }}</small>
             </label>
           </div>
         </section>
@@ -207,12 +227,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDashboardStore } from '@/stores/dashboard'
 import { getDailyContentBundle } from '@/services/contentLibrary'
 import { todayIso } from '@/services/privateStudyPlan'
 import { scoreLocalDiagnostic, type LocalDiagnosticResult } from '@/services/diagnosticScoring'
+import AudioPlayer from '@/components/listening/AudioPlayer.vue'
+import {
+  createProfessionalEnglishUtterance,
+  getSpeechSynthesis,
+  preloadEnglishVoices,
+} from '@/services/speechSynthesis'
 
 type DiagnosticKey = 'L' | 'R' | 'W' | 'S'
 type WritingChecklistKey = 'taskResponse' | 'structure' | 'lexicalRange' | 'grammarControl'
@@ -230,6 +256,11 @@ const readingAnswers = reactive<Record<number, string>>({})
 const writingText = ref('')
 const speakingTranscript = ref('')
 const speakingSeconds = ref(dailyContent.speaking.targetTimeSec)
+const diagnosticListeningIsPlaying = ref(false)
+const diagnosticListeningHasPlayed = ref(false)
+const diagnosticListeningTime = ref(0)
+const diagnosticListeningNotes = ref('')
+const diagnosticListeningError = ref('')
 const writingChecklist = reactive<Record<WritingChecklistKey, boolean>>({
   taskResponse: false,
   structure: false,
@@ -269,6 +300,9 @@ const totalDiagnosticMinutes = computed(() => diagnostics.value.reduce((sum, ite
 const remainingPlanWeeks = computed(() => Math.max(1, 11 - store.currentWeek))
 const targetBandRange = computed(() => `${formatBand(store.privateProfile.currentBand)} → ${formatBand(store.targetScore)}`)
 const dailyBundleLabel = computed(() => `${dailyContent.listening.id} / ${dailyContent.reading.id}`)
+const diagnosticListeningDuration = computed(() =>
+  Math.max(20, Math.ceil(dailyContent.listening.transcript.trim().split(/\s+/).filter(Boolean).length / 2.15))
+)
 const diagnosticCtaLabel = computed(() => diagnosticResult.value ? '查看学习计划' : diagnosticStarted.value ? '继续诊断' : '开始诊断')
 const diagnosticRunnerTitle = computed(() => diagnosticResult.value ? '诊断已完成' : `当前项目：${activeDiagnostic.value.skill}`)
 const diagnosticRunnerCopy = computed(() => diagnosticResult.value
@@ -282,6 +316,19 @@ const scoreItems = computed(() => diagnosticResult.value ? [
   { key: 'S', label: '口语', score: diagnosticResult.value.scores.S },
 ] : [])
 
+let diagnosticListeningInterval: ReturnType<typeof setInterval> | null = null
+let diagnosticListeningTimeout: ReturnType<typeof setTimeout> | null = null
+let diagnosticListeningUtterance: SpeechSynthesisUtterance | null = null
+let diagnosticListeningCanceling = false
+
+onMounted(() => {
+  preloadEnglishVoices()
+})
+
+onUnmounted(() => {
+  stopDiagnosticListening()
+})
+
 function startDiagnostic() {
   if (diagnosticResult.value) {
     router.push('/plan')
@@ -291,6 +338,7 @@ function startDiagnostic() {
 }
 
 function finishDiagnostic() {
+  handleDiagnosticListeningFinish()
   diagnosticResult.value = scoreLocalDiagnostic({
     listening: scoreObjectiveAnswers(dailyContent.listening.questions, listeningAnswers),
     reading: scoreObjectiveAnswers(dailyContent.reading.questions, readingAnswers),
@@ -304,6 +352,79 @@ function finishDiagnostic() {
       checklist: { ...speakingChecklist },
     },
   })
+}
+
+function handleDiagnosticListeningPlay() {
+  if (diagnosticListeningIsPlaying.value || diagnosticListeningHasPlayed.value) return
+
+  const synth = getSpeechSynthesis()
+  const utterance = createProfessionalEnglishUtterance(dailyContent.listening.transcript, synth)
+  if (!synth || !utterance) {
+    diagnosticListeningError.value = '当前浏览器没有可用的英文朗读引擎，请换 Chrome/Edge 或检查系统语音设置。'
+    return
+  }
+
+  stopDiagnosticListening()
+  diagnosticListeningCanceling = false
+  diagnosticListeningError.value = ''
+  diagnosticListeningIsPlaying.value = true
+  diagnosticListeningTime.value = 0
+  diagnosticListeningUtterance = utterance
+
+  diagnosticListeningInterval = setInterval(() => {
+    if (!diagnosticListeningIsPlaying.value) return
+    diagnosticListeningTime.value += 1
+    if (diagnosticListeningTime.value >= diagnosticListeningDuration.value) {
+      completeDiagnosticListening(true)
+    }
+  }, 1000)
+
+  utterance.onend = () => completeDiagnosticListening()
+  utterance.onerror = () => {
+    if (!diagnosticListeningCanceling) {
+      diagnosticListeningError.value = '朗读被浏览器中断。请重新进入诊断页后再播放一次。'
+    }
+    completeDiagnosticListening()
+  }
+  synth.cancel()
+  synth.speak(utterance)
+  diagnosticListeningTimeout = setTimeout(() => completeDiagnosticListening(true), (diagnosticListeningDuration.value + 4) * 1000)
+}
+
+function handleDiagnosticListeningFinish() {
+  if (!diagnosticListeningIsPlaying.value) return
+  completeDiagnosticListening(true)
+}
+
+function completeDiagnosticListening(cancelSpeech = false) {
+  clearDiagnosticListeningTimers()
+  if (cancelSpeech) {
+    diagnosticListeningCanceling = true
+    getSpeechSynthesis()?.cancel()
+  }
+  diagnosticListeningIsPlaying.value = false
+  diagnosticListeningHasPlayed.value = true
+  diagnosticListeningTime.value = Math.max(diagnosticListeningTime.value, diagnosticListeningDuration.value)
+  diagnosticListeningUtterance = null
+}
+
+function stopDiagnosticListening() {
+  clearDiagnosticListeningTimers()
+  diagnosticListeningCanceling = true
+  getSpeechSynthesis()?.cancel()
+  diagnosticListeningIsPlaying.value = false
+  diagnosticListeningUtterance = null
+}
+
+function clearDiagnosticListeningTimers() {
+  if (diagnosticListeningInterval) {
+    clearInterval(diagnosticListeningInterval)
+    diagnosticListeningInterval = null
+  }
+  if (diagnosticListeningTimeout) {
+    clearTimeout(diagnosticListeningTimeout)
+    diagnosticListeningTimeout = null
+  }
 }
 
 function isDiagnosticStepDone(index: number): boolean {
@@ -545,6 +666,35 @@ function formatBand(value: number): string {
   max-height: 300px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.task-source :deep(.player-card) {
+  margin-top: 1rem;
+}
+
+.diagnostic-notes {
+  width: 100%;
+  min-height: 104px;
+  margin-top: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 10, 18, 0.8);
+  color: var(--text-primary);
+  font: inherit;
+  padding: 0.75rem;
+  resize: vertical;
+}
+
+.diagnostic-notes:disabled,
+.answer-field input:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.diagnostic-audio-error {
+  margin-top: 0.65rem;
+  color: var(--danger);
+  font-size: 0.8125rem;
 }
 
 .question-list,
