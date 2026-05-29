@@ -12,10 +12,10 @@
         v-for="(para, i) in paragraphs"
         :key="i"
         class="passage-para"
-        :class="{ dimmed: isSkimMode && !para.isFirstSentence }"
       >
         {{ para.text }}
-        <span v-if="isSkimMode && para.isFirstSentence" class="skim-hint">段首句</span>
+        <span v-if="isSkimMode" class="skim-hint">段首句</span>
+        <span v-if="isSkimMode && para.hasHiddenRemainder" class="skim-hidden-lines" aria-hidden="true"></span>
       </p>
     </div>
   </div>
@@ -33,11 +33,20 @@ const props = defineProps<{
 }>()
 
 const paragraphs = computed(() => {
-  return props.content.split('\n\n').filter(Boolean).map(para => ({
-    text: para,
-    isFirstSentence: true,
-  }))
+  return props.content.split(/\n\n+/).filter(Boolean).map((para) => {
+    const text = para.trim()
+    const firstSentence = extractFirstSentence(text)
+
+    return {
+      text: props.isSkimMode ? firstSentence : text,
+      hasHiddenRemainder: firstSentence.length < text.length,
+    }
+  })
 })
+
+function extractFirstSentence(text: string) {
+  return text.match(/^.*?(?:[.!?。！？](?:\s|$)|$)/)?.[0].trim() || text
+}
 </script>
 
 <style scoped>
@@ -85,14 +94,18 @@ const paragraphs = computed(() => {
   margin-bottom: 0;
 }
 
-.passage-para.dimmed {
-  opacity: 0.28;
-  filter: blur(1px);
-}
-
 .skim-hint {
   margin-left: 0.45rem;
   color: var(--warning);
   font-size: 0.75rem;
+}
+
+.skim-hidden-lines {
+  display: block;
+  width: min(62%, 320px);
+  height: 0.6rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
 }
 </style>

@@ -6,24 +6,24 @@
         <h1 class="page-title">全真模考</h1>
         <p class="page-subtitle">按 IELTS Academic 流程完成听力、阅读、写作和口语。严格计时，结果用于定位下一轮弱项。</p>
       </div>
-      <button class="btn" @click="startMock">开始全真模考</button>
+      <button class="btn" @click="handlePrimaryAction">{{ primaryActionLabel }}</button>
     </header>
 
     <section class="mock-hero hero-panel">
       <div class="mock-copy">
-        <span class="status-pill primary">预计 164 分钟</span>
+        <span class="status-pill primary">预计 {{ mock.totalDurationMin }} 分钟</span>
         <h2>一次完整模考，确认她离目标分数还差哪里。</h2>
-        <p>建议在上午或周末连续完成。开始后不要暂停，把它当成真实考试节奏。</p>
+        <p>按 Listening → Reading → Writing → Speaking 顺序推进。前三科连续完成，口语作为独立模拟模块继续接上。</p>
       </div>
       <div class="rules-panel">
         <div><span>规则</span><strong>严格计时</strong></div>
-        <div><span>顺序</span><strong>L / R / W / S</strong></div>
-        <div><span>输出</span><strong>总分 + 弱项</strong></div>
+        <div><span>当前</span><strong>{{ currentModuleLabel }}</strong></div>
+        <div><span>进度</span><strong>{{ mock.progressPercent }}%</strong></div>
       </div>
     </section>
 
     <section class="mock-info-grid">
-      <article v-for="module in modules" :key="module.name" class="card mock-info-card">
+      <article v-for="module in mock.modules" :key="module.name" class="card mock-info-card" :class="module.status">
         <div class="mic-header">
           <span class="module-index">{{ module.index }}</span>
           <div>
@@ -55,21 +55,23 @@
       </div>
 
       <aside class="right-rail">
-        <div v-if="!isStarted" class="card start-card">
+        <div v-if="mock.status === 'idle' || mock.status === 'submitted'" class="card start-card">
           <h3 class="section-title">开始前确认</h3>
           <p>请确保有连续 3 小时，不切换到练习页外的内容。</p>
-          <button class="btn" @click="startMock">开始模考</button>
+          <button class="btn" @click="handleStartMock">开始模考</button>
         </div>
         <div v-else class="card mock-running">
-          <h3 class="section-title">模考进行中</h3>
+          <h3 class="section-title">{{ mock.status === 'score-entry' ? '录入成绩' : '模考进行中' }}</h3>
           <div class="mock-sections">
-            <div v-for="(sec, i) in sections" :key="sec.name" class="mock-section-item" :class="{ active: currentSection === i, done: currentSection > i }">
-              <span class="ms-status">{{ currentSection > i ? 'Done' : currentSection === i ? 'Now' : 'Next' }}</span>
-              <span class="ms-name">{{ sec.name }}</span>
-              <span class="ms-time">{{ sec.time }}</span>
+            <div v-for="module in mock.modules" :key="module.name" class="mock-section-item" :class="module.status">
+              <span class="ms-status">{{ statusLabel(module.status) }}</span>
+              <span class="ms-name">{{ module.name }}</span>
+              <span class="ms-time">{{ module.time }}</span>
             </div>
           </div>
-          <button v-if="!allSectionsComplete" class="btn btn-secondary" @click="advanceSection">完成当前分项</button>
+          <div v-if="mock.status === 'running'" class="runner-actions">
+            <button class="btn" type="button" @click="enterCurrentModule">进入当前分项</button>
+          </div>
           <form v-else class="score-form" @submit.prevent="saveCompletedMock">
             <div class="score-grid">
               <label v-for="skill in scoreSkills" :key="skill.key">
@@ -105,9 +107,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/supabase-auth'
 import { useGamificationStore } from '@/stores/gamification'
+import { useMockExamStore, type MockModuleStatus } from '@/stores/mockExam'
 import {
   fetchMockResults,
   saveMockResult,
@@ -117,18 +121,11 @@ import { todayIso } from '@/services/privateStudyPlan'
 import type { SkillKey } from '@/types'
 import { XP_RULES } from '@/types'
 
-const isStarted = ref(false)
-const currentSection = ref(0)
 const showReport = ref(false)
+const router = useRouter()
 const auth = useAuthStore()
 const gamification = useGamificationStore()
-const modules = [
-  { index: '01', name: '听力', time: '30 分钟', desc: '4 个 Section · 40 道题 · 单次播放' },
-  { index: '02', name: '阅读', time: '60 分钟', desc: '3 篇 Passage · 40 道题 · 无额外誊写时间' },
-  { index: '03', name: '写作', time: '60 分钟', desc: 'Task 1 + Task 2 · 共 400+ 词' },
-  { index: '04', name: '口语', time: '11-14 分钟', desc: 'Part 1 / 2 / 3 · 真实答题节奏' },
-]
-const sections = modules.map(({ name, time }) => ({ name, time }))
+const mock = useMockExamStore()
 const results = ref<MockTestResult[]>([])
 const isSavingResult = ref(false)
 const saveError = ref('')
@@ -142,10 +139,17 @@ const scoreDraft = reactive<Record<SkillKey, string>>({ L: '', R: '', W: '', S: 
 const weaknessDraft = ref('')
 const latestResult = computed(() => results.value[0] || null)
 const weaknesses = computed(() => latestResult.value ? latestResult.value.weaknesses.join(' · ') : '')
-const allSectionsComplete = computed(() => currentSection.value >= sections.length)
 const canSaveResult = computed(() =>
   scoreSkills.every(({ key }) => isValidBand(scoreDraft[key]))
 )
+const currentModuleLabel = computed(() =>
+  mock.status === 'idle' ? '未开始' : mock.status === 'score-entry' ? '成绩录入' : mock.currentModule?.name ?? '已完成'
+)
+const primaryActionLabel = computed(() => {
+  if (mock.status === 'running') return `进入${mock.currentModule?.name ?? '当前分项'}`
+  if (mock.status === 'score-entry') return '录入成绩'
+  return '开始全真模考'
+})
 
 watch(
   () => auth.user?.id ?? null,
@@ -163,13 +167,34 @@ watch(
   { immediate: true },
 )
 
-function startMock() { isStarted.value = true; currentSection.value = 0; showReport.value = false }
-function advanceSection() {
-  currentSection.value = Math.min(currentSection.value + 1, sections.length)
+onMounted(() => {
+  mock.restoreMock()
+})
+
+function handlePrimaryAction() {
+  if (mock.status === 'running') {
+    void enterCurrentModule()
+    return
+  }
+  if (mock.status === 'score-entry') return
+  handleStartMock()
+}
+
+async function handleStartMock() {
+  showReport.value = false
+  saveError.value = ''
+  mock.startMock()
+  await enterCurrentModule()
+}
+
+async function enterCurrentModule() {
+  const route = mock.continueCurrentModule()
+  if (route) await router.push(route)
 }
 
 async function saveCompletedMock() {
-  if (!allSectionsComplete.value) return
+  if (isSavingResult.value) return
+  if (!mock.allModulesComplete) return
   if (!canSaveResult.value) return
 
   isSavingResult.value = true
@@ -182,10 +207,11 @@ async function saveCompletedMock() {
     overall: 0,
   }
   scores.overall = Math.round(((scores.L + scores.R + scores.W + scores.S) / 4) * 2) / 2
+  const parsedWeaknesses = parseWeaknesses(weaknessDraft.value)
   const result = {
     date: todayIso(),
     scores,
-    weaknesses: parseWeaknesses(weaknessDraft.value),
+    weaknesses: parsedWeaknesses,
   }
 
   try {
@@ -193,7 +219,7 @@ async function saveCompletedMock() {
       const id = await saveMockResult(result, auth.user.id, {
         durationMin: 164,
         xpEarned: XP_RULES.weekly_mock_test,
-        requestId: `mock-${crypto.randomUUID()}`,
+        requestId: mock.requestId ?? `mock-${crypto.randomUUID()}`,
       })
       results.value.unshift({ ...result, id })
       await gamification.syncFromCloud(auth.user.id)
@@ -201,9 +227,9 @@ async function saveCompletedMock() {
       results.value.unshift({ ...result, id: String(Date.now()) })
       gamification.logActivity('weekly_mock_test')
     }
+    mock.submitDraftResult(scores, parsedWeaknesses)
     resetScoreDraft()
     showReport.value = true
-    isStarted.value = false
   } catch (error) {
     saveError.value = error instanceof Error ? error.message : '保存模考成绩失败。'
   } finally {
@@ -229,6 +255,12 @@ function resetScoreDraft() {
 function isValidBand(value: string) {
   const number = Number(value)
   return Number.isFinite(number) && number >= 0 && number <= 9 && number * 2 === Math.round(number * 2)
+}
+
+function statusLabel(status: MockModuleStatus) {
+  if (status === 'completed') return 'Done'
+  if (status === 'active') return 'Now'
+  return 'Next'
 }
 </script>
 
@@ -280,7 +312,19 @@ function isValidBand(value: string) {
 .rules-panel span { color: var(--text-muted); font-size: 0.8125rem; }
 .rules-panel strong { font-size: 0.875rem; }
 .mock-info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.mock-info-card { min-height: 132px; }
+.mock-info-card {
+  min-height: 132px;
+}
+
+.mock-info-card.active {
+  border-color: rgba(124, 140, 255, 0.42);
+  background: rgba(124, 140, 255, 0.08);
+}
+
+.mock-info-card.completed {
+  border-color: rgba(82, 196, 143, 0.36);
+}
+
 .mic-header { display: flex; flex-direction: column; gap: 0.65rem; }
 .module-index { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8125rem; }
 .mic-title { display: block; color: var(--text-primary); font-size: 1rem; font-weight: 700; }
@@ -297,9 +341,14 @@ function isValidBand(value: string) {
 .mock-sections { display: flex; flex-direction: column; gap: 0.5rem; }
 .mock-section-item { display: grid; grid-template-columns: 48px 1fr auto; gap: 0.75rem; align-items: center; padding: 0.65rem; border: 1px solid var(--border-subtle); border-radius: var(--radius); color: var(--text-muted); }
 .mock-section-item.active { border-color: rgba(124, 140, 255, 0.35); color: var(--text-primary); background: rgba(124, 140, 255, 0.08); }
-.mock-section-item.done { color: var(--success); }
+.mock-section-item.completed { color: var(--success); }
 .ms-status, .ms-time { font-size: 0.75rem; }
 .ms-name { font-weight: 650; }
+.runner-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
 .mock-running .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .score-form { display: grid; gap: 0.75rem; }
 .score-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
@@ -328,5 +377,5 @@ function isValidBand(value: string) {
 .report-weaknesses span { color: var(--warning); font-size: 0.8125rem; font-weight: 700; }
 .report-weaknesses p { margin-top: 0.25rem; color: var(--text-secondary); font-size: 0.875rem; }
 @media (max-width: 1180px) { .mock-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mock-content-grid, .mock-hero { grid-template-columns: 1fr; } }
-@media (max-width: 768px) { .mock-info-grid, .score-grid { grid-template-columns: 1fr; } .rt-header, .rt-row { grid-template-columns: 1.5fr repeat(5, 0.7fr); font-size: 0.75rem; } }
+@media (max-width: 768px) { .mock-info-grid, .score-grid, .runner-actions { grid-template-columns: 1fr; } .rt-header, .rt-row { grid-template-columns: 1.5fr repeat(5, 0.7fr); font-size: 0.75rem; } }
 </style>

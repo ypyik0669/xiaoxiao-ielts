@@ -3,7 +3,7 @@
     <div class="player-header">
       <div>
         <span class="player-label">{{ statusLabel }}</span>
-        <p>浏览器语音朗读 · 单次播放 · 不可回放</p>
+        <p>{{ description }}</p>
       </div>
       <span class="status-pill" :class="{ success: hasPlayed, primary: isPlaying }">{{ formattedCurrent }} / {{ formattedTotal }}</span>
     </div>
@@ -15,13 +15,45 @@
     </div>
 
     <div class="player-controls">
-      <button v-if="!hasPlayed && !isPlaying" class="btn" @click="$emit('play')">
-        <AppIcon name="play" />
-        开始播放
+      <button
+        v-if="showSeekControls"
+        class="btn btn-secondary seek-btn"
+        type="button"
+        data-testid="audio-seek-back"
+        :disabled="currentTime <= 0"
+        @click="emit('seek', -5)"
+      >
+        <AppIcon name="rewind5" />
+        后退 5 秒
       </button>
-      <button v-if="isPlaying" class="btn btn-stop" @click="$emit('finish')">
+      <button v-if="!hasPlayed && !isPlaying" class="btn" type="button" data-testid="audio-play" @click="emit('play')">
+        <AppIcon name="play" />
+        {{ playButtonLabel }}
+      </button>
+      <button
+        v-if="isPlaying && canPause"
+        class="btn btn-secondary"
+        type="button"
+        data-testid="audio-pause"
+        @click="emit('pause')"
+      >
+        <AppIcon name="pause" />
+        暂停
+      </button>
+      <button v-if="isPlaying && canFinish" class="btn btn-stop" type="button" @click="emit('finish')">
         <AppIcon name="stop" />
         结束播放
+      </button>
+      <button
+        v-if="showSeekControls"
+        class="btn btn-secondary seek-btn"
+        type="button"
+        data-testid="audio-seek-forward"
+        :disabled="currentTime >= totalTime"
+        @click="emit('seek', 5)"
+      >
+        <AppIcon name="forward5" />
+        前进 5 秒
       </button>
       <button v-if="hasPlayed" class="btn btn-secondary" disabled>
         <AppIcon name="check" />
@@ -35,14 +67,25 @@
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   isPlaying: boolean
   hasPlayed: boolean
   currentTime: number
   totalTime: number
-}>()
+  hasStarted?: boolean
+  canFinish?: boolean
+  canPause?: boolean
+  canSeek?: boolean
+  description?: string
+}>(), {
+  hasStarted: false,
+  canFinish: true,
+  canPause: false,
+  canSeek: false,
+  description: '专业英文音频 · 可暂停 · 可 5 秒跳转',
+})
 
-defineEmits<{ play: []; finish: [] }>()
+const emit = defineEmits<{ play: []; pause: []; finish: []; seek: [deltaSeconds: number] }>()
 
 const progressPercent = computed(() =>
   props.totalTime > 0 ? Math.min(100, (props.currentTime / props.totalTime) * 100) : 0
@@ -51,9 +94,12 @@ const progressPercent = computed(() =>
 const statusLabel = computed(() => {
   if (props.isPlaying) return '播放中'
   if (props.hasPlayed) return '已播放'
+  if (props.hasStarted) return '已暂停'
   return '准备播放'
 })
 
+const playButtonLabel = computed(() => props.hasStarted ? '继续播放' : '开始播放')
+const showSeekControls = computed(() => props.canSeek && !props.hasPlayed && (props.hasStarted || props.isPlaying || props.currentTime > 0))
 const formattedCurrent = computed(() => formatTime(props.currentTime))
 const formattedTotal = computed(() => formatTime(props.totalTime))
 
@@ -95,6 +141,8 @@ function formatTime(s: number): string {
 
 .player-controls {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -111,6 +159,10 @@ function formatTime(s: number): string {
 
 .btn-stop:hover {
   background: rgba(226, 93, 106, 0.18);
+}
+
+.seek-btn {
+  min-width: 112px;
 }
 
 @media (max-width: 768px) {

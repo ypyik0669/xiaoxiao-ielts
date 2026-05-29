@@ -1,0 +1,199 @@
+- generic [ref=e1]:
+  - link "跳转到主要内容":
+    - /url: "#main-content"
+  - generic:
+    - banner:
+      - generic:
+        - text: 
+        - generic:
+          - generic:
+            - emphasis: "--"
+      - generic:
+        - generic:
+          - text: Saved
+          - generic: 
+        - generic: 
+        - generic: 
+        - button " Review":
+          - generic: 
+          - text: Review
+        - button "Submit "
+    - generic:
+      - generic:
+        - generic:
+          - combobox "Please select":
+            - option
+            - option "Source 1" [selected]
+            - option "Source 2"
+          - button "Source 1 ":
+            - generic:
+              - generic:
+                - generic: Source 1
+            - generic:
+              - generic: 
+    - text:                
+    - generic:
+      - generic:
+        - generic: 
+        - heading "Notepad" [level=5]
+        - form:
+          - generic:
+            - textbox "Search for your note..."
+            - button ""
+      - generic:
+        - generic:
+          - article:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - heading "Part 1" [level=2]
+                  - generic:
+                    - generic:
+                      - heading "Questions 1-6  Listen from here" [level=4]:
+                        - text: Questions 1-6
+                        - generic:  Listen from here
+                    - generic:
+                      - generic:
+                        - paragraph: Complete the notes.
+                        - paragraph:
+                          - text: Write
+                          - strong: NO MORE THAN THREE WORDS OR A NUMBER
+                          - text: for each answer.
+                        - paragraph:
+                          - strong: School Excursion
+                        - paragraph:
+                          - strong: Day
+                          - text: ": Wednesday (Example)"
+                        - paragraph:
+                          - strong: Destination
+                          - text: ":"
+                          - generic:
+                            - generic: "1"
+                            - textbox [active]
+                        - paragraph:
+                          - strong: Weather
+                          - text: ":"
+                          - generic:
+                            - generic: "2"
+                            - textbox
+                        - paragraph:
+                          - strong: Arrival time
+                          - text: ":"
+                          - generic:
+                            - generic: "3"
+                            - textbox
+                        - paragraph:
+                          - strong: Activities Planned See
+                          - text: ":"
+                          - generic:
+                            - generic: "4"
+                            - textbox
+                        - paragraph:
+                          - strong: Eat
+                          - text: ": Catered lunch"
+                        - paragraph:
+                          - strong: Attend
+                          - text: ":"
+                          - generic:
+                            - generic: "5"
+                            - textbox
+                        - paragraph:
+                          - strong: Return time
+                          - text: ":"
+                          - generic:
+                            - generic: "6"
+                            - textbox
+                  - generic:
+                    - generic:
+                      - heading "Questions 7-10  Listen from here" [level=4]:
+                        - text: Questions 7-10
+                        - generic:  Listen from here
+                    - generic:
+                      - generic:
+                        - paragraph:
+                          - text: Complete the table. Write
+                          - generic:
+                            - strong: ONE WORD ONLY
+                          - text: for each answer.
+                        - generic:
+                          - table:
+                            - rowgroup:
+                              - row "Nationality %":
+                                - cell "Nationality":
+                                  - strong: Nationality
+                                - cell "%":
+                                  - strong: "%"
+                              - row "7 26":
+                                - cell "7":
+                                  - generic:
+                                    - generic: "7"
+                                    - textbox
+                                - cell "26"
+                              - row "8 25":
+                                - cell "8":
+                                  - generic:
+                                    - generic: "8"
+                                    - textbox
+                                - cell "25"
+                              - row "9 16":
+                                - cell "9":
+                                  - generic:
+                                    - generic: "9"
+                                    - textbox
+                                - cell "16"
+                              - row "Indonesian 15":
+                                - cell "Indonesian"
+                                - cell "15"
+                              - row "10 8":
+                                - cell "10":
+                                  - generic:
+                                    - generic: "10"
+                                    - textbox
+                                - cell "8"
+                              - row "Saudi 7":
+                                - cell "Saudi"
+                                - cell "7"
+                              - row "Other 3":
+                                - cell "Other"
+                                - cell "3"
+                - text:      
+                - generic:
+                  - generic:
+                    - button "":
+                      - generic: 
+                    - button "":
+                      - generic: 
+            - text: 
+            - generic [ref=e2]:
+              - text: 请登录，点击
+              - link "here" [ref=e3] [cursor=pointer]:
+                - /url: /zh-hans/account/login?destination=%2Fzh-hans%2Fielts-mock-test-2024-january-listening-practice-test-1
+              - text: or the button below to login.
+              - link "Log in" [ref=e4] [cursor=pointer]:
+                - /url: /zh-hans/account/login?destination=%2Fzh-hans%2Fielts-mock-test-2024-january-listening-practice-test-1
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - generic: Part 1
+                - generic:
+                  - generic: "1"
+                  - generic: "2"
+                  - generic: "3"
+                  - generic: "4"
+                  - generic: "5"
+                  - generic: "6"
+                  - generic: "7"
+                  - generic: "8"
+                  - generic: "9"
+                  - generic: "10"
+              - generic:
+                - generic: "Part 2 :"
+                - generic: 0 of 10 questions
+              - generic:
+                - generic: "Part 3 :"
+                - generic: 0 of 10 questions
+              - generic:
+                - generic: "Part 4 :"
+                - generic: 0 of 10 questions

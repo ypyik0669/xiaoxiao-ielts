@@ -1,0 +1,417 @@
+- generic [active] [ref=e1]:
+  - text: 
+  - link "跳转到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link [ref=e7] [cursor=pointer]:
+          - /url: /zh-hans
+        - insertion [ref=e12]:
+          - insertion [ref=e13]:
+            - generic [ref=e15]:
+              - generic "These are topics related to the article that might interest you" [ref=e16]: Discover more
+              - link "Education" [ref=e17] [cursor=pointer]:
+                - img [ref=e19]
+                - text: Education
+              - link "IELTS MasterClass" [ref=e21] [cursor=pointer]:
+                - img [ref=e23]
+                - text: IELTS MasterClass
+              - link "IELTS Courses" [ref=e25] [cursor=pointer]:
+                - img [ref=e27]
+                - text: IELTS Courses
+              - link "IELTS Tips" [ref=e29] [cursor=pointer]:
+                - img [ref=e31]
+                - text: IELTS Tips
+              - link "IELTS Listening Tests" [ref=e33] [cursor=pointer]:
+                - img [ref=e35]
+                - text: IELTS Listening Tests
+              - link "IELTS Self Study" [ref=e37] [cursor=pointer]:
+                - img [ref=e39]
+                - text: IELTS Self Study
+              - link "Foreign Language Study" [ref=e41] [cursor=pointer]:
+                - img [ref=e43]
+                - text: Foreign Language Study
+              - link "Books" [ref=e45] [cursor=pointer]:
+                - img [ref=e47]
+                - text: Books
+    - generic [ref=e49]:
+      - navigation [ref=e50]:
+        - generic [ref=e51]:
+          - generic:
+            - generic:
+              - list:
+                - listitem [ref=e52]:
+                  - link [ref=e53] [cursor=pointer]:
+                    - /url: /zh-hans
+                    - generic [ref=e54]: 
+                - listitem [ref=e55]:
+                  - link "雅思真题及答案 " [ref=e56] [cursor=pointer]:
+                    - /url: /zh-hans/ielts-exam-library
+                    - generic [ref=e57]: 雅思真题及答案
+                    - generic [ref=e58]: 
+                - listitem [ref=e59]:
+                  - link "雅思备考攻略 " [ref=e60] [cursor=pointer]:
+                    - /url: /zh-hans/ielts-tips
+                    - generic [ref=e61]: 雅思备考攻略
+                    - generic [ref=e62]: 
+                - listitem [ref=e63]:
+                  - link "雅思自学课程 " [ref=e64] [cursor=pointer]:
+                    - /url: /zh-hans/ielts-premium-services
+                    - generic [ref=e65]: 雅思自学课程
+                    - generic [ref=e66]: 
+                - listitem [ref=e67]:
+                  - link "雅思直播课 " [ref=e68] [cursor=pointer]:
+                    - /url: /zh-hans/live-lessons/listing
+                    - generic [ref=e69]: 雅思直播课
+                    - generic [ref=e70]: 
+                - text: 
+                - listitem [ref=e71]:
+                  - link "雅思一对一在线课程 " [ref=e72] [cursor=pointer]:
+                    - /url: /zh-hans/ielts-1v1
+                    - generic [ref=e73]: 雅思一对一在线课程
+                    - generic [ref=e74]: 
+                - text:  
+                - listitem [ref=e75]:
+                  - link "登录" [ref=e76] [cursor=pointer]:
+                    - /url: /zh-hans/account/login?destination=/zh-hans/ielts-mock-test-2024-january-speaking-practice-test-1
+                - listitem [ref=e77]:
+                  - link "注册" [ref=e78] [cursor=pointer]:
+                    - /url: /zh-hans/account/register
+      - generic [ref=e80]:
+        - generic [ref=e83]:
+          - generic [ref=e84]:
+            - generic [ref=e86]:
+              - link "首页" [ref=e87] [cursor=pointer]:
+                - /url: /zh-hans
+              - generic [ref=e88]: /
+              - link "模考题库" [ref=e89] [cursor=pointer]:
+                - /url: /zh-hans/ielts-exam-library
+              - generic [ref=e90]: /
+              - link "雅思真题试卷 一月" [ref=e91] [cursor=pointer]:
+                - /url: /zh-hans/collection/test202401
+              - generic [ref=e92]: /
+              - generic [ref=e93]: Speaking Practice Test 1
+            - heading "IELTS Mock Test 2024 January Speaking Practice Test 1" [level=1] [ref=e94]
+            - generic [ref=e95]:
+              - heading "Question list" [level=2] [ref=e96]
+              - generic [ref=e97]:
+                - heading "PART 1 Introduction and Interview" [level=4] [ref=e99]:
+                  - link "PART 1 Introduction and Interview" [expanded] [ref=e100] [cursor=pointer]:
+                    - /url: "#part1"
+                    - generic [ref=e101]: PART 1
+                    - generic [ref=e102]: Introduction and Interview
+                - list [ref=e105]:
+                  - listitem [ref=e106]:
+                    - paragraph [ref=e107]: What is your full name?
+                  - listitem [ref=e108]:
+                    - paragraph [ref=e109]: Where are you from?
+                  - listitem [ref=e110]:
+                    - paragraph [ref=e111]: Do you work or study?
+                  - listitem [ref=e112]:
+                    - paragraph [ref=e113]: Do you want to travel in the outer space?
+                  - listitem [ref=e114]:
+                    - paragraph [ref=e115]: What would you do if you had an opportunity?
+                  - listitem [ref=e116]:
+                    - paragraph [ref=e117]: Have you ever learnt about stars and outer space?
+                  - listitem [ref=e118]:
+                    - paragraph [ref=e119]: Is it important to study stars?
+                  - listitem [ref=e120]:
+                    - paragraph [ref=e121]: What is your favourite star?
+                  - listitem [ref=e122]:
+                    - paragraph [ref=e123]: Do you like wearing jewellery?
+                  - listitem [ref=e124]:
+                    - paragraph [ref=e125]: What type of jewellery do you like?
+                  - listitem [ref=e126]:
+                    - paragraph [ref=e127]: Have you ever sent someone jewelry as a gift?
+                  - listitem [ref=e128]:
+                    - paragraph [ref=e129]: Where do you buy jewellery?
+                  - listitem [ref=e130]:
+                    - paragraph [ref=e131]: Have you ever bought expensive jewellery for yourself?
+              - heading "PART 2 Topic" [level=4] [ref=e134]:
+                - link "PART 2 Topic" [ref=e135] [cursor=pointer]:
+                  - /url: "#part2"
+                  - generic [ref=e136]: PART 2
+                  - generic [ref=e137]: Topic
+              - heading "PART 3 Topic Discussion" [level=4] [ref=e140]:
+                - link "PART 3 Topic Discussion" [ref=e141] [cursor=pointer]:
+                  - /url: "#part3"
+                  - generic [ref=e142]: PART 3
+                  - generic [ref=e143]: Topic Discussion
+            - link "做题" [ref=e144] [cursor=pointer]:
+              - /url: https://ieltsonlinetests.com/zh-hans/ielts-mock-test-2024-january-speaking-practice-test-1/test/instructions
+          - generic [ref=e145]:
+            - generic:
+              - generic:
+                - generic:
+                  - insertion
+        - text: 
+      - contentinfo [ref=e146]:
+        - generic [ref=e149]:
+          - generic [ref=e150]:
+            - generic [ref=e151]:
+              - navigation "Footer menu" [ref=e152]:
+                - heading "Footer menu" [level=2] [ref=e153]
+                - list [ref=e154]:
+                  - listitem [ref=e155]:
+                    - link "联系我们" [ref=e156] [cursor=pointer]:
+                      - /url: /zh-hans/contact-us
+                  - listitem [ref=e157]:
+                    - link "隐私政策" [ref=e158] [cursor=pointer]:
+                      - /url: /zh-hans/privacy-policy
+                  - listitem [ref=e159]:
+                    - link "网站地图" [ref=e160] [cursor=pointer]:
+                      - /url: /zh-hans/sitemap
+                  - listitem [ref=e161]:
+                    - link "常见问题" [ref=e162] [cursor=pointer]:
+                      - /url: /zh-hans/frequently-asked-questions/%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BFiot-%E5%85%8D%E8%B4%B9%E9%9B%85%E6%80%9D%E7%9C%9F%E9%A2%98%E5%9C%A8%E7%BA%BF%E6%B5%8B%E8%AF%95/%E5%85%B3%E4%BA%8Eiot
+                  - listitem [ref=e163]:
+                    - link "服务条款" [ref=e164] [cursor=pointer]:
+                      - /url: /zh-hans/terms-and-conditions
+                  - listitem [ref=e165]:
+                    - link "用户反馈" [ref=e166] [cursor=pointer]:
+                      - /url: /zh-hans/testimonial
+                  - listitem [ref=e167]:
+                    - link "加入我们" [ref=e168] [cursor=pointer]:
+                      - /url: https://www.intergreat.com/careers/join-our-team
+                  - listitem
+              - generic [ref=e170]:
+                - combobox [ref=e171]:
+                  - option "USD $"
+                  - option "MYR RM" [selected]
+                  - option "AED د.إ.‏"
+                  - option "AFN ؋"
+                  - option "ALL Lek"
+                  - option "AMD"
+                  - option "ANG ƒ"
+                  - option "AOA"
+                  - option "ARS $"
+                  - option "AUD $"
+                  - option "AWG ƒ"
+                  - option "AZN ₼"
+                  - option "BAM KM"
+                  - option "BBD $"
+                  - option "BDT"
+                  - option "BGN лв"
+                  - option "BHD"
+                  - option "BIF"
+                  - option "BMD $"
+                  - option "BND $"
+                  - option "BOB $b"
+                  - option "BRL R$"
+                  - option "BSD $"
+                  - option "BTN"
+                  - option "BWP P"
+                  - option "BYN Br"
+                  - option "BZD BZ$"
+                  - option "CAD $"
+                  - option "CDF"
+                  - option "CHF CHF"
+                  - option "CLP $"
+                  - option "COP $"
+                  - option "CRC ₡"
+                  - option "CUC"
+                  - option "CVE"
+                  - option "CZK Kč"
+                  - option "DJF"
+                  - option "DKK kr"
+                  - option "DOP RD$"
+                  - option "DZD"
+                  - option "EGP £"
+                  - option "ERN"
+                  - option "ETB"
+                  - option "EUR €"
+                  - option "FJD $"
+                  - option "FKP £"
+                  - option "GBP £"
+                  - option "GEL"
+                  - option "GHS ¢"
+                  - option "GIP £"
+                  - option "GMD"
+                  - option "GNF"
+                  - option "GTQ Q"
+                  - option "GYD $"
+                  - option "HKD $"
+                  - option "HNL L"
+                  - option "HTG"
+                  - option "HUF Ft"
+                  - option "IDR Rp"
+                  - option "ILS ₪"
+                  - option "INR"
+                  - option "IQD"
+                  - option "IRR ﷼"
+                  - option "ISK kr"
+                  - option "JMD J$"
+                  - option "JOD"
+                  - option "JPY ¥"
+                  - option "KES"
+                  - option "KGS лв"
+                  - option "KHR ៛"
+                  - option "KMF"
+                  - option "KPW ₩"
+                  - option "KRW ₩"
+                  - option "KWD"
+                  - option "KYD $"
+                  - option "KZT лв"
+                  - option "LAK ₭"
+                  - option "LBP £"
+                  - option "LKR ₨"
+                  - option "LRD $"
+                  - option "LSL"
+                  - option "LYD"
+                  - option "MAD"
+                  - option "MDL"
+                  - option "MGA"
+                  - option "MKD ден"
+                  - option "MMK"
+                  - option "MNT ₮"
+                  - option "MOP"
+                  - option "MRO"
+                  - option "MUR ₨"
+                  - option "MVR"
+                  - option "MWK"
+                  - option "MXN $"
+                  - option "MZN MT"
+                  - option "NAD $"
+                  - option "NGN ₦"
+                  - option "NIO C$"
+                  - option "NOK kr"
+                  - option "NPR ₨"
+                  - option "NZD $"
+                  - option "OMR ﷼"
+                  - option "PAB B/."
+                  - option "PEN S/."
+                  - option "PGK"
+                  - option "PHP ₱"
+                  - option "PKR ₨"
+                  - option "PLN zł"
+                  - option "PYG Gs"
+                  - option "QAR ﷼"
+                  - option "RMB ¥"
+                  - option "RON lei"
+                  - option "RSD Дин."
+                  - option "RUB ₽"
+                  - option "RWF"
+                  - option "SAR ﷼"
+                  - option "SBD $"
+                  - option "SCR ₨"
+                  - option "SDG"
+                  - option "SEK kr"
+                  - option "SGD $"
+                  - option "SHP £"
+                  - option "SLL"
+                  - option "SOS S"
+                  - option "SRD $"
+                  - option "SSP"
+                  - option "STD"
+                  - option "SYP £"
+                  - option "SZL"
+                  - option "THB ฿"
+                  - option "TJS"
+                  - option "TMT"
+                  - option "TND"
+                  - option "TOP"
+                  - option "TRY"
+                  - option "TTD TT$"
+                  - option "TWD NT$"
+                  - option "TZS"
+                  - option "UAH ₴"
+                  - option "UGX"
+                  - option "UYU $U"
+                  - option "UZS лв"
+                  - option "VEF Bs"
+                  - option "VND ₫"
+                  - option "VUV"
+                  - option "WST"
+                  - option "XAF"
+                  - option "XCD $"
+                  - option "XOF"
+                  - option "XPF"
+                  - option "YER ﷼"
+                  - option "ZAR R"
+                  - option "ZMW"
+                - button "MYR RM" [ref=e172] [cursor=pointer]:
+                  - generic [ref=e175]: MYR RM
+              - navigation [ref=e177]:
+                - generic [ref=e178]:
+                  - combobox [ref=e179]:
+                    - option "越南语 (Vietnamese)"
+                    - option "英文 (English)"
+                    - option "中文" [selected]
+                  - button "中文" [ref=e180] [cursor=pointer]:
+                    - generic [ref=e183]: 中文
+            - generic [ref=e185]:
+              - generic [ref=e188]:
+                - heading "关于我们" [level=3] [ref=e189]
+                - paragraph [ref=e190]: 高效冲雅？雅思在线 (IOT) 以前沿 AI 科技与社区力量，重新定义你的备考之路。7年共帮助 120 个国家 3500 万名考生成功备考，据雅思考试局24年12月抽样统计，IOT为学生平均提分2.5。 在 IOT，你可以免费解锁 120 套雅思真题，并享受官方考官亲自坐镇的雅思直播课。我们独立研发的 雅思口语AI，雅思作文批改AI等雅思提分神器，基于千万学生真实数据精准测评，让你随时随地掌握提分关键。配合独特的 AI+真人双师教学模式，让提分更有保障且极具性价比。IOT 为你提供雅思水平测试，雅思刷题，全真模考，一站式的雅思学习生态。
+                - generic [ref=e191]:
+                  - generic [ref=e192]:
+                    - paragraph [ref=e193]:
+                      - text: 中国 | 深圳
+                      - text: 深圳市南山区科苑南路2666号中国华润大厦
+                    - paragraph [ref=e194]:
+                      - text: 英国总部 | 伦敦
+                      - text: Central Court, 25 Southampton Buildings, London WC2A 1AL
+                    - paragraph
+                  - paragraph [ref=e196]:
+                    - generic [ref=e199]:
+                      - text: 关注公众号
+                      - text: 得独家秘籍
+                    - generic [ref=e202]:
+                      - text: 添加小助手
+                      - text: 烤鸭不迷路
+              - generic [ref=e203]:
+                - generic [ref=e204]: "关注我们:"
+                - link "" [ref=e205] [cursor=pointer]:
+                  - /url: https://www.facebook.com/ieltsonlinetests/
+                  - generic [ref=e206]: 
+                - text: 
+                - link "" [ref=e207] [cursor=pointer]:
+                  - /url: https://www.youtube.com/intergreateducationgroup/
+                  - generic [ref=e208]: 
+              - generic [ref=e209]:
+                - paragraph [ref=e210]: © 2017-2026 InterGreat Education Group
+                - generic [ref=e212]:
+                  - paragraph [ref=e213]:
+                    - generic [ref=e214]:
+                      - strong [ref=e216]: 友情链接
+                      - text: ：
+                      - link "英国私立学校中心" [ref=e217] [cursor=pointer]:
+                        - /url: https://www.ukschool.net
+                      - text: /
+                      - link "英国大学中心" [ref=e218] [cursor=pointer]:
+                        - /url: https://ukuni.net
+                      - text: /
+                      - link "国际课程在线辅导 (A-Level/IB/AP)" [ref=e219] [cursor=pointer]:
+                        - /url: https://study.intergreat.com/zh-hans
+                  - paragraph
+                  - paragraph [ref=e220]: IELTS（雅思） 是澳大利亚教育国际开发署(IDP)和剑桥大学考试委员会和英国文化协会的注册商标，并对本站的所有者以及本站的任何内容都没有任何形式的认可和关联。
+          - paragraph [ref=e225]:
+            - strong [ref=e226]:
+              - link "粤ICP备2022098609号-5" [ref=e227] [cursor=pointer]:
+                - /url: https://beian.miit.gov.cn/
+    - generic [ref=e228]:
+      - generic:
+        - generic:
+          - generic [ref=e230]:
+            - link "咨询课程" [ref=e232] [cursor=pointer]:
+              - /url: javasctipt:;
+              - img [ref=e233]
+              - generic [ref=e235]: 咨询课程
+            - link "更多干货" [ref=e237] [cursor=pointer]:
+              - /url: javasctipt:;
+              - img [ref=e238]
+              - generic [ref=e240]: 更多干货
+            - link "常见问题" [ref=e242] [cursor=pointer]:
+              - /url: /zh-hans/frequently-asked-questions/雅思在线iot-免费雅思真题在线测试/关于iot
+              - img [ref=e243]
+              - generic [ref=e245]: 常见问题
+          - text:             
+      - generic:  
+      - generic:
+        - generic:
+          - generic:
+            - insertion
+      - generic [ref=e246]:
+        - heading "Modal Ielts Course UK" [level=2] [ref=e247]
+        - text: 

@@ -67,6 +67,80 @@ describe('writing store second draft scoring', () => {
     expect(store.currentDraft).toBe('draft2')
     expect(store.hasScored).toBe(true)
   })
+
+  it('builds a full writing mock session with Task 1 then Task 2', () => {
+    const store = useWritingStore()
+
+    store.configureSession('mock', ['task2'])
+
+    expect(store.selectedTasks).toEqual(['task1', 'task2'])
+    expect(store.sessionPrompts.map(prompt => prompt.type)).toEqual(['task1', 'task2'])
+    expect(store.currentPrompt.type).toBe('task1')
+    expect(store.sessionLabel).toBe('模拟考试 · Task 1 + Task 2')
+  })
+
+  it('persists each completed mock task before moving to the next writing task', () => {
+    const store = useWritingStore()
+    store.configureSession('mock', ['task1', 'task2'])
+
+    store.draft1 = 'task one '.repeat(80)
+
+    expect(store.completeCurrentMockTask()).toBe(true)
+    expect(store.completedTasks.task1?.draft1).toBe(store.draft1)
+
+    store.nextPrompt()
+    expect(store.currentPrompt.type).toBe('task2')
+    expect(store.completedTasks.task1?.draft1).toContain('task one')
+  })
+
+  it('keeps one 60-minute writing timer across Task 1 and Task 2 in mock mode', () => {
+    const store = useWritingStore()
+    store.configureSession('mock', ['task1', 'task2'])
+    store.startTimer()
+    store.tick()
+    store.tick()
+    const remaining = store.timeRemaining
+
+    store.draft1 = 'task one '.repeat(80)
+    expect(store.completeCurrentMockTask()).toBe(true)
+    store.nextPrompt()
+
+    expect(store.currentPrompt.type).toBe('task2')
+    expect(store.timerTotalSeconds).toBe(60 * 60)
+    expect(store.timeRemaining).toBe(remaining)
+    expect(store.timerRunning).toBe(true)
+  })
+
+  it('does not mark a mock writing task complete before the word minimum', () => {
+    const store = useWritingStore()
+    store.configureSession('mock', ['task1', 'task2'])
+    store.draft1 = 'too short'
+
+    expect(store.completeCurrentMockTask()).toBe(false)
+    expect(store.completedTasks.task1).toBeUndefined()
+  })
+
+  it('allows a low-word mock writing task to be submitted after the timer expires', () => {
+    const store = useWritingStore()
+    store.configureSession('mock', ['task1', 'task2'])
+    store.draft1 = 'too short'
+    store.timeRemaining = 0
+
+    expect(store.completeCurrentMockTask()).toBe(true)
+    expect(store.completedTasks.task1?.draft1).toBe('too short')
+  })
+
+  it('does not pause the mock timer if draft scoring is called directly', async () => {
+    const store = useWritingStore()
+    store.configureSession('mock', ['task1', 'task2'])
+    store.draft1 = 'word '.repeat(150)
+    store.startTimer()
+    mocks.scoreWritingWithAI.mockResolvedValue(makeRubricResult())
+
+    await store.submitDraft1()
+
+    expect(store.timerRunning).toBe(true)
+  })
 })
 
 function makeRubricResult(overrides: Partial<RubricResult> = {}): RubricResult {

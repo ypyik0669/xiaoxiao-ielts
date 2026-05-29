@@ -37,6 +37,8 @@ const iconPaths: Record<string, string[]> = {
   play: ['M8 5v14l11-7-11-7z'],
   pause: ['M8 5v14', 'M16 5v14'],
   stop: ['M6 6h12v12H6z'],
+  rewind5: ['M11 19 3 12l8-7v14z', 'M21 19l-8-7 8-7v14z'],
+  forward5: ['M13 5l8 7-8 7V5z', 'M3 5l8 7-8 7V5z'],
   refresh: ['M21 12a9 9 0 0 0-15-6.7L3 8', 'M3 3v5h5', 'M3 12a9 9 0 0 0 15 6.7L21 16', 'M16 16h5v5'],
   check: ['M20 6 9 17l-5-5'],
 }

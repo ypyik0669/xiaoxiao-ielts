@@ -1,0 +1,300 @@
+- generic [active] [ref=e1]:
+  - link "跳转到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e4]:
+    - generic [ref=e6]:
+      - link "首页" [ref=e7] [cursor=pointer]:
+        - /url: /zh-hans
+      - heading "登录" [level=1] [ref=e8]
+      - generic [ref=e10]:
+        - generic [ref=e11]:
+          - generic [ref=e13]:
+            - generic [ref=e14]:
+              - link "手机号登录" [ref=e15] [cursor=pointer]:
+                - /url: javascript:;
+                - generic [ref=e16]: 
+                - text: 手机号登录
+              - link "邮箱登录" [ref=e18] [cursor=pointer]:
+                - /url: javascript:;
+                - generic [ref=e19]: 
+                - text: 邮箱登录
+            - generic [ref=e20]:
+              - generic [ref=e21]: 手机号
+              - generic [ref=e23]:
+                - generic [ref=e24]:
+                  - 'combobox "China (中国): +86" [ref=e26]'
+                  - textbox "请输入手机号" [ref=e29]
+                - emphasis
+            - generic [ref=e30]:
+              - generic [ref=e31]: 密码
+              - generic [ref=e33]:
+                - textbox "请输入密码" [ref=e34]
+                - button "" [ref=e35] [cursor=pointer]
+                - emphasis
+            - button "登录" [ref=e36] [cursor=pointer]:  登录
+            - link "忘记密码?" [ref=e37] [cursor=pointer]:
+              - /url: /zh-hans/account/password ?type=phone
+          - generic [ref=e39]: 或
+          - generic [ref=e40]:
+            - link " Google账号登录" [ref=e41] [cursor=pointer]:
+              - /url: /zh-hans/user/login/google?destination=/zh-hans/ielts-mock-test-2024-january-speaking-practice-test-1/test/instructions
+              - generic [ref=e42]: 
+              - text: Google账号登录
+            - link " Facebook账号登录" [ref=e43] [cursor=pointer]:
+              - /url: /zh-hans/user/login/facebook?destination=/zh-hans/ielts-mock-test-2024-january-speaking-practice-test-1/test/instructions
+              - generic [ref=e44]: 
+              - text: Facebook账号登录
+            - link " Twitter账号登录" [ref=e45] [cursor=pointer]:
+              - /url: /zh-hans/user/login/twitter?destination=/zh-hans/ielts-mock-test-2024-january-speaking-practice-test-1/test/instructions
+              - generic [ref=e46]: 
+              - text: Twitter账号登录
+        - generic [ref=e47]:
+          - text: 没有账号
+          - link "点击注册!" [ref=e48] [cursor=pointer]:
+            - /url: /zh-hans/account/register
+    - contentinfo [ref=e49]:
+      - generic [ref=e52]:
+        - generic [ref=e53]:
+          - generic [ref=e54]:
+            - navigation "Footer menu" [ref=e55]:
+              - heading "Footer menu" [level=2] [ref=e56]
+              - list [ref=e57]:
+                - listitem [ref=e58]:
+                  - link "联系我们" [ref=e59] [cursor=pointer]:
+                    - /url: /zh-hans/contact-us
+                - listitem [ref=e60]:
+                  - link "隐私政策" [ref=e61] [cursor=pointer]:
+                    - /url: /zh-hans/privacy-policy
+                - listitem [ref=e62]:
+                  - link "网站地图" [ref=e63] [cursor=pointer]:
+                    - /url: /zh-hans/sitemap
+                - listitem [ref=e64]:
+                  - link "常见问题" [ref=e65] [cursor=pointer]:
+                    - /url: /zh-hans/frequently-asked-questions/%E9%9B%85%E6%80%9D%E5%9C%A8%E7%BA%BFiot-%E5%85%8D%E8%B4%B9%E9%9B%85%E6%80%9D%E7%9C%9F%E9%A2%98%E5%9C%A8%E7%BA%BF%E6%B5%8B%E8%AF%95/%E5%85%B3%E4%BA%8Eiot
+                - listitem [ref=e66]:
+                  - link "服务条款" [ref=e67] [cursor=pointer]:
+                    - /url: /zh-hans/terms-and-conditions
+                - listitem [ref=e68]:
+                  - link "用户反馈" [ref=e69] [cursor=pointer]:
+                    - /url: /zh-hans/testimonial
+                - listitem [ref=e70]:
+                  - link "加入我们" [ref=e71] [cursor=pointer]:
+                    - /url: https://www.intergreat.com/careers/join-our-team
+                - listitem [ref=e72]:
+                  - link "Affiliate" [ref=e73] [cursor=pointer]:
+                    - /url: https://doitac.ieltsonlinetests.com/
+            - generic [ref=e75]:
+              - combobox [ref=e76]:
+                - option "USD $"
+                - option "MYR RM" [selected]
+                - option "AED د.إ.‏"
+                - option "AFN ؋"
+                - option "ALL Lek"
+                - option "AMD"
+                - option "ANG ƒ"
+                - option "AOA"
+                - option "ARS $"
+                - option "AUD $"
+                - option "AWG ƒ"
+                - option "AZN ₼"
+                - option "BAM KM"
+                - option "BBD $"
+                - option "BDT"
+                - option "BGN лв"
+                - option "BHD"
+                - option "BIF"
+                - option "BMD $"
+                - option "BND $"
+                - option "BOB $b"
+                - option "BRL R$"
+                - option "BSD $"
+                - option "BTN"
+                - option "BWP P"
+                - option "BYN Br"
+                - option "BZD BZ$"
+                - option "CAD $"
+                - option "CDF"
+                - option "CHF CHF"
+                - option "CLP $"
+                - option "COP $"
+                - option "CRC ₡"
+                - option "CUC"
+                - option "CVE"
+                - option "CZK Kč"
+                - option "DJF"
+                - option "DKK kr"
+                - option "DOP RD$"
+                - option "DZD"
+                - option "EGP £"
+                - option "ERN"
+                - option "ETB"
+                - option "EUR €"
+                - option "FJD $"
+                - option "FKP £"
+                - option "GBP £"
+                - option "GEL"
+                - option "GHS ¢"
+                - option "GIP £"
+                - option "GMD"
+                - option "GNF"
+                - option "GTQ Q"
+                - option "GYD $"
+                - option "HKD $"
+                - option "HNL L"
+                - option "HTG"
+                - option "HUF Ft"
+                - option "IDR Rp"
+                - option "ILS ₪"
+                - option "INR"
+                - option "IQD"
+                - option "IRR ﷼"
+                - option "ISK kr"
+                - option "JMD J$"
+                - option "JOD"
+                - option "JPY ¥"
+                - option "KES"
+                - option "KGS лв"
+                - option "KHR ៛"
+                - option "KMF"
+                - option "KPW ₩"
+                - option "KRW ₩"
+                - option "KWD"
+                - option "KYD $"
+                - option "KZT лв"
+                - option "LAK ₭"
+                - option "LBP £"
+                - option "LKR ₨"
+                - option "LRD $"
+                - option "LSL"
+                - option "LYD"
+                - option "MAD"
+                - option "MDL"
+                - option "MGA"
+                - option "MKD ден"
+                - option "MMK"
+                - option "MNT ₮"
+                - option "MOP"
+                - option "MRO"
+                - option "MUR ₨"
+                - option "MVR"
+                - option "MWK"
+                - option "MXN $"
+                - option "MZN MT"
+                - option "NAD $"
+                - option "NGN ₦"
+                - option "NIO C$"
+                - option "NOK kr"
+                - option "NPR ₨"
+                - option "NZD $"
+                - option "OMR ﷼"
+                - option "PAB B/."
+                - option "PEN S/."
+                - option "PGK"
+                - option "PHP ₱"
+                - option "PKR ₨"
+                - option "PLN zł"
+                - option "PYG Gs"
+                - option "QAR ﷼"
+                - option "RMB ¥"
+                - option "RON lei"
+                - option "RSD Дин."
+                - option "RUB ₽"
+                - option "RWF"
+                - option "SAR ﷼"
+                - option "SBD $"
+                - option "SCR ₨"
+                - option "SDG"
+                - option "SEK kr"
+                - option "SGD $"
+                - option "SHP £"
+                - option "SLL"
+                - option "SOS S"
+                - option "SRD $"
+                - option "SSP"
+                - option "STD"
+                - option "SYP £"
+                - option "SZL"
+                - option "THB ฿"
+                - option "TJS"
+                - option "TMT"
+                - option "TND"
+                - option "TOP"
+                - option "TRY"
+                - option "TTD TT$"
+                - option "TWD NT$"
+                - option "TZS"
+                - option "UAH ₴"
+                - option "UGX"
+                - option "UYU $U"
+                - option "UZS лв"
+                - option "VEF Bs"
+                - option "VND ₫"
+                - option "VUV"
+                - option "WST"
+                - option "XAF"
+                - option "XCD $"
+                - option "XOF"
+                - option "XPF"
+                - option "YER ﷼"
+                - option "ZAR R"
+                - option "ZMW"
+              - button "MYR RM" [ref=e77] [cursor=pointer]:
+                - generic [ref=e80]: MYR RM
+            - navigation [ref=e82]:
+              - generic [ref=e83]:
+                - combobox [ref=e84]:
+                  - option "越南语 (Vietnamese)"
+                  - option "英文 (English)"
+                  - option "中文" [selected]
+                - button "中文" [ref=e85] [cursor=pointer]:
+                  - generic [ref=e88]: 中文
+          - generic [ref=e90]:
+            - generic [ref=e93]:
+              - heading "关于我们" [level=3] [ref=e94]
+              - paragraph [ref=e95]: 高效冲雅？雅思在线 (IOT) 以前沿 AI 科技与社区力量，重新定义你的备考之路。7年共帮助 120 个国家 3500 万名考生成功备考，据雅思考试局24年12月抽样统计，IOT为学生平均提分2.5。 在 IOT，你可以免费解锁 120 套雅思真题，并享受官方考官亲自坐镇的雅思直播课。我们独立研发的 雅思口语AI，雅思作文批改AI等雅思提分神器，基于千万学生真实数据精准测评，让你随时随地掌握提分关键。配合独特的 AI+真人双师教学模式，让提分更有保障且极具性价比。IOT 为你提供雅思水平测试，雅思刷题，全真模考，一站式的雅思学习生态。
+              - generic [ref=e96]:
+                - generic [ref=e97]:
+                  - paragraph [ref=e98]:
+                    - text: 中国 | 深圳
+                    - text: 深圳市南山区科苑南路2666号中国华润大厦
+                  - paragraph [ref=e99]:
+                    - text: 英国总部 | 伦敦
+                    - text: Central Court, 25 Southampton Buildings, London WC2A 1AL
+                  - paragraph
+                - paragraph [ref=e101]:
+                  - generic [ref=e104]:
+                    - text: 关注公众号
+                    - text: 得独家秘籍
+                  - generic [ref=e107]:
+                    - text: 添加小助手
+                    - text: 烤鸭不迷路
+            - generic [ref=e108]:
+              - generic [ref=e109]: "关注我们:"
+              - link "" [ref=e110] [cursor=pointer]:
+                - /url: https://www.facebook.com/ieltsonlinetests/
+                - generic [ref=e111]: 
+              - text: 
+              - link "" [ref=e112] [cursor=pointer]:
+                - /url: https://www.youtube.com/intergreateducationgroup/
+                - generic [ref=e113]: 
+            - generic [ref=e114]:
+              - paragraph [ref=e115]: © 2017-2026 InterGreat Education Group
+              - generic [ref=e117]:
+                - paragraph [ref=e118]:
+                  - generic [ref=e119]:
+                    - strong [ref=e121]: 友情链接
+                    - text: ：
+                    - link "英国私立学校中心" [ref=e122] [cursor=pointer]:
+                      - /url: https://www.ukschool.net
+                    - text: /
+                    - link "英国大学中心" [ref=e123] [cursor=pointer]:
+                      - /url: https://ukuni.net
+                    - text: /
+                    - link "国际课程在线辅导 (A-Level/IB/AP)" [ref=e124] [cursor=pointer]:
+                      - /url: https://study.intergreat.com/zh-hans
+                - paragraph
+                - paragraph [ref=e125]: IELTS（雅思） 是澳大利亚教育国际开发署(IDP)和剑桥大学考试委员会和英国文化协会的注册商标，并对本站的所有者以及本站的任何内容都没有任何形式的认可和关联。
+        - paragraph [ref=e130]:
+          - strong [ref=e131]:
+            - link "粤ICP备2022098609号-5" [ref=e132] [cursor=pointer]:
+              - /url: https://beian.miit.gov.cn/

@@ -11,6 +11,8 @@ import {
   listeningSections,
   vocabularyChunks,
 } from './contentLibrary'
+import { listeningAnswerKeys, listeningPlaybackScripts } from '@/content/listeningObjective.local'
+import { readingAnswerKeys } from '@/content/readingObjective.local'
 
 describe('content library', () => {
   it('contains enough offline material for a four-month plan', () => {
@@ -50,30 +52,31 @@ describe('content library', () => {
     expect(readingPassages.every(item =>
       item.questions.every(question =>
         question.question.trim().length > 20
-        && question.correctAnswer.trim().length > 0
         && question.paragraphRef >= 1
-        && question.synonyms.length > 0,
       ),
     )).toBe(true)
-    expect(readingPassages.some(item => item.questions.some(question => question.correctAnswer === 'False'))).toBe(true)
+    expect(readingPassages.every(item => item.questions.every(question => !('correctAnswer' in question) && !('synonyms' in question)))).toBe(true)
+    expect(Object.values(readingAnswerKeys).some(keys => Object.values(keys).some(question => question.correctAnswer === 'False'))).toBe(true)
     expect(readingPassages.every(item => !hasMojibake(item.title + item.content))).toBe(true)
   })
 
   it('keeps listening scripts realistic, answerable, and unique', () => {
-    const transcripts = listeningSections.map(item => item.transcript)
+    const transcripts = listeningSections.map(item => listeningPlaybackScripts[item.id])
 
     expect(new Set(transcripts).size).toBe(transcripts.length)
     expect(listeningSections.every(item => item.description.includes('Original IELTS-style'))).toBe(true)
-    expect(listeningSections.every(item => item.transcript.split(/\s+/).length >= 170)).toBe(true)
+    expect(transcripts.every(transcript => transcript.split(/\s+/).length >= 170)).toBe(true)
     expect(listeningSections.every(item => item.questions.length >= 5)).toBe(true)
     expect(listeningSections.every(item =>
       item.questions.every(question =>
         question.question.trim().length > 20
-        && question.correctAnswer.trim().length > 0
         && question.userAnswer === '',
       ),
     )).toBe(true)
-    expect(listeningSections.every(item => !hasMojibake(item.title + item.description + item.transcript))).toBe(true)
+    expect(listeningSections.every(item => item.questions.every(question => !('correctAnswer' in question) && !('synonymNote' in question)))).toBe(true)
+    expect(listeningSections.every(item => !('transcript' in item))).toBe(true)
+    expect(Object.values(listeningAnswerKeys).every(keys => Object.values(keys).every(question => question.correctAnswer.trim().length > 0))).toBe(true)
+    expect(listeningSections.every(item => !hasMojibake(item.title + item.description + listeningPlaybackScripts[item.id]))).toBe(true)
   })
 
   it('selects the same daily bundle for the same date', () => {

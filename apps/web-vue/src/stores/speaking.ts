@@ -11,6 +11,11 @@ import { debugWarn } from '@/services/debugLog'
 
 const MIN_SCORABLE_RECORDING_SEC = 1
 const SHORT_RECORDING_MESSAGE = '录音太短，请至少录满 1 秒后再评分。'
+const MOCK_MIN_RECORDING_SECONDS: Record<SpeakingPart, number> = {
+  1: 15,
+  2: 75,
+  3: 40,
+}
 
 export interface CueCard {
   id: string
@@ -22,10 +27,26 @@ export interface CueCard {
   targetTimeSec: number
 }
 
+export type SpeakingSessionMode = 'practice' | 'mock'
+export type SpeakingPart = 1 | 2 | 3
+
+export interface CompletedSpeakingPart {
+  cueId: string
+  durationSec: number
+  blobSize: number
+  rubricResult: SpeakingRubricResult | null
+  scoringStatus: 'pending' | 'scored' | 'failed'
+}
+
 export const useSpeakingStore = defineStore('speaking', () => {
   const cues = ref<CueCard[]>(speakingCueSets)
-  const currentPart = ref<1 | 2 | 3>(2)
+  const currentPart = ref<SpeakingPart>(2)
   const currentCue = ref<CueCard>(getInitialCue())
+  const sessionMode = ref<SpeakingSessionMode>('practice')
+  const selectedParts = ref<SpeakingPart[]>([2])
+  const sessionCues = ref<CueCard[]>([currentCue.value])
+  const sessionIndex = ref(0)
+  const completedParts = ref<Partial<Record<SpeakingPart, CompletedSpeakingPart>>>({})
 
   // Recording state
   const isPreparing = ref(false)
@@ -66,17 +87,42 @@ export const useSpeakingStore = defineStore('speaking', () => {
   })
 
   const targetTime = computed(() => currentCue.value.targetTimeSec)
+  const completedPartCount = computed(() => Object.keys(completedParts.value).length)
+  const allMockPartsComplete = computed(() =>
+    sessionMode.value === 'mock' &&
+    selectedParts.value.every(part => Boolean(completedParts.value[part]))
+  )
+  const sessionLabel = computed(() =>
+    sessionMode.value === 'mock'
+      ? '模拟考试 · Part 1 + 2 + 3'
+      : `实践模式 · Part ${selectedParts.value.join(' / ')}`
+  )
 
-  function switchPart(part: 1 | 2 | 3) {
+  function switchPart(part: SpeakingPart) {
     currentPart.value = part
     currentCue.value = cues.value.find(c => c.part === part) || cues.value[0]
+    sessionMode.value = 'practice'
+    selectedParts.value = [part]
+    sessionCues.value = [currentCue.value]
+    sessionIndex.value = 0
+    completedParts.value = {}
     resetSession()
   }
 
   function nextCue() {
+    if (sessionIndex.value < sessionCues.value.length - 1) {
+      sessionIndex.value += 1
+      currentCue.value = sessionCues.value[sessionIndex.value]
+      currentPart.value = currentCue.value.part
+      resetSession()
+      return
+    }
+
     const pool = cues.value.filter(cue => cue.part === currentPart.value)
     const currentIndex = pool.findIndex(cue => cue.id === currentCue.value.id)
     currentCue.value = pool[(currentIndex + 1 + pool.length) % pool.length]
+    sessionCues.value = [currentCue.value]
+    sessionIndex.value = 0
     resetSession()
   }
 
@@ -128,10 +174,18 @@ export const useSpeakingStore = defineStore('speaking', () => {
   async function scoreRecording(blob: Blob) {
     const durationSec = recordTimeElapsed.value
     recordingBlob.value = blob
-    if (blob.size <= 0 || durationSec < MIN_SCORABLE_RECORDING_SEC) {
-      scoringError.value = SHORT_RECORDING_MESSAGE
+    const minDurationSec = sessionMode.value === 'mock'
+      ? MOCK_MIN_RECORDING_SECONDS[currentPart.value]
+      : MIN_SCORABLE_RECORDING_SEC
+    if (blob.size <= 0 || durationSec < minDurationSec) {
+      scoringError.value = sessionMode.value === 'mock'
+        ? `本 Part 录音太短，请至少录满 ${minDurationSec} 秒后再进入下一项。`
+        : SHORT_RECORDING_MESSAGE
       isScoring.value = false
       return
+    }
+    if (sessionMode.value === 'mock') {
+      markCurrentMockPartComplete(durationSec, blob.size, null, 'pending')
     }
     isScoring.value = true
     scoringError.value = null
@@ -149,6 +203,7 @@ export const useSpeakingStore = defineStore('speaking', () => {
       analysis.value = toSpeakingAnalysis(result, durationSec)
       await persistSpeakingAttempt(result, durationSec)
       await recordStudySession(durationSec)
+      if (sessionMode.value === 'mock') markCurrentMockPartComplete(durationSec, blob.size, result, 'scored')
       recordingHistory.value.unshift({
         id: crypto.randomUUID(),
         date: todayIso(),
@@ -159,6 +214,7 @@ export const useSpeakingStore = defineStore('speaking', () => {
         transcript: result.transcript,
       })
     } catch (error) {
+      if (sessionMode.value === 'mock') markCurrentMockPartComplete(durationSec, blob.size, null, 'failed')
       scoringError.value = error instanceof Error ? error.message : 'AI 口语评分失败。'
     } finally {
       isScoring.value = false
@@ -180,16 +236,54 @@ export const useSpeakingStore = defineStore('speaking', () => {
   }
 
   function retake() {
+    if (sessionMode.value === 'mock') {
+      const { [currentPart.value]: _current, ...remaining } = completedParts.value
+      completedParts.value = remaining
+    }
+    resetSession()
+  }
+
+  function configureSession(mode: SpeakingSessionMode, parts: SpeakingPart[]) {
+    const normalizedParts = mode === 'mock'
+      ? ([1, 2, 3] as SpeakingPart[])
+      : normalizeParts(parts)
+    const nextCues = buildSpeakingSession(cues.value, normalizedParts)
+
+    sessionMode.value = mode
+    selectedParts.value = normalizedParts
+    sessionCues.value = nextCues
+    sessionIndex.value = 0
+    completedParts.value = {}
+    currentCue.value = nextCues[0]
+    currentPart.value = currentCue.value.part
     resetSession()
   }
 
   return {
-    cues, currentPart, currentCue,
+    cues, currentPart, currentCue, sessionMode, selectedParts, sessionCues, sessionIndex, completedParts, sessionLabel,
     isPreparing, prepTimeRemaining, isRecording, recordTimeElapsed, hasRecorded, recordingBlob,
     transcript, analysis, rubricResult, isScoring, scoringError, recordingHistory,
-    formattedPrepTime, formattedRecordTime, targetTime,
+    formattedPrepTime, formattedRecordTime, targetTime, completedPartCount, allMockPartsComplete,
     switchPart, nextCue, startPrep, tickPrep, startRecording, tickRecording, stopRecording,
-    setRecordingBlob, setScoringError, scoreRecording, retake, resetSession,
+    setRecordingBlob, setScoringError, scoreRecording, retake, resetSession, configureSession,
+  }
+
+  function markCurrentMockPartComplete(
+    durationSec: number,
+    blobSize: number,
+    result: SpeakingRubricResult | null,
+    scoringStatus: CompletedSpeakingPart['scoringStatus'],
+  ) {
+    completedParts.value = {
+      ...completedParts.value,
+      [currentPart.value]: {
+        cueId: currentCue.value.id,
+        durationSec,
+        blobSize,
+        rubricResult: result,
+        scoringStatus,
+      },
+    }
   }
 
   async function persistSpeakingAttempt(result: SpeakingRubricResult, durationSec: number) {
@@ -241,4 +335,21 @@ function getInitialCue(): CueCard {
   const cue = speakingCueSets.find(item => item.part === 2) ?? speakingCueSets[0]
   if (!cue) throw new Error('Speaking cue pool is empty.')
   return cue
+}
+
+function normalizeParts(parts: SpeakingPart[]): SpeakingPart[] {
+  const normalized = Array.from(new Set(parts.filter(isSpeakingPart))).sort((a, b) => a - b)
+  return normalized.length ? normalized : [2]
+}
+
+function isSpeakingPart(value: number): value is SpeakingPart {
+  return value === 1 || value === 2 || value === 3
+}
+
+function buildSpeakingSession(cues: CueCard[], parts: SpeakingPart[]) {
+  return parts.map((part) => {
+    const cue = cues.find(item => item.part === part)
+    if (!cue) throw new Error(`Missing speaking content for Part ${part}.`)
+    return cue
+  })
 }

@@ -1,4 +1,4 @@
-import type { ReadingPassage } from '@/stores/reading'
+import type { ReadingPassage, ReadingQuestion } from '@/stores/reading'
 
 const FILL = '填空' as const
 const TRUE_FALSE = '判断' as const
@@ -112,6 +112,7 @@ export const readingPassages: ReadingPassage[] = topics.flatMap((topic, topicInd
   variants.map((variant, variantIndex) => {
     const idNumber = topicIndex * variants.length + variantIndex + 1
     const content = buildPassage(topic, variant)
+    const passagePart = ((variantIndex % 3) + 1) as 1 | 2 | 3
 
     return {
       id: `r-p-${String(idNumber).padStart(3, '0')}`,
@@ -123,47 +124,100 @@ export const readingPassages: ReadingPassage[] = topics.flatMap((topic, topicInd
           id: 1,
           type: FILL,
           question: `The passage describes a study in the field of ______.`,
-          correctAnswer: topic.field,
           userAnswer: '',
           paragraphRef: 1,
-          synonyms: [{ original: topic.field, replacement: 'area of research' }],
         },
         {
           id: 2,
           type: FILL,
           question: 'Researchers followed the project for ______ months.',
-          correctAnswer: String(variant.months),
           userAnswer: '',
           paragraphRef: 2,
-          synonyms: [{ original: `${variant.months} months`, replacement: 'length of study' }],
         },
         {
           id: 3,
           type: TRUE_FALSE,
           question: 'All researchers agreed about the best policy response. (True/False/Not Given)',
-          correctAnswer: 'False',
           userAnswer: '',
           paragraphRef: 4,
-          synonyms: [{ original: topic.disagreement, replacement: 'not all researchers agreed' }],
         },
         {
           id: 4,
           type: MATCH,
           question: 'Which paragraph explains a practical weakness of the approach?',
-          correctAnswer: '3',
           userAnswer: '',
           paragraphRef: 3,
-          synonyms: [{ original: topic.limitation, replacement: 'practical weakness' }],
         },
         {
           id: 5,
           type: CHOICE,
           question: 'What is the main purpose of the final paragraph? A) to reject the study method B) to draw a cautious practical lesson C) to introduce an unrelated example',
-          correctAnswer: 'B',
           userAnswer: '',
           paragraphRef: 5,
-          synonyms: [{ original: topic.implication, replacement: 'practical lesson' }],
         },
+        {
+          id: 6,
+          type: FILL,
+          question: 'The local change was studied in ______.',
+          userAnswer: '',
+          paragraphRef: 1,
+        },
+        {
+          id: 7,
+          type: FILL,
+          question: 'The study involved ______ participants.',
+          userAnswer: '',
+          paragraphRef: 2,
+        },
+        {
+          id: 8,
+          type: FILL,
+          question: 'Early findings showed that ______.',
+          userAnswer: '',
+          paragraphRef: 2,
+        },
+        {
+          id: 9,
+          type: CHOICE,
+          question: `Which statement describes the clearest advantage? A) ${topic.benefit} B) the project required no planning C) all residents changed behaviour immediately`,
+          userAnswer: '',
+          paragraphRef: 3,
+        },
+        {
+          id: 10,
+          type: MATCH,
+          question: 'Which paragraph compares different policy positions?',
+          userAnswer: '',
+          paragraphRef: 4,
+        },
+        {
+          id: 11,
+          type: FILL,
+          question: 'The disagreement centred on ______.',
+          userAnswer: '',
+          paragraphRef: 4,
+        },
+        {
+          id: 12,
+          type: FILL,
+          question: 'The caveat was that ______.',
+          userAnswer: '',
+          paragraphRef: 5,
+        },
+        {
+          id: 13,
+          type: TRUE_FALSE,
+          question: 'The final paragraph says local experiments should be revised before wider claims are made. (True/False/Not Given)',
+          userAnswer: '',
+          paragraphRef: 5,
+        },
+        ...(passagePart === 3 ? [{
+          id: 14,
+          type: CHOICE,
+          question: 'Who warned that too much control could remove local flexibility? A) another group of researchers B) all participants C) local managers',
+          userAnswer: '',
+          paragraphRef: 4,
+        }] : []),
       ],
     }
   }),

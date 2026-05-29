@@ -18,7 +18,8 @@
       <p class="ri-question">{{ q.question }}</p>
       <div class="ri-answers">
         <span class="ri-user">你的答案：{{ q.userAnswer || '未作答' }}</span>
-        <span class="ri-correct">正确答案：{{ q.correctAnswer }}</span>
+        <span v-if="q.correctAnswer" class="ri-correct">正确答案：{{ q.correctAnswer }}</span>
+        <span v-else class="ri-secure">服务器已完成判分，正式环境不下发答案文本。</span>
       </div>
       <div v-if="!isCorrect(q) && q.synonymNote" class="ri-synonym">
         {{ q.synonymNote }}
@@ -41,11 +42,10 @@
 
 <script setup lang="ts">
 import { reactive } from 'vue'
-import type { ListeningQuestion } from '@/stores/listening'
-import { isIeltsAnswerCorrect } from '@/services/ieltsAnswer'
+import type { ListeningReviewQuestion } from '@/services/objectiveAnswerKeys'
 
 defineProps<{
-  questions: ListeningQuestion[]
+  questions: ListeningReviewQuestion[]
   correct: number
   total: number
   score: number
@@ -54,8 +54,8 @@ defineProps<{
 const errorTypes = ['没听到', '拼写错误', '同义替换没反应', '来不及写', '口音不适应']
 const selectedErrors = reactive<Record<number, string>>({})
 
-function isCorrect(q: ListeningQuestion): boolean {
-  return isIeltsAnswerCorrect(q.userAnswer, q.correctAnswer)
+function isCorrect(q: ListeningReviewQuestion): boolean {
+  return q.isCorrect
 }
 
 function selectError(qId: number, errType: string) {
@@ -138,6 +138,10 @@ function selectError(qId: number, errType: string) {
 .ri-correct {
   color: var(--success);
   font-weight: 650;
+}
+
+.ri-secure {
+  color: var(--text-muted);
 }
 
 .ri-synonym {

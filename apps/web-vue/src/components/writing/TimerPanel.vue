@@ -3,7 +3,7 @@
     <div class="timer-display" :class="{ 'timer-critical': isCritical }">
       {{ formatted }}
     </div>
-    <div class="timer-controls">
+    <div v-if="!controlsLocked" class="timer-controls">
       <button
         v-if="!running"
         class="timer-btn"
@@ -33,6 +33,7 @@ defineProps<{
   running: boolean
   time: number
   total: number
+  controlsLocked?: boolean
 }>()
 
 defineEmits<{

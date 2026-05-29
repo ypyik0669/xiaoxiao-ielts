@@ -1,0 +1,108 @@
+- generic [active] [ref=e1]:
+  - text: 
+  - link "跳转到主要内容" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link [ref=e7] [cursor=pointer]:
+          - /url: /zh-hans
+        - insertion [ref=e12]:
+          - insertion [ref=e13]:
+            - generic [ref=e15]:
+              - generic "These are topics related to the article that might interest you" [ref=e16]: Discover more
+              - link "IELTS Exam Library" [ref=e17] [cursor=pointer]:
+                - img [ref=e19]
+                - text: IELTS Exam Library
+              - link "Video Learning" [ref=e21] [cursor=pointer]:
+                - img [ref=e23]
+                - text: Video Learning
+              - link "Education" [ref=e25] [cursor=pointer]:
+                - img [ref=e27]
+                - text: Education
+              - link "IELTS Prep" [ref=e29] [cursor=pointer]:
+                - img [ref=e31]
+                - text: IELTS Prep
+              - link "IELTS Video Courses" [ref=e33] [cursor=pointer]:
+                - img [ref=e35]
+                - text: IELTS Video Courses
+              - link "IELTS Writing Tests" [ref=e37] [cursor=pointer]:
+                - img [ref=e39]
+                - text: IELTS Writing Tests
+              - link "IELTS Test Collection" [ref=e41] [cursor=pointer]:
+                - img [ref=e43]
+                - text: IELTS Test Collection
+    - navigation [ref=e45]:
+      - generic [ref=e46]:
+        - generic:
+          - generic:
+            - list:
+              - listitem [ref=e47]:
+                - link [ref=e48] [cursor=pointer]:
+                  - /url: /zh-hans
+                  - generic [ref=e49]: 
+              - listitem [ref=e50]:
+                - link "雅思真题及答案 " [ref=e51] [cursor=pointer]:
+                  - /url: /zh-hans/ielts-exam-library
+                  - generic [ref=e52]: 雅思真题及答案
+                  - generic [ref=e53]: 
+              - listitem [ref=e54]:
+                - link "雅思备考攻略 " [ref=e55] [cursor=pointer]:
+                  - /url: /zh-hans/ielts-tips
+                  - generic [ref=e56]: 雅思备考攻略
+                  - generic [ref=e57]: 
+              - listitem [ref=e58]:
+                - link "雅思自学课程 " [ref=e59] [cursor=pointer]:
+                  - /url: /zh-hans/ielts-premium-services
+                  - generic [ref=e60]: 雅思自学课程
+                  - generic [ref=e61]: 
+              - listitem [ref=e62]:
+                - link "雅思直播课 " [ref=e63] [cursor=pointer]:
+                  - /url: /zh-hans/live-lessons/listing
+                  - generic [ref=e64]: 雅思直播课
+                  - generic [ref=e65]: 
+              - text: 
+              - listitem [ref=e66]:
+                - link "雅思一对一在线课程 " [ref=e67] [cursor=pointer]:
+                  - /url: /zh-hans/ielts-1v1
+                  - generic [ref=e68]: 雅思一对一在线课程
+                  - generic [ref=e69]: 
+              - text:  
+              - listitem [ref=e70]:
+                - link "登录" [ref=e71] [cursor=pointer]:
+                  - /url: /zh-hans/account/login?destination=/zh-hans/system/403
+              - listitem [ref=e72]:
+                - link "注册" [ref=e73] [cursor=pointer]:
+                  - /url: /zh-hans/account/register
+    - generic [ref=e76]:
+      - heading "拒接访问" [level=1] [ref=e77]
+      - paragraph [ref=e78]:
+        - text: 您没有权限访问此页面
+        - generic [ref=e79]: 若有疑问请联系管理员
+      - link "返回首页" [ref=e80] [cursor=pointer]:
+        - /url: /zh-hans
+    - generic [ref=e81]:
+      - generic:
+        - generic:
+          - generic [ref=e83]:
+            - link "咨询课程" [ref=e85] [cursor=pointer]:
+              - /url: javasctipt:;
+              - img [ref=e86]
+              - generic [ref=e88]: 咨询课程
+            - link "更多干货" [ref=e90] [cursor=pointer]:
+              - /url: javasctipt:;
+              - img [ref=e91]
+              - generic [ref=e93]: 更多干货
+            - link "常见问题" [ref=e95] [cursor=pointer]:
+              - /url: /zh-hans/frequently-asked-questions/雅思在线iot-免费雅思真题在线测试/关于iot
+              - img [ref=e96]
+              - generic [ref=e98]: 常见问题
+          - text:             
+      - generic:  
+      - generic:
+        - generic:
+          - generic:
+            - insertion
+      - generic [ref=e99]:
+        - heading "Modal Ielts Course UK" [level=2] [ref=e100]
+        - text: 

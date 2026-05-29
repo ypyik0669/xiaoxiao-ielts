@@ -1,0 +1,305 @@
+- generic [ref=e1]:
+  - link "跳转到主要内容":
+    - /url: "#main-content"
+  - generic:
+    - banner:
+      - generic:
+        - text: 
+        - generic:
+          - generic:
+            - emphasis: "--"
+      - generic:
+        - generic:
+          - text: Saved
+          - generic: 
+        - generic: 
+        - generic: 
+        - button " Review":
+          - generic: 
+          - text: Review
+        - button "Submit "
+    - text:                
+    - generic:
+      - generic:
+        - generic: 
+        - heading "Notepad" [level=5]
+        - form:
+          - generic:
+            - textbox "Search for your note..."
+            - button ""
+      - generic:
+        - generic:
+          - article:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - heading "Part 1" [level=1]
+                    - generic:
+                      - heading "READING PASSAGE 1" [level=1]:
+                        - strong: READING PASSAGE 1
+                      - paragraph:
+                        - emphasis:
+                          - text: You should spend about 20 minutes on
+                          - strong: Questions 1-13
+                          - text: ", which are based on Reading Passage 1 below."
+                    - heading "How the mind ages" [level=2]:
+                      - generic: How the mind ages
+                    - generic:
+                      - paragraph:
+                        - emphasis: The way mental function changes is largely determined by three factors-mental lifestyle, the impact of chronic disease and flexibility of the mind.
+                      - paragraph: Experiments have shown that younger monkeys consistently outperform their older colleagues on memory tests. Formerly, psychologists concluded that memory and other mental functions in humans deteriorate over time because of changes in the brain. Thus mental decline after young adulthood appeared inevitable. The truth, however, is not quite so simple.
+                      - paragraph: Stanley Rapoport at the National Institute of Health in the United States measured the flow of blood in the brains of old and young people as they completed different tasks. Since blood flow reflects neural activity. Rapoport could compare which networks of neurons were the same, the neural networks they used were significantly different. The older subjects used different internal strategies to accomplish comparable results at the same time,'Rapoport says. At the Georgia Institute of Technology, psychologist Timothy Salthouse compared a group of fast and accurate typists of college age with another group in their 60s. Both groups typed 60 words a minute. The older typists, it turned out, achieved their speed with cunning little strategies that made them more efficient than their younger counterparts. They made fewer finger shifts, gaining a fraction of a second here and there. They also read ahead in the test. The neural networks involved in typing appear to have been reshaped to compensate for losses in motor skills or other age changes.
+                      - paragraph: In fact, there's evidence that deterioration in mental functions can actually be reversed. Neuropsychologist Marion Diamond at the University of California has shown that mental activity maks neurons sprout new dendrites* which establish connections with other neurons. The dendrites shrink when the mind is idle. For example,'when a rat is kept in isolation, the animal's brain shrinks, but if we put that rat with other rats in a large cage and give them an assortment of toys, we can show, after four days, significant differences in its brain.'says Diamond. After a month in the enriched surroundings, the whole cerebral cortex has expanded, as has its blood supply.'But even in the enriched surroundings, rats get bored unless the toys are varied. Animals are just like we are. They need stimulation,'says Diamond. A busy mental lifestyle keeps the human mind fit, says Warner Schaie of Penn State University. ‘People who regularly participate in challenging tasks retain their intellectual abilities better than mental couch potatoes.'
+                      - paragraph: In his studies, Schaie detected a decline in mental function among individuals who underwent lengthy stays in hospital for chronic illness. He postulated it might be due to the mental passivity encouraged by hospital routine.
+                      - paragraph: One of the most profoundly important mental functions is memory. Memory exists in more than one form, what we call knowledge- facts- is what psychologists such as Harry Bahrick of Ohio Wesleyan University call semantic memory. Events, conversations and occurrences in time and space, on the other hand, make up episodic memory. It's true that episodic memory begins to decline when most people are in their 50s, but it's never perfect at any age.
+                      - paragraph: Probing the longevity of knowledge, Bahrick tested 1,000 high school graduates to see how well they remembered the school subject algebra. Some had completed the course a month before, other 50 years earlier. Surprisingly, he found that a person's grasp of algebra did not depend on how long ago he'd taken the course. The determining factor was the duration of instruction. Those who had spent only a few months learning algebra forgot most of it within two or three years while others who had been instructed for longer remembered better. According to Bahrick,'the long-term residue of knowledge remains stable over the decades, independent of the age of the person and the memory.'
+                      - paragraph: "Perhaps even more important than the ability to remember is the ability to manage memory- a mental function known as metamemory.'You could say metamemory is a byproduct of going to school,'says psychologist Robert Kail of Purdue University,'The question-and-answer process,especially exam taking, helps children learn and teaches them how their memory functions.This may be one reason why the better educated a person is, the more likely they are to perform well in many aspects of life and in psychological assessments: A group of adult novice chess players were compared with a group of child experts at the game. But when asked to remember the patterns of chess pieces arranged on a board, the children won.' Because they'd played a lot of chess, their knowledge of chess was better organized than that of the adults, and their existing knowledge of chess served as a framework for new memory,'explains Kail. Cognitive style, another factor in maintaining mental function, is what Schaie calls the ability to adapt and roll with life's punches.'He measured mental flexibility with questions and tests requiring people to carry out in an offbeat way an everyday activity they had done millions of times. One example was asking people to copy a paragraph substituting uppercase letters for lowercase ones. These tests seem silly, but flexible-minded people manage to complete them,'says Schaie. The rigid person responds with tension instead and performs poorly. Those who score highly on tests of cognition at an advanced age are those who tested high in mental flexibility at middle age'."
+                      - paragraph: On a more optimistic note, one mental resource that only improves with time is specialized knowledge. Crystallised intelligence about one's occupation apparently does not decline at all until at least age 75. Vocabulary is another such specialized form of knowledge. Research clearly shows that vocabulary develops with time. Retired teachers and journalists consistently score higher on tests of vocabulary and general information than college students.
+              - generic: 
+              - generic:
+                - generic:
+                  - generic:
+                    - generic:
+                      - heading "Questions 1-3" [level=4]
+                      - generic:
+                        - generic:
+                          - paragraph:
+                            - text: Choose the correct letter
+                            - strong: A, B, C or D
+                            - text: .
+                          - paragraph:
+                            - text: Write the correct letter in boxes
+                            - strong: 1-3
+                            - text: on your answer sheet
+                    - generic:
+                      - generic: 1. What does the writer say about the performance of older typists on the test?
+                      - generic:
+                        - generic:
+                          - generic: A
+                          - generic:
+                            - radio "They used different motor skills from younger typists."
+                            - text: They used different motor skills from younger typists.
+                        - generic:
+                          - generic: B
+                          - generic:
+                            - radio "They had been more efficiently trained than younger typists."
+                            - text: They had been more efficiently trained than younger typists.
+                        - generic:
+                          - generic: C
+                          - generic:
+                            - radio "They used more time-saving techniques than younger typists."
+                            - text: They used more time-saving techniques than younger typists.
+                        - generic:
+                          - generic: D
+                          - generic:
+                            - radio "They had better concentration skills than younger typists." [active]
+                            - text: They had better concentration skills than younger typists.
+                    - generic:
+                      - generic: 2. The experiment with the rats showed that
+                      - generic:
+                        - generic:
+                          - generic: A
+                          - generic:
+                            - radio "brain structure only changed when the rats were given a familiar toy"
+                            - text: brain structure only changed when the rats were given a familiar toy
+                        - generic:
+                          - generic: B
+                          - generic:
+                            - radio "the rats became anxious after a lengthy period of time alone"
+                            - text: the rats became anxious after a lengthy period of time alone
+                        - generic:
+                          - generic: C
+                          - generic:
+                            - radio "the rats lived longer then they were part of a social group"
+                            - text: the rats lived longer then they were part of a social group
+                        - generic:
+                          - generic: D
+                          - generic:
+                            - radio "the rats'brains expanded or shrank depending on the level of mental activity"
+                            - text: the rats'brains expanded or shrank depending on the level of mental activity
+                    - generic:
+                      - generic: 3. A comparison between adults and children who played chess showed that
+                      - generic:
+                        - generic:
+                          - generic: A
+                          - generic:
+                            - radio "the children were as capable as the adults of remembering a series of numbers"
+                            - text: the children were as capable as the adults of remembering a series of numbers
+                        - generic:
+                          - generic: B
+                          - generic:
+                            - radio "the children had better recall of the layout of pieces"
+                            - text: the children had better recall of the layout of pieces
+                        - generic:
+                          - generic: C
+                          - generic:
+                            - radio "the adults stored memories of chess moves in a more logical manner"
+                            - text: the adults stored memories of chess moves in a more logical manner
+                        - generic:
+                          - generic: D
+                          - generic:
+                            - radio "the adults had clearer memories of chess games they had played"
+                            - text: the adults had clearer memories of chess games they had played
+                  - generic:
+                    - generic:
+                      - heading "Questions 4-9" [level=4]
+                    - generic:
+                      - generic:
+                        - paragraph: Complete the summary below.
+                        - paragraph:
+                          - text: Choose
+                          - strong: ONE WORD ONLY
+                          - text: from the passage for each answer.
+                        - paragraph:
+                          - text: Write your answers in boxes
+                          - strong: 4-9
+                          - text: on your answer sheet.
+                        - paragraph:
+                          - text: "Psychologists distinguish between two different types of memory:"
+                          - generic:
+                            - generic: "4"
+                            - textbox
+                          - text: and
+                          - generic:
+                            - generic: "5"
+                            - textbox
+                          - text: memory. A study was conducted into people's knowledge of
+                          - generic:
+                            - generic: "6"
+                            - textbox
+                          - text: to determine recall ability. This aspect of memory was found to be a function not of age but rather of length of tuition.
+                        - paragraph:
+                          - text: School also helps with a brain function called
+                          - generic:
+                            - generic: "7"
+                            - textbox
+                          - text: . This is why a more highly educated person is generally more successful and does better in
+                          - generic:
+                            - generic: "8"
+                            - textbox
+                          - text: tests.
+                        - paragraph:
+                          - text: Some of our mental functions remain unaffected by age or even improve. For example, as we get older, our knowledge of
+                          - generic:
+                            - generic: "9"
+                            - textbox
+                          - text: increases.
+                  - generic:
+                    - generic:
+                      - heading "Questions 10-13" [level=4]
+                    - generic:
+                      - paragraph: Look at the following statements and the list of people below.
+                      - paragraph:
+                        - text: Match each statement with the correct person,
+                        - strong: A-E
+                        - text: .
+                      - paragraph
+                      - generic:
+                        - table:
+                          - rowgroup:
+                            - row "List of People":
+                              - cell "List of People"
+                            - row "A. Stanley Rapoport":
+                              - cell "A."
+                              - cell "Stanley Rapoport"
+                              - cell
+                            - row "B. Marion Diamond":
+                              - cell "B."
+                              - cell "Marion Diamond"
+                              - cell
+                            - row "C. Warner Schaie":
+                              - cell "C."
+                              - cell "Warner Schaie"
+                              - cell
+                            - row "D. Harry Bahrick":
+                              - cell "D."
+                              - cell "Harry Bahrick"
+                              - cell
+                            - row "E. Robert Kail":
+                              - cell "E."
+                              - cell "Robert Kail"
+                              - cell
+                      - paragraph
+                      - paragraph:
+                        - text: Write the correct letter,
+                        - strong: A-E
+                        - text: ", in boxes"
+                        - strong: 10-13
+                        - text: on your answer sheet.
+                      - paragraph:
+                        - generic: "10."
+                        - combobox:
+                          - option "A"
+                          - option "B"
+                          - option "C"
+                          - option "D"
+                          - option "E"
+                        - text: The educational system makes students aware of how their memory works.
+                      - paragraph:
+                        - generic: "11."
+                        - combobox:
+                          - option "A"
+                          - option "B"
+                          - option "C"
+                          - option "D"
+                          - option "E"
+                        - text: Although older people may use a different mental approach when completing a task, they can still achieve the same result as younger people
+                      - paragraph:
+                        - generic: "12."
+                        - combobox:
+                          - option "A"
+                          - option "B"
+                          - option "C"
+                          - option "D"
+                          - option "E"
+                        - text: Being open to new ways of doing things can have a positive impact on your mental condition as we get older
+                      - paragraph:
+                        - generic: "13."
+                        - combobox:
+                          - option "A"
+                          - option "B"
+                          - option "C"
+                          - option "D"
+                          - option "E"
+                        - text: Both animals and humans need to exist in an environment full of interest.
+                - text: • • • • • • • • •
+                - generic:
+                  - generic:
+                    - button "":
+                      - generic: 
+                    - button "":
+                      - generic: 
+            - text: 
+            - generic [ref=e2]:
+              - text: 请登录，点击
+              - link "here" [ref=e3] [cursor=pointer]:
+                - /url: /zh-hans/account/login?destination=%2Fzh-hans%2Fielts-mock-test-2024-january-reading-practice-test-1
+              - text: or the button below to login.
+              - link "Log in" [ref=e4] [cursor=pointer]:
+                - /url: /zh-hans/account/login?destination=%2Fzh-hans%2Fielts-mock-test-2024-january-reading-practice-test-1
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - generic: Part 1
+                - generic:
+                  - generic: "1"
+                  - generic: "2"
+                  - generic: "3"
+                  - generic: "4"
+                  - generic: "5"
+                  - generic: "6"
+                  - generic: "7"
+                  - generic: "8"
+                  - generic: "9"
+                  - generic: "10"
+                  - generic: "11"
+                  - generic: "12"
+                  - generic: "13"
+              - generic:
+                - generic: "Part 2 :"
+                - generic: 0 of 13 questions
+              - generic:
+                - generic: "Part 3 :"
+                - generic: 0 of 14 questions
