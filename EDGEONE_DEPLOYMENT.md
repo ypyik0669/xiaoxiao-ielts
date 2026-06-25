@@ -2,7 +2,7 @@
 
 Production is deployed from the `main` branch to EdgeOne Pages:
 
-- URL: `https://ielts.zh-cn.edgeone.cool`
+- URL: `<your-edgeone-pages-url>`
 - Build root: repository root
 - Build command: `cd apps/web-vue && npm run build`
 - Output directory: `apps/web-vue/dist`
@@ -13,7 +13,7 @@ Production is deployed from the `main` branch to EdgeOne Pages:
 Set these in EdgeOne Pages project settings under Build & Deploy environment variables:
 
 ```sh
-VITE_SUPABASE_URL=https://aqjhycrcbgluunwswtrc.supabase.co
+VITE_SUPABASE_URL=https://YOUR_SUPABASE_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=<Supabase publishable key>
 VITE_ROUTER_MODE=hash
 ```

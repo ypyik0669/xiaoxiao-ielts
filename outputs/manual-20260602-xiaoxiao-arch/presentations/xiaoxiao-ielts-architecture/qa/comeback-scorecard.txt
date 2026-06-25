@@ -1,0 +1,6 @@
+Final scorecard target
+- Profile fit: engineering-platform, pass
+- Proof objects: architecture map, AI flow, backend matrix, pass
+- Visual system: Signal-inspired navy/cream/gold, pass
+- Editability: native artifact-tool text and shapes, pass
+- Known limitation: PPTX is generated as a new editable deck using the Signal visual system rather than importing the HTML template as a native PPTX template.

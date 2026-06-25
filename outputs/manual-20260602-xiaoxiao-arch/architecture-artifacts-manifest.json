@@ -1,0 +1,9 @@
+{
+  "generated_date": "2026-06-02",
+  "source_markdown": "docs\\code-map\\xiaoxiao-ielts-architecture.md",
+  "diagram": "outputs\\manual-20260602-xiaoxiao-arch\\assets\\xiaoxiao-ielts-system-architecture.png",
+  "docx": "outputs\\manual-20260602-xiaoxiao-arch\\documents\\xiaoxiao-ielts-architecture-report.docx",
+  "html": "outputs\\manual-20260602-xiaoxiao-arch\\frontend-slides\\xiaoxiao-ielts-architecture\\index.html",
+  "ppt_slides_dir": "outputs\\manual-20260602-xiaoxiao-arch\\presentations\\xiaoxiao-ielts-architecture\\slides",
+  "ppt_workspace": "outputs\\manual-20260602-xiaoxiao-arch\\presentations\\xiaoxiao-ielts-architecture"
+}

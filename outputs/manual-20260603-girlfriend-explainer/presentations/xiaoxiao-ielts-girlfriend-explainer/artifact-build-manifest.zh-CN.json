@@ -1,0 +1,118 @@
+{
+  "output": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\xiaoxiao-ielts-girlfriend-explainer.zh-CN.pptx",
+  "outputBytes": 59433,
+  "slideCount": 10,
+  "slideSize": {
+    "width": 1280,
+    "height": 720
+  },
+  "previewDir": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews",
+  "previewPaths": [
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-01.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-02.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-03.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-04.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-05.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-06.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-07.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-08.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-09.png",
+    "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\previews\\slide-10.png"
+  ],
+  "layoutDir": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts",
+  "layoutResults": [
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-01.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-02.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-03.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-04.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-05.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-06.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-07.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-08.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-09.layout.json"
+    },
+    {
+      "layoutPath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\layouts\\slide-10.layout.json"
+    }
+  ],
+  "contactSheet": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\qa\\pptx-contact-sheet.zh-CN.png",
+  "slides": [
+    {
+      "index": 1,
+      "requestedSlideNumber": 1,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-01.mjs",
+      "exportName": "slide01"
+    },
+    {
+      "index": 2,
+      "requestedSlideNumber": 2,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-02.mjs",
+      "exportName": "slide02"
+    },
+    {
+      "index": 3,
+      "requestedSlideNumber": 3,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-03.mjs",
+      "exportName": "slide03"
+    },
+    {
+      "index": 4,
+      "requestedSlideNumber": 4,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-04.mjs",
+      "exportName": "slide04"
+    },
+    {
+      "index": 5,
+      "requestedSlideNumber": 5,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-05.mjs",
+      "exportName": "slide05"
+    },
+    {
+      "index": 6,
+      "requestedSlideNumber": 6,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-06.mjs",
+      "exportName": "slide06"
+    },
+    {
+      "index": 7,
+      "requestedSlideNumber": 7,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-07.mjs",
+      "exportName": "slide07"
+    },
+    {
+      "index": 8,
+      "requestedSlideNumber": 8,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-08.mjs",
+      "exportName": "slide08"
+    },
+    {
+      "index": 9,
+      "requestedSlideNumber": 9,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-09.mjs",
+      "exportName": "slide09"
+    },
+    {
+      "index": 10,
+      "requestedSlideNumber": 10,
+      "modulePath": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides\\slide-10.mjs",
+      "exportName": "slide10"
+    }
+  ]
+}

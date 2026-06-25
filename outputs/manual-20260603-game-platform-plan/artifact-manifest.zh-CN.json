@@ -1,0 +1,14 @@
+{
+  "generated_date": "2026-06-03",
+  "language": "zh-CN",
+  "girlfriend_docx": "outputs\\manual-20260603-girlfriend-explainer\\documents\\xiaoxiao-ielts-girlfriend-explainer.zh-CN.docx",
+  "game_plan_docx": "outputs\\manual-20260603-game-platform-plan\\documents\\xiaoxiao-ielts-game-platform-plan.zh-CN.docx",
+  "girlfriend_assets": "outputs\\manual-20260603-girlfriend-explainer\\assets",
+  "game_assets": "outputs\\manual-20260603-game-platform-plan\\assets",
+  "girlfriend_presentation_workspace": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer",
+  "girlfriend_slides_dir": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\slides",
+  "girlfriend_qa_dir": "outputs\\manual-20260603-girlfriend-explainer\\presentations\\xiaoxiao-ielts-girlfriend-explainer\\qa",
+  "game_presentation_workspace": "outputs\\manual-20260603-game-platform-plan\\presentations\\xiaoxiao-ielts-game-platform-plan",
+  "game_slides_dir": "outputs\\manual-20260603-game-platform-plan\\presentations\\xiaoxiao-ielts-game-platform-plan\\slides",
+  "game_qa_dir": "outputs\\manual-20260603-game-platform-plan\\presentations\\xiaoxiao-ielts-game-platform-plan\\qa"
+}

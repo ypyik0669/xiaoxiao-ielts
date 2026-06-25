@@ -2,10 +2,10 @@
 
 The web app reads Supabase from `apps/web-vue/.env`.
 
-Current local development values:
+Example local development values:
 
 ```sh
-VITE_SUPABASE_URL=https://aqjhycrcbgluunwswtrc.supabase.co
+VITE_SUPABASE_URL=https://YOUR_SUPABASE_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=<publishable key>
 ```
 
@@ -27,19 +27,15 @@ Option B: Supabase CLI
 ```sh
 supabase login
 supabase init
-supabase link --project-ref aqjhycrcbgluunwswtrc
+supabase link --project-ref YOUR_SUPABASE_PROJECT_REF
 supabase db push
 ```
 
-Current local verification on 2026-05-27:
+Local CLI checks can vary by machine. If `supabase` is not on PATH, the
+`npx --yes supabase@latest ...` form is a safe fallback.
 
-- `supabase` is not on global PATH (`where.exe supabase` returns no match).
-- `npx --yes supabase@latest --version` works and reports `2.101.0`.
-- The local project is linked to Supabase project ref `aqjhycrcbgluunwswtrc`.
-- `codex mcp list` and `codex mcp get supabase` show a configured, enabled
-  Supabase MCP server for `aqjhycrcbgluunwswtrc` using OAuth.
-- The active Codex resource list in this session did not expose Supabase MCP
-  resources, so deployment checks used the CLI instead.
+If you use a real Supabase project, replace `YOUR_SUPABASE_PROJECT_REF` with
+your own project ref and keep the generated values out of Git.
 
 Do not run `supabase db push` blindly until the remote migration history is
 reconciled. `supabase migration list --linked` currently shows local migrations

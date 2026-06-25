@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>小小雅思架构图</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --c-bg:#1c2644; --c-bg-alt:#232f55; --c-bg-light:#f0ece3; --c-fg:#e2dcd0; --c-fg-2:#8a96a8; --c-fg-light:#1a2030; --c-fg-light-2:#5a6270; --c-accent:#c8a870; --c-border:#2e3d5c; --c-border-light:#cac4b4; --f-display:"Noto Sans SC","Microsoft YaHei",serif; --f-body:"DM Sans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif; --f-mono:"IBM Plex Mono","Microsoft YaHei",monospace; }
+    * { box-sizing:border-box; } html,body { margin:0;height:100%;overflow:hidden;background:var(--c-bg);color:var(--c-fg);font-family:var(--f-body); }
+    #deck { display:flex;height:100vh;transition:transform 720ms cubic-bezier(.77,0,.175,1); }
+    .slide { flex:0 0 100vw;width:100vw;height:100vh;padding:5.5vh 7.5vw;display:grid;grid-template-rows:auto 1fr auto;position:relative;overflow:hidden; }
+    .slide.dark { background:var(--c-bg);color:var(--c-fg); } .slide.dark::before { content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:80px 80px; }
+    .slide.light { background:var(--c-bg-light);color:var(--c-fg-light); }
+    .slide-chrome,.slide-foot { display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.78vw;letter-spacing:.06em;color:var(--c-fg-2);border-bottom:1px solid var(--c-border);padding-bottom:1.1vh;position:relative;z-index:1; }
+    .light .slide-chrome,.light .slide-foot { color:var(--c-fg-light-2);border-color:var(--c-border-light); } .slide-foot { border-bottom:0;border-top:1px solid var(--c-border);padding-top:1.1vh;padding-bottom:0; }
+    .slide-body { align-self:center;position:relative;z-index:1; } .kicker { width:36px;height:1px;background:var(--c-accent);margin-bottom:2.2vh; }
+    h2 { font-family:var(--f-display);font-size:3.35vw;line-height:1.15;margin:0 0 1.8vh;font-weight:700;letter-spacing:0; } .cover h2 { font-size:7vw;max-width:80vw; }
+    .lead { font-size:1.22vw;line-height:1.65;max-width:72vw;color:var(--c-fg-2);margin:0 0 3.5vh; } .light .lead { color:var(--c-fg-light-2); }
+    .stats-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:2.2vh 2vw;margin-top:4vh; } .stat { border-top:1px solid var(--c-border);padding-top:2vh;min-height:16vh; } .light .stat { border-color:var(--c-border-light); }
+    .stat strong { display:block;font-size:5.1vw;line-height:.9;color:var(--c-accent);font-weight:700; } .stat span { display:block;margin-top:1vh;font-size:1.04vw;font-weight:600; } .stat small { display:block;margin-top:.7vh;color:var(--c-fg-2);line-height:1.5; } .light .stat small { color:var(--c-fg-light-2); }
+    .columns { display:grid;gap:2.1vw;align-items:start; } .columns-2 { grid-template-columns:repeat(2,1fr); } .columns-3 { grid-template-columns:repeat(3,1fr); } .panel { border-top:2px solid var(--c-accent);padding-top:2vh;min-height:33vh; } .panel h3 { font-size:1.65vw;margin:0 0 1.2vh;font-weight:700; }
+    ul { list-style:none;padding:0;margin:0; } li { position:relative;padding-left:1.55em;margin:0 0 1.05vh;font-size:1vw;line-height:1.6; } li::before { content:"—";position:absolute;left:0;color:var(--c-accent);font-family:var(--f-mono); }
+    .map-row { display:grid;grid-template-columns:1fr .18fr 1.2fr .18fr 1.1fr .18fr 1.2fr .18fr 1fr .18fr 1.25fr .18fr 1fr;align-items:center;gap:.75vw; } .map-node { min-height:22vh;border:1px solid var(--c-border);padding:2vh 1.15vw;display:flex;flex-direction:column;justify-content:center; } .map-node b { color:var(--c-accent);font-size:1.35vw;margin-bottom:1vh; } .map-node span { color:var(--c-fg-2);line-height:1.5;font-size:.9vw; } .map-arrow { color:var(--c-accent);text-align:center;font-size:1.4vw; }
+    .flow { display:grid;grid-template-columns:repeat(3,1fr);gap:2.1vh 2vw; } .flow-step { border-top:2px solid var(--c-accent);padding:1.6vh 1.2vw 0 0;min-height:15vh; } .flow-step span { font-size:2.4vw;color:var(--c-accent);line-height:1;font-weight:700; } .flow-step b { display:block;font-size:1.3vw;margin:.7vh 0; } .flow-step p { margin:0;color:var(--c-fg-2);font-size:.9vw;line-height:1.5; } .light .flow-step p { color:var(--c-fg-light-2); }
+    #nav { position:fixed;right:2.2vw;bottom:2.2vh;display:flex;align-items:center;gap:.55vw;z-index:5; } #nav button { width:8px;height:8px;border-radius:999px;border:1px solid var(--c-accent);background:transparent;padding:0;cursor:pointer; } #nav button.active { background:var(--c-accent); } #counter { font-family:var(--f-mono);color:var(--c-accent);font-size:.8vw;margin-left:.6vw; }
+  </style>
+</head>
+<body>
+  <div id="deck"><section class="slide dark cover">
+  <div class="slide-chrome"><span>架构总览</span><span>01 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>小小雅思架构图</h2>
+    <p class="lead">Vue/Supabase IELTS 学习应用的完整技术架构图。</p>
+    <div class="stats-grid"><div class="stat"><strong>240</strong><span>已发现文件</span><small>通过 rg --files 统计的仓库表面</small></div><div class="stat"><strong>147</strong><span>TS/Vue 源码</span><small>前端源码与测试是主要工程面</small></div><div class="stat"><strong>45</strong><span>测试文件</span><small>Vitest、Vue Test Utils、Playwright</small></div><div class="stat"><strong>21</strong><span>SQL 迁移</span><small>Supabase schema、RLS、RPC、审计修复</small></div><div class="stat"><strong>48</strong><span>听力音频</span><small>public/audio/listening 下的 MP3</small></div><div class="stat"><strong>~28.6k</strong><span>代码/文档行数</span><small>源码、文档、配置、SQL、函数</small></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light">
+  <div class="slide-chrome"><span>摘要</span><span>02 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>这个 repo 的真实形态</h2>
+    <p class="lead">它已经是带云同步和 AI 评分的产品型仓库，不只是前端 scaffold。</p>
+    <div class="columns columns-2"><div class="panel"><h3>产品面</h3><ul><li>每日仪表盘</li><li>诊断与计划</li><li>听/读/写/说练习</li><li>完整模考</li><li>复盘、卡片、教练、画像</li></ul></div><div class="panel"><h3>工程面</h3><ul><li>Vue 3 + Vite</li><li>Pinia stores</li><li>Supabase Auth/Postgres/RPC/Edge</li><li>共享评分包</li><li>Vitest + Playwright</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide dark">
+  <div class="slide-chrome"><span>系统</span><span>03 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>完整系统拓扑</h2>
+    <p class="lead">主链路是 browser -> stores -> services -> Supabase/functions -> providers。</p>
+    <div class="map-row"><div class="map-node"><b>学习者</b><span>浏览器使用者</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>Vue runtime</b><span>main、App、router、pages、components</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>Pinia stores</b><span>auth、dashboard、skills、mockExam</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>Services</b><span>data、scoring、objective、content、audio、UX</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>本地内容</b><span>题库、答案键、MP3、词汇</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>Supabase</b><span>Auth、tables、RLS、RPC、Edge</span></div><div class="map-arrow">&rarr;</div><div class="map-node"><b>AI providers</b><span>DeepSeek 写作；Gemini 口语/备用/健康检查</span></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light">
+  <div class="slide-chrome"><span>前端</span><span>04 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>前端运行时</h2>
+    <p class="lead">启动、路由守卫和云同步行为集中在入口层。</p>
+    <div class="columns columns-3"><div class="panel"><h3>入口</h3><ul><li>main.ts 创建 app</li><li>安装 Pinia 和 router</li><li>auth.initialize()</li><li>watch auth.user?.id</li></ul></div><div class="panel"><h3>Shell</h3><ul><li>App.vue 选择布局</li><li>SidebarNav + BottomNav</li><li>同步 warning</li><li>RouterView 承载页面</li></ul></div><div class="panel"><h3>路由</h3><ul><li>16 个保护路由</li><li>/login 是 publicOnly</li><li>默认 hash routing</li><li>配置后才用 web history</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide dark">
+  <div class="slide-chrome"><span>状态</span><span>05 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>Pinia 状态图</h2>
+    <p class="lead">Stores 让领域流程清晰，route pages 保持相对薄。</p>
+    <div class="columns columns-3"><div class="panel"><h3>身份与计划</h3><ul><li>supabase-auth</li><li>dashboard</li><li>flashcard</li><li>gamification</li></ul></div><div class="panel"><h3>IELTS 技能</h3><ul><li>listening</li><li>reading</li><li>writing</li><li>speaking</li></ul></div><div class="panel"><h3>模考协调</h3><ul><li>mockExam 启动模块</li><li>快照 active store</li><li>恢复中断模考</li><li>提交草稿结果</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light">
+  <div class="slide-chrome"><span>服务</span><span>06 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>服务边界</h2>
+    <p class="lead">服务层隔离浏览器 API、本地内容、Supabase 调用和 AI functions。</p>
+    <div class="columns columns-3"><div class="panel"><h3>Data</h3><ul><li>dataService</li><li>Supabase client</li><li>config validation</li><li>table/RPC adapters</li></ul></div><div class="panel"><h3>Scoring</h3><ul><li>scoring.ts</li><li>speakingScoring.ts</li><li>objectiveAnswerKeys</li><li>diagnosticScoring</li></ul></div><div class="panel"><h3>UX/content</h3><ul><li>contentLibrary</li><li>privateStudyPlan</li><li>audio/media</li><li>i18n/theme/rewards</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide dark">
+  <div class="slide-chrome"><span>AI</span><span>07 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>写作与口语 AI 流程</h2>
+    <p class="lead">AI 请求必须登录、claim quota、路由 provider、校准并落日志。</p>
+    <div class="flow"><div class="flow-step"><span>01</span><b>客户端提交</b><p>写作提交 essay/prompt；口语提交 WAV/base64 audio。</p></div><div class="flow-step"><span>02</span><b>Edge auth</b><p>Functions 通过 Supabase Auth 校验 bearer token。</p></div><div class="flow-step"><span>03</span><b>Quota claim</b><p>claim_ai_request 控制每日限制、冷却、重复请求。</p></div><div class="flow-step"><span>04</span><b>Provider call</b><p>写作 DeepSeek 主用/Gemini 备用；口语 Gemini audio。</p></div><div class="flow-step"><span>05</span><b>Calibration</b><p>shared @ielts/scoring 检测限制特征并给半分档。</p></div><div class="flow-step"><span>06</span><b>Finish log</b><p>finish_ai_request 记录成功/错误和延迟。</p></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light">
+  <div class="slide-chrome"><span>模考</span><span>08 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>客观题与完整模考</h2>
+    <p class="lead">客观题评分和完整模考是两条独立但协同的流程。</p>
+    <div class="flow"><div class="flow-step"><span>01</span><b>模式分支</b><p>Dev 用本地答案键；生产调用 ielts-objective。</p></div><div class="flow-step"><span>02</span><b>答案规范化</b><p>处理 NFKC、标点、大小写和复数。</p></div><div class="flow-step"><span>03</span><b>模考启动</b><p>mockExam 配置 L/R/W/S stores。</p></div><div class="flow-step"><span>04</span><b>顺序推进</b><p>L -&gt; R -&gt; W -&gt; S。</p></div><div class="flow-step"><span>05</span><b>快照</b><p>持久化 active module。</p></div><div class="flow-step"><span>06</span><b>提交</b><p>写入模考分数和弱点。</p></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide dark">
+  <div class="slide-chrome"><span>后端</span><span>09 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>Supabase 后端</h2>
+    <p class="lead">后端负责身份、私有数据和服务端强制约束。</p>
+    <div class="columns columns-3"><div class="panel"><h3>Tables</h3><ul><li>private_profiles</li><li>daily_progress</li><li>error_logs</li><li>study_sessions</li><li>writing_attempts</li><li>flashcards</li></ul></div><div class="panel"><h3>More tables</h3><ul><li>speaking_attempts</li><li>ai_request_logs</li><li>mock_results</li><li>cash_reward_claims</li><li>streak_repairs</li></ul></div><div class="panel"><h3>RPC/functions</h3><ul><li>record_study_session</li><li>get_learning_stats</li><li>claim/finish_ai_request</li><li>score-writing</li><li>score-speaking</li><li>ielts-objective</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light">
+  <div class="slide-chrome"><span>运维</span><span>10 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>内容、部署与测试</h2>
+    <p class="lead">应用内置原创/生成内容，并严格区分前端 env 与后端 secrets。</p>
+    <div class="columns columns-3"><div class="panel"><h3>内容</h3><ul><li>src/content modules</li><li>root content JSON</li><li>48 个 MP3</li><li>未授权材料只做 source index</li></ul></div><div class="panel"><h3>配置</h3><ul><li>VITE_SUPABASE_URL</li><li>VITE_SUPABASE_ANON_KEY</li><li>VITE_ROUTER_MODE</li><li>provider secrets 只在 Supabase</li></ul></div><div class="panel"><h3>部署/验证</h3><ul><li>EdgeOne/Vercel static dist</li><li>EdgeOne hash routing</li><li>typecheck/test/build/e2e</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide dark">
+  <div class="slide-chrome"><span>风险</span><span>11 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>关键决策与注意点</h2>
+    <p class="lead">未来改代码时最容易踩坑的是这些架构约束。</p>
+    <div class="columns columns-3"><div class="panel"><h3>Auth/data</h3><ul><li>应用默认受登录保护，只有 /login 是 publicOnly。</li><li>Supabase 配置可以缺失，但 AI/云同步路径会在需要时明确报错。</li><li>客观题评分在开发环境走本地答案键，生产环境走 ielts-objective Edge Function。</li><li>写作评分有 provider 冗余：DeepSeek 主用、Gemini 备用；口语是 Gemini 音频。</li></ul></div><div class="panel"><h3>Scoring/exam</h3><ul><li>AI 调用限制由服务端 claim_ai_request 强制执行，不依赖前端计时器。</li><li>mockExam 是四科模考协调器，并把中断模块快照写入 localStorage。</li><li>study_sessions、mock_results、AI logs、奖励和修复记录逐步收敛到 RPC/grants 后面。</li></ul></div><div class="panel"><h3>Content/deploy</h3><ul><li>外部 IELTS 资源只做来源索引；未授权内容不能复制进应用。</li><li>EdgeOne 生产部署预期使用 hash routing。</li><li>README 里关于后端阶段的描述已经滞后于当前 Supabase 实现。</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+<section class="slide light end">
+  <div class="slide-chrome"><span>输出</span><span>12 / 12</span></div>
+  <main class="slide-body">
+    <div class="kicker"></div>
+    <h2>交付物</h2>
+    <p class="lead">这套中文版 slides 配套中文 DOCX 和可编辑 PPTX，全部来自同一条架构主线。</p>
+    <div class="columns columns-3"><div class="panel"><h3>报告</h3><ul><li>中文 DOCX 技术参考</li><li>表格化架构清单</li><li>嵌入完整系统图</li></ul></div><div class="panel"><h3>演示</h3><ul><li>中文可编辑 PPTX</li><li>official artifact-tool build</li><li>PNG previews + contact sheet</li></ul></div><div class="panel"><h3>HTML slides</h3><ul><li>Signal 模板风格</li><li>键盘导航</li><li>可直接打开 index.html</li></ul></div></div>
+  </main>
+  <div class="slide-foot"><span>小小雅思架构图</span><span>2026-06-02</span></div>
+</section>
+</div>
+  <div id="nav"><div id="dots"></div><span id="counter"></span></div>
+  <script>
+    (() => { const deck=document.getElementById("deck"); const slides=[...document.querySelectorAll(".slide")]; const dots=document.getElementById("dots"); const counter=document.getElementById("counter"); let current=0; slides.forEach((_,i)=>{const b=document.createElement("button"); b.addEventListener("click",()=>go(i)); dots.appendChild(b);}); function go(i){current=Math.max(0,Math.min(slides.length-1,i)); deck.style.transform=`translateX(-${current}00vw)`; [...dots.children].forEach((b,idx)=>b.classList.toggle("active",idx===current)); counter.textContent=`${current+1} / ${slides.length}`;} document.addEventListener("keydown",(e)=>{if(["ArrowRight","ArrowDown"," "].includes(e.key)){e.preventDefault();go(current+1);} if(["ArrowLeft","ArrowUp"].includes(e.key)){e.preventDefault();go(current-1);} if(e.key==="Home")go(0); if(e.key==="End")go(slides.length-1);}); go(0); })();
+  </script>
+</body>
+</html>
